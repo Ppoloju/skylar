@@ -24,6 +24,50 @@ From an empty folder to a working, tested prototype. Estimates assume part-time 
 
 Total: roughly 16 to 20 weeks part-time (the phase estimates add up to that; treat the total as the honest figure).
 
+## Follow-up improvements (added 20 November 2026)
+
+These eleven tasks came from a review of this plan. They **add** work; they do not replace or cancel anything above. Each box is ticked only when its own check passes, like every other task here. The first five are worth doing before Phase 3 because they are cheap now and expensive later.
+
+| # | Improvement | Where it goes | Status |
+|---|---|---|---|
+| 1 | Walking skeleton: one message end to end | New Phase 2B | Not started |
+| 2 | Choose native Windows or WSL 2, and drop the `make`-only workflow | Phase 2B | Not started |
+| 3 | Write the Stop and approval-expiry contract | Phase 3 | Not started |
+| 4 | Make untrusted text a type, and start the injection corpus | Phases 3 and 8 | Not started |
+| 5 | Prove local-only mode makes no outbound calls | Phase 4 | Not started |
+| 6 | Benchmark this machine before fixing the router defaults | Phase 2B | Not started |
+| 7 | Add `.gitattributes` so shell scripts keep LF line endings | Phase 2B | Not started |
+| 8 | Checksum and pin the tooling that guards secrets | Phase 2B | Not started |
+| 9 | Rename the `agents` package to avoid the name clash | Before Phase 10 | Not started |
+| 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Not started |
+| 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Not started |
+
+### Do before Phase 3 (Phase 2B)
+
+- [] 2B.1 **Walking skeleton.** Thread one request all the way through: a page sends a message, FastAPI passes it to Ollama, tokens stream back, and the message is saved in one table. `FakeProvider` is the offline path. No tools, no memory, no research. *Check:* a real question streams into the page and the message survives a restart of the API.
+- [] 2B.2 **Toolchain decision.** Pick native Windows or WSL 2 and record it as a new ADR (009). Replace the `make`-only workflow with a command that works in both shells. *Check:* the new runner passes lint, type checks and tests on this machine, and an ADR says which shell the project targets.
+- [] 2B.3 **Line endings.** Add a `.gitattributes` that keeps `*.sh`, `Makefile` and Python files at LF. *Check:* a fresh clone has LF in `scripts/gitleaks.sh`, and `git status` is clean after checkout.
+- [] 2B.4 **Supply-chain hygiene.** Verify the gitleaks download against a published SHA256 before running it, pin the exact `uv` version in CI, and pin action tags to commit hashes. *Check:* a corrupted download is refused, and the CI file contains no floating versions.
+- [] 2B.5 **Hardware benchmark.** Measure tokens per second, time to first token, peak RAM and embedding speed for two or three small Ollama models on this computer. Write the numbers into `docs/benchmarks.md`. *Check:* the file has real numbers and the router defaults in Phase 3 are chosen from them.
+
+**Gate 2B**
+- [] The skeleton streams a real reply from the local model and survives an API restart.
+- [] `docs/benchmarks.md` exists with measured numbers, and the toolchain ADR is written.
+- [] Lint, type checks, tests and the gitleaks hook still pass after the line-ending and checksum changes.
+
+Phase order note: 2B.1 and 2B.5 move information earlier than the original plan did. That is a deliberate trade: it tests the riskiest assumptions (streaming, model speed, the package boundary) before five weeks of investment, and the phase order after 2B stays as written.
+
+### Fold into existing phases
+
+- [] **Stop and approval expiry (Phase 3).** Write the contract before streaming exists: one cancellation handle per run, what happens to an in-flight tool call, how the stream closes, the `stopped` database state, and approvals that expire as denied after a set time. *Check:* the contract is in `02-architecture.md` or a new ADR and Phase 5.6 and 9.4 implement to it.
+- [] **Untrusted text as a type (Phases 3 and 8).** A wrapper type, or a string type with one required renderer, so web and document text can only enter a prompt through a single function, enforced by `mypy` strict. Alongside it, a `tests/fixtures/untrusted/` pack of malicious pages and documents started while fixtures are cheap. *Check:* a prompt cannot be built from raw web text without the wrapper, and the corpus has at least one page per attack type you plan to test.
+- [] **Egress audit (Phase 4).** A test that wraps the socket layer, allows only `127.0.0.1`, and asserts zero outbound connections across a full chat and research run in local-only mode. *Check:* the test fails if a stray telemetry or model-check request is added.
+- [] **Rename the `agents` package (before Phase 10).** `packages/agents` imports as `agents`, while root `agents/` holds the `AGENTS.md` files. Pick one name now (for example `skylar_agents` as the import) and update the seven import sites. *Check:* the name clash is gone from the docs, the layout and the registry loader.
+- [] **Piper versus Kokoro ADR (before Phase 6).** Piper is GPL-3.0 and Kokoro-82M is Apache-2.0, so this decides whether a distributed SKYLAR inherits GPL. *Check:* an ADR records the choice and the licence consequence.
+- [] **Placeholder avatar (before Phase 6B).** Build `SkylarAvatar` with its state props, reduced-motion handling and `mouthLevel` against a crude code-drawn SVG, so voice work can integrate before the Figma art exists. *Check:* each state renders in a test and the Figma export only has to replace the asset.
+
+---
+
 ## Before you start: decisions to make once
 
 - [] Pick your **monthly cloud API budget** and write it down. Use **0** to stay fully free (it becomes a config limit in Phase 3).
@@ -81,12 +125,12 @@ Note: the licence is MIT. The gitleaks hook runs the prebuilt binary through `sc
 
 Goal: learn how a mature agent orchestrator is organised, then design SKYLAR's own smaller version. Paperclip is Node.js and TypeScript, so it stays a **reference only**.
 
-- [] 2.1 From WSL: `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip-master`.
-- [] 2.2 Write the commit you studied into `reference/README.md` (`git -C reference/paperclip rev-parse HEAD`).
-- [] 2.3 Exclude `reference/` from ruff, mypy, pytest, gitleaks, CI and VS Code search.
-- [] 2.4 Read in this order: `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, then `doc/` and `docs/`, then `server/` and `packages/` for tasks, heartbeats, approvals and budgets. Also look at how it defines agents and skills (`AGENTS.md` and `SKILL.md` files).
-- [] 2.5 Write `docs/reference-notes.md`. For each concept in the table below, write what Paperclip does, what SKYLAR will do simply, and what you skip.
-- [] 2.6 Licence rule: re-implement ideas in your own Python. If you ever copy code or text, keep Paperclip's MIT notice with it.
+- [X] 2.1 From WSL: `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip-master`. (Cloned as `reference/paperclip`. The existing `paperclip-master/` is an archive with no git metadata, so its commit cannot be recorded.)
+- [X] 2.2 Write the commit you studied into `reference/README.md` (`git -C reference/paperclip rev-parse HEAD`). (`414abc2dbf2eda2e09064be6fbf2233b097f411e`)
+- [X] 2.3 Exclude `reference/` from ruff, mypy, pytest, gitleaks, CI and VS Code search. (ruff `extend-exclude`, mypy `exclude`, `.pre-commit-config.yaml` `exclude`, `.vscode/settings.json`; tests only read `tests/`.)
+- [X] 2.4 Read in this order: `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, then `doc/` and `docs/`, then `server/` and `packages/` for tasks, heartbeats, approvals and budgets. Also look at how it defines agents and skills (`AGENTS.md` and `SKILL.md` files).
+- [X] 2.5 Write `docs/reference-notes.md`. For each concept in the table below, write what Paperclip does, what SKYLAR will do simply, and what you skip.
+- [X] 2.6 Licence rule: re-implement ideas in your own Python. If you ever copy code or text, keep Paperclip's MIT notice with it.
 
 | Concept | SKYLAR version |
 |---|---|
@@ -101,8 +145,10 @@ Goal: learn how a mature agent orchestrator is organised, then design SKYLAR's o
 | Memory | Not finished in Paperclip, so SKYLAR designs its own scoped shared memory (Phases 7 and 10) |
 
 **Gate 2**
-- [] `docs/reference-notes.md` covers all nine concepts.
-- [] `git status` shows nothing from `reference/`, and `make lint` and `make test` still pass with it present.
+- [X] `docs/reference-notes.md` covers all nine concepts.
+- [X] `git status` shows nothing from `reference/`, and `make lint` and `make test` still pass with it present. (Verified with the `uv run` equivalents; `make` is unavailable on this machine.)
+
+Finding: **ADR-006 was partly wrong** — Paperclip stores agent instructions as append-only database revisions, and its `AGENTS.md` is a contributor file. The `SKILL.md` format is real and adopted. Notes in `docs/reference-notes.md`.
 
 ---
 

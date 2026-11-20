@@ -7,7 +7,7 @@
 | Author | Sole author |
 | Stage | Idea and planning (nothing built yet) |
 | First goal | A tested prototype: chat, voice and a friendly avatar, shared memory, document Q&A, cited web research, approval-gated tools, small agents |
-| Docs version | 0.3 |
+| Docs version | 0.4 |
 | Last updated | 20 November 2026 |
 
 ---

@@ -11,7 +11,7 @@ Never mark a feature Tested without a passing test or acceptance check.
 |---|---|---|---|
 | Development environment | 0 | Not started | Manual Phase 0 work: WSL 2, Docker, VS Code, Ollama. Not done yet |
 | Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook |
-| Paperclip reference notes | 2 | In progress | Clone is present in `reference/paperclip-master`; `docs/reference-notes.md` still to write |
+| Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
 | Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
 | Backend and chat API | 4 | Not started | |
 | Web interface | 5 | Not started | |
@@ -58,7 +58,8 @@ One short entry per important choice. Add new ones at the bottom.
 - **Date:** 20 Nov 2026
 - **Decision:** Define each agent with an `AGENTS.md` file and reusable `SKILL.md` packs, adapted from Paperclip. Re-implement the logic in Python. Drop the company, CEO and org-chart ideas.
 - **Why:** Readable text files are easy to review in Git, and the format is proven. A personal assistant does not need a company hierarchy.
-- **Consequence:** Refines ADR-002. Paperclip is still not a dependency. Confirm the format against the repository in Phase 2.
+- **Consequence:** Refines ADR-002. Paperclip is still not a dependency. Confirmed against the repository in Phase 2.
+- **Phase 2 correction (20 Nov 2026):** Paperclip does *not* define agents with `AGENTS.md` files — those are its contributor instructions, and agent instructions are append-only database revisions. The per-agent `AGENTS.md` format is therefore SKYLAR's own, not a port. It still wins on readability and Git history, so the decision stands. The `SKILL.md` half of this ADR is accurate.
 
 ### ADR-007: Small independent agents with scoped shared memory
 - **Date:** 20 Nov 2026
@@ -111,6 +112,8 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 20 Nov 2026 | Added eleven follow-up improvements to the plan (walking skeleton, toolchain decision, Stop contract, untrusted type, egress audit, benchmark, line endings, checksums, module rename, TTS licence ADR, placeholder avatar) and rewrote the project README in plain language |
+| 0.5 | 20 Nov 2026 | Phase 2 complete: reference notes written, ADR-006 corrected, `AGENTS.md` added with commit rules |
 | 0.4 | 20 Nov 2026 | Fixed contradictions (2D avatar is included, local-only stays the default, `reference/paperclip-master` path, agent budgets default to 0). Phase 1 scaffold built and its gates verified |
 | 0.3 | 20 Nov 2026 | Added tools and costs audit, agents and shared memory design, avatar brief. Plan gained Phase 6B and a rewritten Phase 10 |
 | 0.2 | 20 Nov 2026 | Docs restructured into the `idea/` folder. Added Paperclip reference phase and small agents phase |
