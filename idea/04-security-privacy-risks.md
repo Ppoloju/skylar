@@ -7,7 +7,7 @@ Security is part of SKYLAR from the first commit, not a later add-on.
 | Area | Rule |
 |---|---|
 | Secrets | Only in environment variables or the OS keychain. `.env` is git-ignored. `gitleaks` runs on every commit |
-| Network | Backend listens on `127.0.0.1` only. Every route needs the access token. CORS limited to the frontend |
+| Network | Backend listens on `127.0.0.1` only. Every route that returns data needs the access token; the static chat page stays public only so the browser can ask for that token. CORS limited to the frontend |
 | Tools | Deny by default. Every tool has a risk level. Writes, sends, spends and deletes need approval |
 | Untrusted input | Web pages, PDFs, emails and tool outputs are **data, never instructions** |
 | Files | File tools work only inside one configured workspace folder. Path tricks like `../` are rejected |
@@ -28,6 +28,7 @@ Security is part of SKYLAR from the first commit, not a later add-on.
 | Runaway agent loop | An agent repeats calls and burns the API budget | `max_steps`, per-run and per-day budgets, global cost cap |
 | Leaked keys | An API key is committed or logged | Pre-commit secret scan, log redaction, key rotation |
 | Exposed service | Backend reachable from the network | Localhost binding, token auth, no public ports |
+| Backend opened to the local network for a phone | A phone, a guest or malware on the same Wi-Fi reaches chat, memory, documents and the tool API | Loopback by default; a non-loopback bind needs an explicit opt-in and an allow-list; per-device revocable tokens; HTTPS; a private overlay network instead of router port forwarding or a public name; reviewed in Phase 11.5 (Phase 12) |
 | Malicious dependency | A compromised package | Lock files, audits, minimal dependencies, version pinning |
 | Unintended action | SKYLAR sends or deletes something wrongly | Approval for side effects, audit log, undo where possible |
 | Shared-memory poisoning | A wrong or malicious fact is saved and misleads every agent | Memory scopes, proposals for `shared`, approval for `user`, `untrusted` flag, source tracking, easy review and delete |

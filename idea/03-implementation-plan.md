@@ -8,7 +8,7 @@ From an empty folder to a working, tested prototype. Estimates assume part-time 
 
 | Phase | Name | Output | Estimate |
 |---|---|---|---|
-| 0 | Environment setup | Clean, verified Windows + WSL 2 machine | 1 to 2 days |
+| 0 | Environment setup | Clean, verified Windows machine (native, see ADR-009) | 1 to 2 days |
 | 1 | Repository foundation | Empty project with quality checks running | 2 to 3 days |
 | 2 | Reference study | Paperclip notes in `docs/reference-notes.md` | 1 to 2 days |
 | 3 | Core kernel | Config, logging, models, tools, permissions, audit | 1 week |
@@ -21,8 +21,9 @@ From an empty folder to a working, tested prototype. Estimates assume part-time 
 | 9 | Safe tools and agent loop | One agent using approval-gated tools | 1.5 weeks |
 | 10 | Small agents with shared memory | `AGENTS.md` agents, task board, coordinator | 2 weeks |
 | 11 | Hardening and acceptance | One-command start, backups, security review, release | 1 week |
+| 12 | Other devices | The same UI on a phone, installable PWA, Android plan | Later, after Phase 11 |
 
-Total: roughly 16 to 20 weeks part-time (the phase estimates add up to that; treat the total as the honest figure).
+Total: roughly 16 to 20 weeks part-time (the phase estimates add up to that; treat the total as the honest figure). Phase 12 comes after the prototype and is not counted in that total.
 
 ## Follow-up improvements (added 20 November 2026)
 
@@ -30,30 +31,30 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 
 | # | Improvement | Where it goes | Status |
 |---|---|---|---|
-| 1 | Walking skeleton: one message end to end | New Phase 2B | Not started |
-| 2 | Choose native Windows or WSL 2, and drop the `make`-only workflow | Phase 2B | Not started |
+| 1 | Walking skeleton: one message end to end | New Phase 2B | Done |
+| 2 | Choose native Windows or WSL 2, and drop the `make`-only workflow | Phase 2B | Done (ADR-009) |
 | 3 | Write the Stop and approval-expiry contract | Phase 3 | Not started |
 | 4 | Make untrusted text a type, and start the injection corpus | Phases 3 and 8 | Not started |
 | 5 | Prove local-only mode makes no outbound calls | Phase 4 | Not started |
-| 6 | Benchmark this machine before fixing the router defaults | Phase 2B | Not started |
-| 7 | Add `.gitattributes` so shell scripts keep LF line endings | Phase 2B | Not started |
-| 8 | Checksum and pin the tooling that guards secrets | Phase 2B | Not started |
+| 6 | Benchmark this machine before fixing the router defaults | Phase 2B | Done (`docs/benchmarks.md`) |
+| 7 | Add `.gitattributes` so shell scripts keep LF line endings | Phase 2B | Done |
+| 8 | Checksum and pin the tooling that guards secrets | Phase 2B | Done |
 | 9 | Rename the `agents` package to avoid the name clash | Before Phase 10 | Not started |
 | 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Not started |
 | 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Not started |
 
 ### Do before Phase 3 (Phase 2B)
 
-- [] 2B.1 **Walking skeleton.** Thread one request all the way through: a page sends a message, FastAPI passes it to Ollama, tokens stream back, and the message is saved in one table. `FakeProvider` is the offline path. No tools, no memory, no research. *Check:* a real question streams into the page and the message survives a restart of the API.
-- [] 2B.2 **Toolchain decision.** Pick native Windows or WSL 2 and record it as a new ADR (009). Replace the `make`-only workflow with a command that works in both shells. *Check:* the new runner passes lint, type checks and tests on this machine, and an ADR says which shell the project targets.
-- [] 2B.3 **Line endings.** Add a `.gitattributes` that keeps `*.sh`, `Makefile` and Python files at LF. *Check:* a fresh clone has LF in `scripts/gitleaks.sh`, and `git status` is clean after checkout.
-- [] 2B.4 **Supply-chain hygiene.** Verify the gitleaks download against a published SHA256 before running it, pin the exact `uv` version in CI, and pin action tags to commit hashes. *Check:* a corrupted download is refused, and the CI file contains no floating versions.
-- [] 2B.5 **Hardware benchmark.** Measure tokens per second, time to first token, peak RAM and embedding speed for two or three small Ollama models on this computer. Write the numbers into `docs/benchmarks.md`. *Check:* the file has real numbers and the router defaults in Phase 3 are chosen from them.
+- [X] 2B.1 **Walking skeleton.** Thread one request all the way through: a page sends a message, FastAPI passes it to Ollama, tokens stream back, and the message is saved in one table. `FakeProvider` is the offline path. No tools, no memory, no research. *Check:* a real question streams into the page and the message survives a restart of the API. (Built in `apps/api` with `skylar_api`; `gemma3n:latest` streamed a real answer token by token, and messages 1 and 2 were still there after stopping and restarting uvicorn. Five tests cover the stream, the saved rows, the restart and the token check.)
+- [X] 2B.2 **Toolchain decision.** Pick native Windows or WSL 2 and record it as a new ADR (009). Replace the `make`-only workflow with a command that works in both shells. *Check:* the new runner passes lint, type checks and tests on this machine, and an ADR says which shell the project targets. (ADR-009: native Windows, Git Bash and PowerShell. `uv run python scripts/tasks.py check` ran ruff, format check, mypy and pytest green; `make` now only forwards to it.)
+- [X] 2B.3 **Line endings.** Add a `.gitattributes` that keeps `*.sh`, `Makefile` and Python files at LF. *Check:* a fresh clone has LF in `scripts/gitleaks.sh`, and `git status` is clean after checkout. (Verified with `git check-attr` and with a throwaway repository using this `.gitattributes` and `core.autocrlf=true`: `git ls-files --eol` shows `i/lf w/lf` before and after cloning. The same test on this repository needs its next commit.)
+- [X] 2B.4 **Supply-chain hygiene.** Verify the gitleaks download against a published SHA256 before running it, pin the exact `uv` version in CI, and pin action tags to commit hashes. *Check:* a corrupted download is refused, and the CI file contains no floating versions. (Hashes for the five supported assets come from the official 8.28.0 checksums file. A clean download printed "Checksum verified"; a copy with a wrong expected hash printed the mismatch and exited 1. CI pins `checkout@11d5960` (v4.4.0), `setup-uv@d4b2f3b` (v5.4.2) and uv `0.11.19`.)
+- [X] 2B.5 **Hardware benchmark.** Measure tokens per second, time to first token, peak RAM and embedding speed for two or three small Ollama models on this computer. Write the numbers into `docs/benchmarks.md`. *Check:* the file has real numbers and the router defaults in Phase 3 are chosen from them. (Four chat models and `nomic-embed-text`, measured by `scripts/bench.py`: `llama3.2:1b` 12.1 tok/s and 0.47 s to first token; `gemma3n` 4.3; `qwen2.5-coder:7b` 3.6; `codegemma` 2.9; embeddings 5 to 9.5 per second. No GPU on this machine, so all numbers are CPU inference.)
 
 **Gate 2B**
-- [] The skeleton streams a real reply from the local model and survives an API restart.
-- [] `docs/benchmarks.md` exists with measured numbers, and the toolchain ADR is written.
-- [] Lint, type checks, tests and the gitleaks hook still pass after the line-ending and checksum changes.
+- [X] The skeleton streams a real reply from the local model and survives an API restart. (`gemma3n:latest`, verified twice: through curl and through `pytest` with the fake provider.)
+- [X] `docs/benchmarks.md` exists with measured numbers, and the toolchain ADR is written.
+- [X] Lint, type checks, tests and the gitleaks hook still pass after the line-ending and checksum changes. (`tasks.py check` green, 13 tests; `scripts/gitleaks.sh git --redact --verbose` found no leaks using the checksum-verified binary.)
 
 Phase order note: 2B.1 and 2B.5 move information earlier than the original plan did. That is a deliberate trade: it tests the riskiest assumptions (streaming, model speed, the package boundary) before five weeks of investment, and the phase order after 2B stays as written.
 
@@ -73,13 +74,15 @@ Phase order note: 2B.1 and 2B.5 move information earlier than the original plan 
 - [] Pick your **monthly cloud API budget** and write it down. Use **0** to stay fully free (it becomes a config limit in Phase 3).
 - [] Pick your **voice latency target** (suggested: under 5 seconds, question to spoken answer).
 - [] Pick your **retrieval accuracy target** for documents (suggested: right source in at least 80 percent of test questions).
-- [] Choose where code lives: inside the WSL filesystem (`~/projects/skylar`) is recommended for speed and fewer path problems.
+- [] Choose where code lives: this project lives on native Windows (ADR-009). A WSL checkout under `~/projects/skylar` stays an option, but it is untested here.
 
 ---
 
 ## Phase 0: Environment setup
 
 Goal: a clean, reproducible machine.
+
+> **Partly replaced by ADR-009 (20 Nov 2026).** SKYLAR is developed on native Windows with Git Bash and PowerShell, so 0.1 to 0.3 (WSL 2) and the WSL parts of 0.6 to 0.7 no longer apply to the daily loop; they stay here as the documented alternative. Docker Desktop (0.4) is still the plan for PostgreSQL in Phase 4, Ollama is installed natively, and every task runs through `uv run python scripts/tasks.py`. These boxes stay unticked: ADR-009 records a decision, it is not a Phase 0 check that passed.
 
 - [] 0.1 Run `winver`. WSL 2 needs Windows 10 version 2004 (build 19041) or newer. Update Windows first if needed.
 - [] 0.2 Enable virtualization in BIOS/UEFI if needed (Task Manager, Performance, CPU: "Virtualization: Enabled").
@@ -95,7 +98,7 @@ Goal: a clean, reproducible machine.
 - [] 0.12 Write `docs/environment.md` listing every tool and version installed.
 
 **Gate 0**
-- [] `python --version`, `node --version`, `docker --version`, `git --version` and `ollama list` all work in the WSL terminal.
+- [] `python --version`, `node --version`, `docker --version`, `git --version` and `ollama list` all work in the terminal you actually use (native PowerShell or Git Bash, per ADR-009).
 - [] A throwaway script gets a reply from Ollama (and from a cloud API, if you set one up).
 
 ---
@@ -344,6 +347,30 @@ SKYLAR core stays the front door. It hands work to small agents that each do one
 **Final gate: prototype accepted**
 - [] Every success criterion in `01-vision.md` passes from a clean install.
 - [] Every feature in `05-status-and-decisions.md` is marked honestly (Tested, Implemented or Not started).
+
+---
+
+## Phase 12: Other devices (phone, PWA, Android later)
+
+Goal: use SKYLAR from a phone, then from other devices, without weakening any security rule. SKYLAR is already a backend plus a web client (ADR-001), so a phone is just another client that talks to the same API. Nothing here changes Phases 0 to 11; they finish first.
+
+This phase exists because a phone breaks two assumptions the rest of the plan makes: the browser is not on the same machine, and the microphone needs a secure context. Both have to be handled deliberately, not by opening a port.
+
+- [] 12.1 **Responsive web UI in Phase 5.** This is done while building 5.1 to 5.7, not afterwards: the layout must work from a 360 px phone in portrait up to a desktop. The chat, the approval panel and the Stop button stay reachable with one thumb. Respect phone safe areas and the on-screen keyboard. *Check:* the Playwright test runs once at phone size and once at desktop size, and the approval panel and Stop button are both usable at 360 px.
+- [] 12.2 **Reach the backend without opening ports.** Choose LAN-only versus a private overlay network (Tailscale or similar) and record it as ADR-010. The default stays `127.0.0.1`; a non-loopback bind needs an explicit setting and an allow-list, never a silent change. *Check:* ADR-010 is written, and the API refuses to start on a public interface unless the switch is set.
+- [] 12.3 **HTTPS, because the microphone needs it.** Browsers only allow microphone capture on HTTPS (or on localhost). Serve a local certificate (Caddy or mkcert) on the same overlay network. *Check:* a phone on the network loads the UI over HTTPS and push-to-talk from Phase 6 works there.
+- [] 12.4 **Per-device tokens.** Every route stays token protected. Pairing adds a separate token per device, revocable on its own, stored only in that browser, with its own rate limit. *Check:* revoking the phone's token returns 401 on the phone while the desktop keeps working.
+- [] 12.5 **Installable PWA.** A web app manifest, icons and a service worker that caches only the app shell, never chat history, memories or documents, plus a plain offline page. *Check:* the app installs to a phone home screen, opens without browser chrome, and shows the offline page when the backend is stopped.
+- [] 12.6 **Small-screen patterns.** The sidebar becomes a drawer, the message input stays docked above the keyboard, and the avatar drops to a smaller size. *Check:* no sideways scrolling at 360 px, and the input is never hidden behind the keyboard.
+- [] 12.7 **Android companion, later.** A thin app that uses the same API: push-to-talk from the launcher, approval notifications, wake word after that. This is P2 in `01-vision.md`; it is not part of the prototype. *Check:* deferred until the PWA has been used on your own phone for a week.
+- [] 12.8 **Update the threat list.** Add the local-network exposure row to `04-security-privacy-risks.md` and review it in 11.5. *Check:* the row exists and the release checklist in `04` covers phone access.
+
+**Gate 12**
+- [] Chat, approvals and Stop work from a phone on the same network over HTTPS, with a token that can be revoked.
+- [] The PWA installs on the phone and shows its offline page when the backend is stopped.
+- [] With the overlay network switched off, the backend is still unreachable from any other machine.
+
+Rule for this phase: convenience never outranks the security rules. No port forwarding on the router, no public DNS name, no password-less access, and no `0.0.0.0` bind without the allow-list from 12.2.
 
 ---
 

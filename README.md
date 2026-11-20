@@ -61,17 +61,21 @@ You need Python 3.12 and [uv](https://docs.astral.sh/uv/), a tool that installs 
 Python pieces for you.
 
 ```bash
-uv sync                      # install everything
-uv run pytest                # run the tests
-uv run ruff check .          # check the code style
-uv run mypy                  # check the types
+uv sync                              # install everything
+uv run python scripts/tasks.py check  # style, types and tests, all at once
+uv run python scripts/tasks.py run    # start the small chat page on http://127.0.0.1:8000
 ```
 
+The same file also has `test`, `lint`, `typecheck`, `format`, `bench` and `clean`. It works in
+every shell: cmd, PowerShell, Git Bash and WSL. `make` only forwards to it.
+
 `uv run pre-commit install` turns on the automatic checks that run before each commit, and
-`bash scripts/gitleaks.sh version` fetches the secret scanner once.
+`bash scripts/gitleaks.sh version` fetches the secret scanner once (its download is checked
+against a published SHA256 first).
 
 Settings come from environment variables. Copy `.env.example` to `.env` and fill it in on your
-own machine. `.env` is never committed.
+own machine; SKYLAR reads that file automatically when it exists. `.env` is never
+committed.
 
 ## What is in the folders
 

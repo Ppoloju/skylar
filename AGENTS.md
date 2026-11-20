@@ -22,20 +22,19 @@ The full list is in [`idea/README.md`](idea/README.md). The ones that matter eve
 
 ## Before you finish
 
+The four checks, in one command that works in cmd, PowerShell, Git Bash and WSL:
+
 ```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run pytest
+uv run python scripts/tasks.py check
 ```
 
-All four must pass. If something cannot be run, say so plainly instead of claiming a pass.
+It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must pass. If something cannot be run, say so plainly instead of claiming a pass.
 
 ## Layout
 
 - `idea/` — the design docs and plan; the source of truth for scope.
 - `packages/` — Python workspace members (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents`).
-- `apps/` — `api` (FastAPI, Phase 4) and `web` (React, Phase 5).
+- `apps/` — `api` (FastAPI; the walking skeleton lives here, finished in Phase 2B) and `web` (React, Phase 5).
 - `agents/`, `skills/`, `prompts/` — markdown definitions loaded at runtime (Phases 3 and 10).
 - `docs/` — notes, decisions, benchmarks. `docs/reference-notes.md` records the Phase 2 study.
 

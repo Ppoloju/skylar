@@ -9,8 +9,9 @@ Never mark a feature Tested without a passing test or acceptance check.
 
 | Feature | Phase | Status | Notes |
 |---|---|---|---|
-| Development environment | 0 | Not started | Manual Phase 0 work: WSL 2, Docker, VS Code, Ollama. Not done yet |
-| Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook |
+| Development environment | 0 | Not started | Phase 0 is partly replaced by ADR-009 (native Windows, no WSL). Docker for PostgreSQL, VS Code extensions and `docs/environment.md` are still to do |
+| Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
+| Walking skeleton | 2B | Tested | `apps/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
 | Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
 | Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
 | Backend and chat API | 4 | Not started | |
@@ -73,6 +74,13 @@ One short entry per important choice. Add new ones at the bottom.
 - **Why:** Free, simple, and fully under your control. No animation tool is required.
 - **Consequence:** Lottie, Rive or a 3D avatar can be added later.
 
+### ADR-009: Native Windows with Git Bash, no WSL in the daily loop
+- **Date:** 20 Nov 2026
+- **Decision:** Develop on native Windows. Python runs through `uv` (3.12.13), shells are Git Bash and PowerShell, and every task is a subcommand of `uv run python scripts/tasks.py`. `make` stays as a thin wrapper for WSL and macOS. Docker Desktop is used only for PostgreSQL from Phase 4, not for the app itself.
+- **Why:** This is the machine SKYLAR actually runs on: Ollama is already installed natively with three models, and the GPU is reachable without passing it into WSL. Phase 0 planned WSL 2, but nothing in Phases 1 and 2 needed it, and adding it now would mean two environments to keep in sync. Python-level tools (ruff, mypy, pytest, uv) behave the same on both, so the only real loss is that `make` and bash-only scripts need the cross-shell runner.
+- **Consequence:** Scripts must be POSIX bash and run under Git Bash, and Python entry points must not assume a Unix shell. File tools and `run_command` in Phase 9 use Windows paths. WSL remains a documented, untested option, so CI on Ubuntu is the proof that the same commands work on Linux.
+- **Replaces:** Phase 0 tasks 0.1 to 0.7 (WSL install) as a prerequisite. Ollama and Docker were installed natively instead.
+
 ### ADR template
 
 ```
@@ -112,6 +120,9 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.9 | 20 Nov 2026 | Token flow checked in a real browser: the chat page had to be reachable without the token for its prompt to exist, the token is now entered in an inline field instead of `window.prompt()` (which some browsers refuse), and history loads above messages already on screen |
+| 0.8 | 20 Nov 2026 | Review pass before Phase 3: the API now reads `.env`, blank settings fall back to defaults, chat history is filtered per conversation in SQL, the page can supply the access token, provider calls have timeouts and tokens are compared in constant time, and the docs no longer send you to WSL (ADR-009) |
+| 0.7 | 20 Nov 2026 | Phase 2B complete: ADR-009 (native Windows, no WSL), cross-shell task runner, `.gitattributes`, pinned gitleaks checksums and CI actions, walking skeleton in `apps/api`, and `docs/benchmarks.md` with measured model speed |
 | 0.6 | 20 Nov 2026 | Added eleven follow-up improvements to the plan (walking skeleton, toolchain decision, Stop contract, untrusted type, egress audit, benchmark, line endings, checksums, module rename, TTS licence ADR, placeholder avatar) and rewrote the project README in plain language |
 | 0.5 | 20 Nov 2026 | Phase 2 complete: reference notes written, ADR-006 corrected, `AGENTS.md` added with commit rules |
 | 0.4 | 20 Nov 2026 | Fixed contradictions (2D avatar is included, local-only stays the default, `reference/paperclip-master` path, agent budgets default to 0). Phase 1 scaffold built and its gates verified |
