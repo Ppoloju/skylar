@@ -1,0 +1,116 @@
+# 05. Status and Decisions
+
+The single place that says what is done, what is pending, and why choices were made. Update it every week.
+
+**Status values:** Not started · In progress · Implemented (code written) · **Tested** (verified by a passing check).
+Never mark a feature Tested without a passing test or acceptance check.
+
+## Feature status
+
+| Feature | Phase | Status | Notes |
+|---|---|---|---|
+| Development environment | 0 | Not started | |
+| Repository and quality checks | 1 | Not started | |
+| Paperclip reference notes | 2 | In progress | Clone is present in `reference/paperclip-master`; `docs/reference-notes.md` still to write |
+| Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
+| Backend and chat API | 4 | Not started | |
+| Web interface | 5 | Not started | |
+| Voice (speech in and out) | 6 | Not started | |
+| Friendly avatar (Figma) | 6B | Not started | |
+| Shared memory and knowledge base | 7 | Not started | |
+| Web research | 8 | Not started | |
+| Safe tools and agent loop | 9 | Not started | |
+| Small agents, task board and coordinator | 10 | Not started | |
+| Hardening and release | 11 | Not started | |
+
+## Decision log (ADRs)
+
+One short entry per important choice. Add new ones at the bottom.
+
+### ADR-001: Modular monolith first
+- **Date:** 20 Nov 2026
+- **Decision:** Build one backend with clear package boundaries. Add services only when a proven need appears.
+- **Why:** Easier for a solo author to build, test and understand. Modules can be split out later.
+
+### ADR-002: Paperclip is a reference, not a dependency
+- **Date:** 20 Nov 2026
+- **Decision:** Keep Paperclip in a git-ignored `reference/` folder. Build SKYLAR's own small agents in Python.
+- **Why:** Paperclip is Node.js and TypeScript, aimed at running teams of agents as a company. SKYLAR is a personal assistant on a Python stack. The ideas fit; the code does not.
+- **Consequence:** Respect its MIT licence if any code or text is ever copied.
+
+### ADR-003: Prototype is a vertical slice
+- **Date:** 20 Nov 2026
+- **Decision:** The prototype covers chat, voice, memory, document Q&A, research, approval-gated tools and three agents. Vision, calls, scheduler and mobile come later.
+- **Why:** Proves the architecture once without building 20 modules at the same time.
+
+### ADR-004: Own simple agent loop before LangGraph
+- **Date:** 20 Nov 2026
+- **Decision:** Write the agent loop by hand first. Adopt LangGraph only if the loop becomes hard to follow.
+- **Why:** Fewer moving parts and easier debugging at the start.
+
+### ADR-005: Free-first tools
+- **Date:** 20 Nov 2026
+- **Decision:** Every prototype tool must have a free option. Cloud models and paid search are optional upgrades, and the default monthly cloud budget is 0.
+- **Why:** Keeps the project affordable and avoids surprise bills. Details in `06-tools-and-costs.md`.
+- **Consequence:** Local models (Ollama), SearXNG search and local speech tools are the defaults.
+
+### ADR-006: Agents use Paperclip's markdown-first format
+- **Date:** 20 Nov 2026
+- **Decision:** Define each agent with an `AGENTS.md` file and reusable `SKILL.md` packs, adapted from Paperclip. Re-implement the logic in Python. Drop the company, CEO and org-chart ideas.
+- **Why:** Readable text files are easy to review in Git, and the format is proven. A personal assistant does not need a company hierarchy.
+- **Consequence:** Refines ADR-002. Paperclip is still not a dependency. Confirm the format against the repository in Phase 2.
+
+### ADR-007: Small independent agents with scoped shared memory
+- **Date:** 20 Nov 2026
+- **Decision:** Agents work individually and cooperate only through a task board and shared memory with scopes (`user`, `shared`, `agent`, `task`). Writes to `shared` are proposals. Writes to `user` need approval.
+- **Why:** Small agents are easier to test and trace than one large agent. Review of shared writes limits memory poisoning.
+- **Consequence:** Extra work on the memory service and review UI in Phases 7 and 10.
+
+### ADR-008: Avatar designed in Figma, animated as inline SVG
+- **Date:** 20 Nov 2026
+- **Decision:** Design the avatar in Figma (or Penpot), export SVG, and animate it in React with CSS. The mouth follows audio loudness.
+- **Why:** Free, simple, and fully under your control. No animation tool is required.
+- **Consequence:** Lottie, Rive or a 3D avatar can be added later.
+
+### ADR template
+
+```
+### ADR-00X: Title
+- Date:
+- Decision:
+- Why:
+- Consequence:
+```
+
+## Backlog (ideas not yet in scope)
+
+Add new ideas here instead of building them.
+
+- Wake word "Hey SKYLAR"
+- Agent performance reviews and saved test runs (idea from Paperclip)
+- Reusable agent templates
+- Memory Keeper and Verifier agents (after the prototype gate)
+- Knowledge graph (Neo4j)
+- 3D avatar
+
+## Weekly review template
+
+Copy this block for each week.
+
+```
+### Week of YYYY-MM-DD
+- Planned tasks:
+- Finished and verified:
+- Blocked or slipped:
+- Decisions made (link to ADRs):
+- Cost this week (API):
+- Next week's focus:
+```
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 0.3 | 20 Nov 2026 | Added tools and costs audit, agents and shared memory design, avatar brief. Plan gained Phase 6B and a rewritten Phase 10 |
+| 0.2 | 20 Nov 2026 | Docs restructured into the `idea/` folder. Added Paperclip reference phase and small agents phase |
+| 0.1 | 20 Nov 2026 | First implementation plan |

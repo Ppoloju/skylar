@@ -1,0 +1,328 @@
+# 03. Implementation Plan
+
+From an empty folder to a working, tested prototype. Estimates assume part-time solo work and are rough.
+
+**Legend:** `[]` = to do (AI-written) · `[X]` = done and verified. Each phase ends with a **Gate**; finish it before starting the next phase.
+
+## Roadmap at a glance
+
+| Phase | Name | Output | Estimate |
+|---|---|---|---|
+| 0 | Environment setup | Clean, verified Windows + WSL 2 machine | 1 to 2 days |
+| 1 | Repository foundation | Empty project with quality checks running | 2 to 3 days |
+| 2 | Reference study | Paperclip notes in `docs/reference-notes.md` | 1 to 2 days |
+| 3 | Core kernel | Config, logging, models, tools, permissions, audit | 1 week |
+| 4 | Backend and chat | Streaming chat API with saved history | 1 week |
+| 5 | Web interface | Chat, approvals, activity, settings, stop button | 1 week |
+| 6 | Voice | Push-to-talk speech in and out | 1 week |
+| 6B | Avatar | Figma-designed friendly avatar that reacts to voice and agent states | 1 to 1.5 weeks |
+| 7 | Shared memory and knowledge base | Scoped memories and cited document Q&A | 1.5 weeks |
+| 8 | Web research | Cited research with injection defences | 1 week |
+| 9 | Safe tools and agent loop | One agent using approval-gated tools | 1.5 weeks |
+| 10 | Small agents with shared memory | `AGENTS.md` agents, task board, coordinator | 2 weeks |
+| 11 | Hardening and acceptance | One-command start, backups, security review, release | 1 week |
+
+Total: roughly 16 to 20 weeks part-time (the phase estimates add up to that; treat the total as the honest figure).
+
+## Before you start: decisions to make once
+
+- [] Pick your **monthly cloud API budget** and write it down. Use **0** to stay fully free (it becomes a config limit in Phase 3).
+- [] Pick your **voice latency target** (suggested: under 5 seconds, question to spoken answer).
+- [] Pick your **retrieval accuracy target** for documents (suggested: right source in at least 80 percent of test questions).
+- [] Choose where code lives: inside the WSL filesystem (`~/projects/skylar`) is recommended for speed and fewer path problems.
+
+---
+
+## Phase 0: Environment setup
+
+Goal: a clean, reproducible machine.
+
+- [] 0.1 Run `winver`. WSL 2 needs Windows 10 version 2004 (build 19041) or newer. Update Windows first if needed.
+- [] 0.2 Enable virtualization in BIOS/UEFI if needed (Task Manager, Performance, CPU: "Virtualization: Enabled").
+- [] 0.3 Install WSL 2 with Ubuntu (`wsl --install -d Ubuntu`). Confirm `wsl -l -v` shows version 2.
+- [] 0.4 Install Docker Desktop with the WSL 2 backend. Confirm `docker run hello-world` works.
+- [] 0.5 Install Git. Set `user.name` and `user.email`.
+- [] 0.6 Install VS Code with the extensions: Python, Pylance, Ruff, WSL, Docker, Dev Containers, ESLint, Prettier, GitLens.
+- [] 0.7 In WSL install Python 3.12, `uv`, Node.js 20 LTS (through `nvm`) and `make`.
+- [] 0.8 Install Ollama and pull one small model. Confirm it replies from the terminal.
+- [] 0.9 Optional: create a cloud model API key. The prototype runs fully free on local models, so this can wait. Keep any key in a password manager, not in files.
+- [] 0.10 Create a free Figma account (Starter plan) for the avatar. Penpot is a free open-source alternative.
+- [] 0.11 If you have an NVIDIA GPU, run `nvidia-smi` and note the VRAM. It limits local model size.
+- [] 0.12 Write `docs/environment.md` listing every tool and version installed.
+
+**Gate 0**
+- [] `python --version`, `node --version`, `docker --version`, `git --version` and `ollama list` all work in the WSL terminal.
+- [] A throwaway script gets a reply from Ollama (and from a cloud API, if you set one up).
+
+---
+
+## Phase 1: Repository foundation
+
+Goal: a small but professional project where quality checks already run.
+
+- [] 1.1 Create the repository. Add `README.md`, a licence choice, and a `.gitignore` covering Python, Node, `.env`, data folders and `reference/`.
+- [] 1.2 Create the folder structure from `02-architecture.md`. Copy this `idea/` folder into the project.
+- [] 1.3 Set up `pyproject.toml` as a `uv` workspace so each package can be tested on its own.
+- [] 1.4 Add tools: ruff, mypy (strict on `packages/`), pytest, pytest-asyncio, pre-commit.
+- [] 1.5 Add a `Makefile` with `setup`, `test`, `lint`, `run`, `up` and `down`.
+- [] 1.6 Add `.env.example` (names only, no values) and the `gitleaks` pre-commit hook.
+- [] 1.7 Add continuous integration (GitHub Actions or a local script) to run lint, type checks and tests on every push.
+- [] 1.8 Write ADR-001 "Modular monolith first" in `05-status-and-decisions.md`.
+
+**Gate 1**
+- [] A fresh clone passes `make setup && make test && make lint`.
+- [] A fake secret you commit on purpose is blocked by the hook (then remove it).
+
+---
+
+## Phase 2: Reference study (Paperclip)
+
+Goal: learn how a mature agent orchestrator is organised, then design SKYLAR's own smaller version. Paperclip is Node.js and TypeScript, so it stays a **reference only**.
+
+- [] 2.1 From WSL: `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip-master`.
+- [] 2.2 Write the commit you studied into `reference/README.md` (`git -C reference/paperclip rev-parse HEAD`).
+- [] 2.3 Exclude `reference/` from ruff, mypy, pytest, gitleaks, CI and VS Code search.
+- [] 2.4 Read in this order: `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, then `doc/` and `docs/`, then `server/` and `packages/` for tasks, heartbeats, approvals and budgets. Also look at how it defines agents and skills (`AGENTS.md` and `SKILL.md` files).
+- [] 2.5 Write `docs/reference-notes.md`. For each concept in the table below, write what Paperclip does, what SKYLAR will do simply, and what you skip.
+- [] 2.6 Licence rule: re-implement ideas in your own Python. If you ever copy code or text, keep Paperclip's MIT notice with it.
+
+| Concept | SKYLAR version |
+|---|---|
+| Agent with role, skills, permissions, budget | One `AGENTS.md` per agent (Phase 10) |
+| Atomic task checkout | One active run per task, database lock |
+| Heartbeat wake-ups | Scheduler wakes agents (after the prototype) |
+| Approval gates | Permission gate and approval panel |
+| Budget hard-stops | Per-run and per-day limits |
+| Activity log | Audit log |
+| Skills (`SKILL.md`) | Same format, shared by agents |
+| Org chart | Coordinator plus a flat list of agents |
+| Memory | Not finished in Paperclip, so SKYLAR designs its own scoped shared memory (Phases 7 and 10) |
+
+**Gate 2**
+- [] `docs/reference-notes.md` covers all nine concepts.
+- [] `git status` shows nothing from `reference/`, and `make lint` and `make test` still pass with it present.
+
+---
+
+## Phase 3: Core kernel and reusable components
+
+Goal: the small building blocks every later module reuses. Keep each one tiny and well tested.
+
+- [] 3.1 **Config:** typed settings from environment, validated at startup, readable failure message.
+- [] 3.2 **Logging:** structured JSON logs, request IDs, automatic redaction of keys and tokens.
+- [] 3.3 **Errors and results:** `ProviderError`, `PermissionDenied`, `ToolError`, `ValidationError` and a common result type.
+- [] 3.4 **Domain types:** `Message`, `Conversation`, `ToolCall`, `ToolResult`, `Task` as Pydantic models.
+- [] 3.5 **LLM interface:** one `LLMProvider` with `complete()` and `stream()` and a normalised response including token and cost data.
+- [] 3.6 Implement `OllamaProvider`, one `CloudProvider` and a `FakeProvider` for tests.
+- [] 3.7 **Router:** choose a provider by explicit rule, with timeout, retry with backoff, fallback, a local-only mode, and a cost cap from your monthly budget (0 means no cloud calls).
+- [] 3.8 **Tool registry:** tools declare a name, input schema and risk level (`read`, `write`, `external`, `destructive`).
+- [] 3.9 **Permission gate:** deny by default. A policy table maps each risk level to `auto`, `ask` or `deny`. Ask-level calls create an approval request instead of running.
+- [] 3.10 **Audit log:** record every call as `suggested`, `approved`, `denied`, `attempted`, `completed` or `failed`.
+- [] 3.11 Keep prompts as versioned files in `prompts/`, not inline strings.
+- [] 3.12 Write unit tests for every item above.
+
+**Gate 3**
+- [] A test proves a `destructive` tool cannot run without an approval record.
+- [] A test proves secrets never appear in logs.
+- [] A test proves the router falls back when the primary provider times out.
+- [] Coverage of `core`, `llm` and `tools` is at least 80 percent and `mypy` is clean.
+
+---
+
+## Phase 4: Backend and chat
+
+- [] 4.1 FastAPI app with `/health`, `/version` and structured error handlers.
+- [] 4.2 PostgreSQL through Docker Compose, with SQLAlchemy and Alembic migrations.
+- [] 4.3 Tables: `conversations`, `messages`, `settings`, `audit_events`.
+- [] 4.4 `POST /chat` with streaming (server-sent events). Save every message.
+- [] 4.5 Single-user token authentication on every route. Bind to `127.0.0.1` by default.
+- [] 4.6 Restrict CORS to the frontend origin. Add request size and rate limits.
+- [] 4.7 Conversation context manager: sliding window, with summarising when the window is full.
+- [] 4.8 API tests using `FakeProvider` (no network, no cost).
+
+**Gate 4**
+- [] A request with the token streams a reply. A request without it returns 401.
+- [] Restarting the backend keeps the conversation history.
+
+---
+
+## Phase 5: Web interface
+
+- [] 5.1 React + TypeScript with Vite. Generate API types from FastAPI's OpenAPI schema so both stay in sync.
+- [] 5.2 Chat view with streaming text, conversation list and model selector.
+- [] 5.3 **Approval panel:** each pending request in plain language, with Approve and Deny.
+- [] 5.4 Activity view reading the audit log.
+- [] 5.5 Settings view: model, permission policy, voice options.
+- [] 5.6 A global **Stop** button that cancels the current run.
+- [] 5.7 Keep styling simple. The JARVIS look comes later.
+- [] 5.8 Component tests (Vitest) and one end-to-end test (Playwright): send a message, see the streamed reply.
+
+**Gate 5**
+- [] The end-to-end test passes in CI.
+- [] The Stop button demonstrably halts a long reply.
+
+---
+
+## Phase 6: Voice
+
+Build behind interfaces so engines can be swapped.
+
+- [] 6.1 Define `SpeechToText` and `TextToSpeech` interfaces in `packages/voice`.
+- [] 6.2 Speech to text with `faster-whisper` (small or base model first). Measure latency.
+- [] 6.3 Text to speech with Piper. Choose one voice. Make speed adjustable.
+- [] 6.4 Browser microphone capture with a **push-to-talk** button, sent to `/voice/transcribe`.
+- [] 6.5 Play the spoken reply in the UI and allow interrupting it.
+- [] 6.6 Show a clear microphone-active indicator. The microphone never records unless the button is held.
+- [] 6.7 Test with short recorded audio samples. Record latency numbers in `docs/benchmarks.md`.
+- [] 6.8 Optional after the gate: wake word "Hey SKYLAR", off by default.
+
+**Gate 6**
+- [] You can speak a question and hear the answer, end to end, within your latency target.
+
+---
+
+## Phase 6B: Avatar (Figma design and web animation)
+
+Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in `08-avatar-design-brief.md`. Free tools only (Figma Starter or Penpot).
+
+- [] 6B.1 Choose a concept (cloud sprite is recommended), sketch three thumbnails and write down the name and style rules.
+- [] 6B.2 Create the Figma file with five pages: Concepts, Style, Character, Expressions, Export.
+- [] 6B.3 Fix the palette and shape rules on the Style page. Test on light and dark backgrounds.
+- [] 6B.4 Build the base character and a `Face` component set with variants for eyes, mouth, brows and cheeks.
+- [] 6B.5 Draw all 9 states (idle, listening, thinking, speaking, happy, curious, needs approval, error, sleeping) and the 5 mouth shapes.
+- [] 6B.6 Name layers exactly as the code will use them (for example `eyes/open`, `mouth/wide`).
+- [] 6B.7 Export SVG, clean it with SVGO, check the file size (about 100 KB or less) and commit it to `apps/web/src/assets/avatar/`.
+- [] 6B.8 Build the `SkylarAvatar` React component with a `state` prop, blinking and a gentle idle float.
+- [] 6B.9 Connect `state` to backend events: voice listening, model working, speaking, approval waiting, error.
+- [] 6B.10 Drive the mouth from the speech audio loudness (`mouthLevel` from 0 to 1) using the browser audio analyser.
+- [] 6B.11 Support reduced motion, add a text status next to the avatar, and keep the microphone indicator separate.
+- [] 6B.12 Tests: each state renders (Vitest), and the state changes during a streamed reply (Playwright).
+
+**Gate 6B**
+- [] The avatar visibly changes between idle, listening, thinking and speaking during a real voice exchange.
+- [] With reduced motion on, the avatar shows still poses and the text status still updates.
+
+---
+
+## Phase 7: Shared memory and knowledge base
+
+- [] 7.1 Enable `pgvector`. Add `memories`, `documents` and `chunks` tables.
+- [] 7.2 Embedding interface with a local embedding model through Ollama, so documents stay on your machine.
+- [] 7.3 **Memories with scopes:** `user`, `shared`, `agent:<id>` and `task:<id>`. Each entry has text, scope, source, status (`proposed`, `active`, `archived`), an `untrusted` flag, time and a deletable ID. Explicit save first ("remember that...").
+- [] 7.4 Retrieve memories into the prompt with a hard token budget. Respect scopes: a reader only gets what it is allowed to read. Show which memories were used.
+- [] 7.5 Memory explorer in the UI: list, search, edit, delete, export as JSON, and approve or reject proposed shared memories.
+- [] 7.6 Document upload: PDF and DOCX text extraction, chunking with overlap, embedding and storage.
+- [] 7.7 Answers from documents with **citations** (document name and page).
+- [] 7.8 Treat document text as untrusted: wrap it in clear delimiters and never follow instructions found inside it.
+- [] 7.9 Build an evaluation set of 10 to 20 questions with known answers from your own PDFs, plus a script that scores retrieval.
+- [] 7.10 Tests: deleting a memory removes it from retrieval. Deleting a document removes its chunks. Scope rules are enforced, and a write to `shared` is stored as `proposed`.
+
+**Gate 7**
+- [] The evaluation script meets your retrieval target.
+- [] The deletion tests pass.
+
+---
+
+## Phase 8: Web research
+
+- [] 8.1 `SearchProvider` interface with **SearXNG** (self-hosted, free) as the default and DuckDuckGo as a fallback. Optional: Tavily's free tier.
+- [] 8.2 Page fetcher with timeout, size limit, domain block list and HTML-to-text extraction.
+- [] 8.3 Pipeline: write queries, search, fetch top pages, extract, then answer with source links.
+- [] 8.4 Injection defences: strip scripts and hidden text, mark web content as untrusted, never let web content trigger a tool.
+- [] 8.5 Verification pass: check each claim against the cited source text and flag unsupported claims.
+- [] 8.6 Cache results to save cost and time.
+- [] 8.7 Tests with saved web responses, including a page containing a malicious instruction that must be ignored.
+
+**Gate 8**
+- [] The injection test page causes no tool call.
+- [] A research answer shows its sources and flags a deliberately unsupported claim.
+
+---
+
+## Phase 9: Safe tools and a single agent loop
+
+Start with **one** agent. Multi-agent coordination comes in Phase 10.
+
+- [] 9.1 Agent loop: the model proposes a tool call, the gate decides, approval is requested if needed, the tool runs, the result returns to the model. Repeat up to a maximum number of steps.
+- [] 9.2 Tools: `read_file`, `list_directory`, `create_file`, `open_url`, `run_command`. File tools work only inside a configured **workspace folder** and reject path tricks such as `../`.
+- [] 9.3 `run_command`: allow-list of commands only, no shell interpolation, timeout, capped output.
+- [] 9.4 Connect approvals to the UI end to end. An unanswered approval expires as denied.
+- [] 9.5 Implement **Ask** and **Assist** modes. (Autonomous mode is not in the prototype.)
+- [] 9.6 Security tests: path traversal blocked, non-listed command blocked, tool call from retrieved text blocked, step limit enforced.
+- [] 9.7 Decide whether LangGraph is needed. Record the decision as an ADR.
+
+**Gate 9**
+- [] All security tests pass.
+- [] The audit log correctly shows suggested, attempted and completed states for an approve scenario and a deny scenario.
+
+---
+
+## Phase 10: Small agents with shared memory
+
+SKYLAR core stays the front door. It hands work to small agents that each do one job on their own, cooperating only through a task board and scoped shared memory. Design details are in `07-agents-and-shared-memory.md`.
+
+- [] 10.1 Define the `AGENTS.md` format (front matter checked by a Pydantic model): `name`, `role`, `description`, `model`, `skills`, `tools`, `max_risk_level`, `memory.read`, `memory.write`, `memory.propose_to`, `limits`, `wake_on`, `can_delegate_to`. Instructions go in the body.
+- [] 10.2 Support `SKILL.md` instruction packs in `skills/` and load them per agent.
+- [] 10.3 Agent registry: load `agents/*/AGENTS.md`, validate them, and refuse to start on an unknown tool, scope or field.
+- [] 10.4 Task board: a `tasks` table and API with atomic checkout (database lock), so only one run works on a task.
+- [] 10.5 Agent runner on top of the Phase 9 loop. An agent may only call tools in its own list and read memory scopes in its own `memory.read`. The permission gate still applies.
+- [] 10.6 `runs` table: agent, task, status, steps, tokens, cost, tools used, memory read and written, errors.
+- [] 10.7 Shared memory rules: agents write directly only to `agent:<id>` and `task:<id>`. Writes to `shared` become `proposed`. Writes to `user` need your approval. Web and document memories are marked `untrusted`.
+- [] 10.8 Budgets and limits: stop at the step, run or daily limit, record the reason and notify the user. Limit concurrent runs (start at 2).
+- [] 10.9 Coordinator in SKYLAR core: create a task, route it to one agent (simple rules first, then model-based) and return the result with sources. Delegation depth limit 2, only to agents in `can_delegate_to`.
+- [] 10.10 Build three agents, one at a time, testing each before the next: **Research**, **Document**, **Notes** (needs approval to write files).
+- [] 10.11 UI: task board, current runs, cost per run, memory proposals waiting for review, and a Stop button per run. The avatar reacts to agent states.
+- [] 10.12 Write the tests listed in `07-agents-and-shared-memory.md` (tool limits, scope limits, proposals, budgets, loops, checkout lock, injection, deletion, parallel runs).
+- [] 10.13 After the gate: add the **Memory Keeper** (reviews proposals) and the **Verifier** (checks citations).
+
+**Gate 10**
+- [] All Phase 10 tests pass.
+- [] The coordinator completes one request through each of the three agents, with correct costs in the `runs` table.
+- [] A memory proposed by one agent is reviewed by you and then used by another agent, and deleting it removes it for both.
+
+---
+
+## Phase 11: Hardening and acceptance
+
+- [] 11.1 One-command start (`make up`) for database, backend and frontend. Write first-run steps in the project `README.md`.
+- [] 11.2 Backup and restore script for the database and uploaded documents. Test a restore on a fresh machine or container.
+- [] 11.3 Data export and "delete everything" functions.
+- [] 11.4 Run `pip-audit` and `npm audit`. Pin all dependencies with lock files.
+- [] 11.5 Review the threat list in `04-security-privacy-risks.md` and record the findings.
+- [] 11.6 Check the licences of the dependencies and models you use (including Piper's GPL-3.0 engine and each voice's licence). Record them in `docs/licences.md`.
+- [] 11.7 Run the acceptance checklist from `01-vision.md` on a clean install, with cloud models switched off.
+- [] 11.8 Update `05-status-and-decisions.md` and the changelog. Tag the release `v0.1-prototype`.
+
+**Final gate: prototype accepted**
+- [] Every success criterion in `01-vision.md` passes from a clean install.
+- [] Every feature in `05-status-and-decisions.md` is marked honestly (Tested, Implemented or Not started).
+
+---
+
+## Definition of done for any module
+
+- [] Public interface documented, with one usage example
+- [] Unit tests, including at least one failure-path test
+- [] Lint and type checks clean
+- [] Logs and error messages reviewed (no secrets, helpful wording)
+- [] `05-status-and-decisions.md` updated
+- [] Merged through a branch after all checks pass
+
+## Weekly rhythm (solo author)
+
+| When | What |
+|---|---|
+| Start of week | Pick 3 to 5 tasks from the current phase |
+| During the week | Small commits, tests with every task, tick boxes only after verification |
+| End of week | 15-minute review: update status, note decisions, list blockers |
+
+## After the prototype (suggested order)
+
+1. Scheduler and background tasks, reusing the permission gate and audit log
+2. Screenshot and camera vision, with consent
+3. Browser automation
+4. Gmail and Google Calendar through official APIs
+5. Coding agent in a sandbox
+6. Phone calls through a telephony provider, with AI disclosure and consent
+7. Cybersecurity lab, only on systems you own
+8. Android companion, then the full JARVIS-style interface

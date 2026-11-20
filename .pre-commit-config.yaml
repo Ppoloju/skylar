@@ -1,0 +1,31 @@
+# Run `make setup` once to install these hooks.
+exclude: ^reference/
+
+repos:
+  # Secret scanning. Needs network on first install (downloads the gitleaks binary).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+
+  # Local hooks: these use the versions pinned in uv.lock, so hooks and CI never drift.
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false

@@ -1,0 +1,64 @@
+[project]
+name = "skylar"
+version = "0.0.0"
+description = "SKYLAR: a modular, secure, voice-and-vision personal AI assistant."
+readme = "README.md"
+requires-python = ">=3.12"
+
+# The root is a virtual project: it holds shared tooling and the workspace, not code.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11",
+    "pre-commit>=3.7",
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    # Workspace packages, so tests and type checks can import them.
+    "skylar-agents",
+    "skylar-core",
+    "skylar-llm",
+    "skylar-memory",
+    "skylar-research",
+    "skylar-tools",
+    "skylar-voice",
+]
+
+[tool.uv.sources]
+skylar-agents = { workspace = true }
+skylar-core = { workspace = true }
+skylar-llm = { workspace = true }
+skylar-memory = { workspace = true }
+skylar-research = { workspace = true }
+skylar-tools = { workspace = true }
+skylar-voice = { workspace = true }
+
+# --- Quality tools ---------------------------------------------------------
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["reference"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["packages"]
+exclude = ["^reference/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
