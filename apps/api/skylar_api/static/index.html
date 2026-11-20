@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SKYLAR</title>
+    <style>
+      :root { color-scheme: dark; --bg: #0f1218; --panel: #171c25; --text: #e8ecf2; --muted: #93a0b4; --accent: #7cc4ff; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 24px 16px 120px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p.hint { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+      .log { display: flex; flex-direction: column; gap: 12px; }
+      .msg { padding: 10px 14px; border-radius: 12px; background: var(--panel); white-space: pre-wrap; }
+      .msg.user { background: #1d2634; }
+      .msg.error { color: #ffb4b4; }
+      form { position: fixed; inset: auto 0 0 0; background: #0b0e13; border-top: 1px solid #222a36; padding: 12px 16px; }
+      .row { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; }
+      textarea { flex: 1; resize: none; min-height: 46px; max-height: 140px; padding: 12px; border-radius: 10px; border: 1px solid #2a3342; background: #121821; color: var(--text); font: inherit; }
+      button { padding: 0 18px; border: 0; border-radius: 10px; background: var(--accent); color: #08111c; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .status { color: var(--muted); font-size: 12px; max-width: 720px; margin: 6px auto 0; }
+      .tokenbar { max-width: 720px; margin: 0 auto 8px; display: flex; gap: 8px; }
+      .tokenbar[hidden] { display: none; }
+      .tokenbar input { flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid #2a3342; background: #121821; color: var(--text); font: inherit; font-size: 14px; }
+      .tokenbar button { padding: 0 14px; font-size: 14px; }
+      .tokenbar button.secondary { background: #2a3342; color: var(--text); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SKYLAR</h1>
+      <p class="hint">Walking skeleton: one question, one streamed answer, saved locally.</p>
+      <div class="log" id="log"></div>
+    </main>
+    <form id="form">
+      <div class="tokenbar" id="tokenbar" hidden>
+        <input id="token" type="password" placeholder="Paste SKYLAR_ACCESS_TOKEN" autocomplete="off" aria-label="Access token" />
+        <button type="button" id="tokenSave">Use token</button>
+        <button type="button" id="tokenCancel" class="secondary">Cancel</button>
+      </div>
+      <div class="row">
+        <textarea id="input" placeholder="Ask something..." rows="1" autofocus></textarea>
+        <button id="send" type="submit">Send</button>
+      </div>
+      <div class="status" id="status">Ready</div>
+    </form>
+    <script>
+      const log = document.getElementById("log");
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const send = document.getElementById("send");
+      const status = document.getElementById("status");
+      const tokenbar = document.getElementById("tokenbar");
+      const tokenInput = document.getElementById("token");
+      let busy = false;
+
+      // The token comes from ?token=... or from an earlier visit. It is only asked for
+      // when the server rejects a request, so local use without a token just works.
+      let token =
+        new URLSearchParams(location.search).get("token") ||
+        localStorage.getItem("skylar_token") ||
+        "";
+      if (token) localStorage.setItem("skylar_token", token);
+
+      function authHeaders() {
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        return headers;
+      }
+
+      // A small inline field rather than window.prompt(), which some browsers and
+      // embedded viewers refuse to run at all. One request at a time is enough.
+      let tokenRequest = null;
+
+      function askForToken() {
+        if (tokenRequest) return tokenRequest.promise;
+        status.textContent = "This server needs its access token";
+        tokenbar.hidden = false;
+        tokenInput.focus();
+        let resolve;
+        const promise = new Promise((done) => {
+          resolve = done;
+        });
+        tokenRequest = { promise, resolve };
+        return promise;
+      }
+
+      function finishTokenRequest(allowed) {
+        const pending = tokenRequest;
+        tokenRequest = null;
+        tokenbar.hidden = true;
+        tokenInput.value = "";
+        if (pending) pending.resolve(allowed);
+      }
+
+      document.getElementById("tokenSave").addEventListener("click", () => {
+        const entered = tokenInput.value.trim();
+        if (!entered) {
+          tokenInput.focus();
+          return;
+        }
+        token = entered;
+        localStorage.setItem("skylar_token", token);
+        finishTokenRequest(true);
+        status.textContent = "Token saved";
+      });
+
+      document.getElementById("tokenCancel").addEventListener("click", () => {
+        finishTokenRequest(false);
+        status.textContent = "Needs the access token";
+      });
+
+      tokenInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          document.getElementById("tokenSave").click();
+        }
+      });
+
+      async function request(url, options = {}) {
+        let response = await fetch(url, { ...options, headers: authHeaders() });
+        if (response.status === 401) {
+          // A stale token is replaced by the one the user enters, then retried once.
+          if (await askForToken()) {
+            response = await fetch(url, { ...options, headers: authHeaders() });
+          }
+        }
+        return response;
+      }
+
+      function bubble(role, text) {
+        const element = document.createElement("div");
+        element.className = `msg ${role}`;
+        element.textContent = text;
+        log.appendChild(element);
+        window.scrollTo(0, document.body.scrollHeight);
+        return element;
+      }
+
+      async function loadHistory() {
+        try {
+          const response = await request("/api/messages");
+          if (!response.ok) {
+            status.textContent =
+              response.status === 401
+                ? "Needs the access token"
+                : `Could not load the conversation (HTTP ${response.status})`;
+            return;
+          }
+          const data = await response.json();
+          // Oldest first, above anything already on screen: the token can be entered
+          // after a first message has been sent, and history still belongs on top.
+          for (const message of data.messages.slice().reverse()) {
+            log.prepend(bubble(message.role, message.content));
+          }
+          if (data.messages.length === 0) status.textContent = "Ready";
+        } catch (error) {
+          status.textContent = `Could not reach the server: ${error.message}`;
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || busy) return;
+        busy = true;
+        send.disabled = true;
+        input.value = "";
+        status.textContent = "Thinking...";
+        bubble("user", text);
+        const answer = bubble("assistant", "");
+
+        try {
+          const response = await request("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({ message: text }),
+          });
+          if (!response.ok) {
+            throw new Error(
+              response.status === 401
+                ? "This server needs an access token"
+                : `HTTP ${response.status}`,
+            );
+          }
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n\n");
+            buffer = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.startsWith("data: ")) continue;
+              const payload = JSON.parse(line.slice(6));
+              if (payload.delta) {
+                answer.textContent += payload.delta;
+                status.textContent = "Streaming...";
+              }
+              if (payload.error) {
+                answer.classList.add("error");
+                answer.textContent = payload.error;
+              }
+              if (payload.done) status.textContent = `Saved · ${payload.model}`;
+            }
+          }
+        } catch (error) {
+          answer.classList.add("error");
+          answer.textContent = error.message;
+          status.textContent = "Failed";
+        } finally {
+          busy = false;
+          send.disabled = false;
+          input.focus();
+        }
+      });
+
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      loadHistory();
+    </script>
+  </body>
+</html>
