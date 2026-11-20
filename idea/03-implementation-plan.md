@@ -60,7 +60,7 @@ Goal: a clean, reproducible machine.
 
 Goal: a small but professional project where quality checks already run.
 
-- [] 1.1 Create the repository. Add `README.md`, a licence choice, and a `.gitignore` covering Python, Node, `.env`, data folders and `reference/`.
+- [X] 1.1 Create the repository. Add `README.md`, a licence choice, and a `.gitignore` covering Python, Node, `.env`, data folders and `reference/`.
 - [X] 1.2 Create the folder structure from `02-architecture.md`. Copy this `idea/` folder into the project.
 - [X] 1.3 Set up `pyproject.toml` as a `uv` workspace so each package can be tested on its own.
 - [X] 1.4 Add tools: ruff, mypy (strict on `packages/`), pytest, pytest-asyncio, pre-commit.
@@ -73,7 +73,7 @@ Goal: a small but professional project where quality checks already run.
 - [X] A fresh clone passes `make setup && make test && make lint`. (Verified on Windows with the `uv sync` / `uv run pytest` / `uv run ruff check .` equivalents, since `make` is not installed there; `make` itself is untested.)
 - [X] A fake secret you commit on purpose is blocked by the hook (then remove it). (Fake GitHub token blocked by gitleaks; commit refused, file removed.)
 
-Note: 1.1 is still open — the licence has not been chosen yet. The gitleaks hook runs the prebuilt binary through `scripts/gitleaks.sh`, because building it from source through pre-commit failed on this machine.
+Note: the licence is MIT. The gitleaks hook runs the prebuilt binary through `scripts/gitleaks.sh`, because building it from source through pre-commit failed on this machine.
 
 ---
 

@@ -60,5 +60,5 @@ See `idea/README.md` for the full list.
 
 ## Licence
 
-Not chosen yet (Phase 1.1). Pick one before publishing; note that Piper's TTS engine is
-GPL-3.0 and would affect redistribution if bundled.
+MIT — see [`LICENSE`](LICENSE). Note that Piper's TTS engine is GPL-3.0, which matters
+if SKYLAR is ever distributed with it bundled.

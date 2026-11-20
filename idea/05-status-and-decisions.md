@@ -10,7 +10,7 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Feature | Phase | Status | Notes |
 |---|---|---|---|
 | Development environment | 0 | Not started | Manual Phase 0 work: WSL 2, Docker, VS Code, Ollama. Not done yet |
-| Repository and quality checks | 1 | Tested | Gates 1 met except the licence choice (1.1, your decision). Ruff, mypy and pytest pass, and a fake secret is blocked by the hook |
+| Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook |
 | Paperclip reference notes | 2 | In progress | Clone is present in `reference/paperclip-master`; `docs/reference-notes.md` still to write |
 | Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
 | Backend and chat API | 4 | Not started | |
