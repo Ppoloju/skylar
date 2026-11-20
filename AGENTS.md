@@ -5,6 +5,7 @@ Instructions for anyone — human or AI — working in this repository.
 ## Commits
 
 - **Never add co-author lines, "Generated with" footers, or any other AI/attribution trailers.** Commit messages are plain and written by whoever commits; end at the message itself.
+- Commit only when the user asks for a commit. Finishing a task is not permission to commit.
 - Keep messages short and specific: one or two sentences on *why*, not a file-by-file list.
 - Small commits. One logical change each.
 
