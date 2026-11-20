@@ -1,29 +1,34 @@
 # SKYLAR — one command per job.
-# These targets are written for the WSL/macOS shell. On Windows without `make`,
-# run the `uv run ...` commands directly (see README.md).
-.PHONY: setup test lint typecheck format run up down clean
+# `make` does not exist on native Windows, so every target just calls the
+# Python runner that works in any shell: uv run python scripts/tasks.py <task>
+.PHONY: setup test lint typecheck format check run bench clean up down
 
 setup:
-	uv sync
-	bash scripts/gitleaks.sh version
-	uv run pre-commit install
+	uv run python scripts/tasks.py setup
 
 test:
-	uv run pytest
+	uv run python scripts/tasks.py test
 
 lint:
-	uv run ruff check .
-	uv run ruff format --check .
+	uv run python scripts/tasks.py lint
 
 typecheck:
-	uv run mypy
+	uv run python scripts/tasks.py typecheck
 
 format:
-	uv run ruff check --fix .
-	uv run ruff format .
+	uv run python scripts/tasks.py format
+
+check:
+	uv run python scripts/tasks.py check
 
 run:
-	@echo "The API arrives in Phase 4. Until then use: make test / make lint / make typecheck"
+	uv run python scripts/tasks.py run
+
+bench:
+	uv run python scripts/tasks.py bench
+
+clean:
+	uv run python scripts/tasks.py clean
 
 up:
 	@test -f docker-compose.yml || { echo "docker-compose.yml arrives in Phase 4"; exit 1; }
@@ -32,7 +37,3 @@ up:
 down:
 	@test -f docker-compose.yml || { echo "docker-compose.yml arrives in Phase 4"; exit 1; }
 	docker compose down
-
-clean:
-	rm -rf .pytest_cache .mypy_cache .ruff_cache
-	find . -name __pycache__ -type d -prune -exec rm -rf {} +

@@ -1,0 +1,36 @@
+# Line endings, fixed once so Windows checkouts stop rewriting files.
+# Git stores everything as LF in the repository; the working copy keeps LF too,
+# so `scripts/gitleaks.sh` and the Makefile run under bash on any machine.
+* text=auto eol=lf
+
+*.sh       text eol=lf
+Makefile   text eol=lf
+*.py       text eol=lf
+*.pyi      text eol=lf
+*.md       text eol=lf
+*.toml     text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.json     text eol=lf
+*.cfg      text eol=lf
+*.ini      text eol=lf
+*.txt      text eol=lf
+.gitignore text eol=lf
+
+# Windows-only scripts keep CRLF, because cmd.exe needs it.
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+*.ps1      text eol=crlf
+
+# Binaries are never converted.
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.svg      text eol=lf
+*.ico      binary
+*.pdf      binary
+*.woff     binary
+*.woff2    binary
+*.zip      binary
+*.tar.gz   binary

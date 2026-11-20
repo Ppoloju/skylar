@@ -1,0 +1,156 @@
+#!/usr/bin/env python
+"""One task runner that works in every shell: cmd, PowerShell, Git Bash, WSL and macOS.
+
+    uv run python scripts/tasks.py check
+
+`make` is not installed on Windows, so the Makefile now just calls this file.
+Each task runs the same commands the plan used to list under `make`.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _command(name: str) -> list[str]:
+    """Prefer the tool already installed in this environment, else go through uv."""
+    tools = {
+        "pytest": "pytest",
+        "ruff": "ruff",
+        "mypy": "mypy",
+        "pre-commit": "pre-commit",
+    }
+    executable = tools.get(name, name)
+    if shutil.which(executable):
+        return [executable]
+    if shutil.which("uv"):
+        return ["uv", "run", executable]
+    return [sys.executable, "-m", executable]
+
+
+def execute(label: str, command: list[str]) -> bool:
+    """Run one command in the project root and report whether it succeeded."""
+    print(f"\n==> {label}", flush=True)
+    completed = subprocess.run(command, cwd=ROOT, check=False)
+    if completed.returncode != 0:
+        print(f"!! {label} failed (exit {completed.returncode})", file=sys.stderr)
+    return completed.returncode == 0
+
+
+def run(step: str, *args: str) -> bool:
+    """Run a named tool (found on PATH, else through uv) with its arguments."""
+    return execute(step, [*_command(step), *args])
+
+
+def lint() -> bool:
+    return run("ruff", "check", ".") and run("ruff", "format", "--check", ".")
+
+
+def typecheck() -> bool:
+    return run("mypy")
+
+
+def tests() -> bool:
+    return run("pytest")
+
+
+def check() -> bool:
+    """Everything AGENTS.md requires before finishing."""
+    return lint() and typecheck() and tests()
+
+
+def setup() -> bool:
+    if not shutil.which("bash"):
+        print(
+            "bash is required for scripts/gitleaks.sh; install Git for Windows "
+            "so `bash` is on PATH.",
+            file=sys.stderr,
+        )
+        return False
+    return (
+        run("uv", "sync")
+        and execute("gitleaks", ["bash", "scripts/gitleaks.sh", "version"])
+        and run("pre-commit", "install")
+    )
+
+
+def bench(*args: str) -> bool:
+    """Always this interpreter: `python` on PATH may be a different install."""
+    return execute("bench", [sys.executable, "scripts/bench.py", *args])
+
+
+def clean() -> bool:
+    for name in (".pytest_cache", ".mypy_cache", ".ruff_cache"):
+        shutil.rmtree(ROOT / name, ignore_errors=True)
+    for cache in ROOT.rglob("__pycache__"):
+        shutil.rmtree(cache, ignore_errors=True)
+    print("Caches removed.")
+    return True
+
+
+def serve() -> bool:
+    """Start the walking-skeleton API on localhost."""
+    return run(
+        "uvicorn",
+        "skylar_api.main:create_app",
+        "--factory",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+    )
+
+
+TASKS: dict[str, str] = {
+    "setup": "install dependencies, gitleaks and the git hooks",
+    "test": "run the test suite",
+    "lint": "ruff check and format check",
+    "typecheck": "mypy",
+    "format": "fix formatting in place",
+    "check": "lint, typecheck and tests together",
+    "run": "start the API on http://127.0.0.1:8000",
+    "bench": "measure local models (writes docs/benchmarks.md numbers)",
+    "clean": "remove tool caches",
+}
+
+
+def main(argv: Sequence[str]) -> int:
+    task = argv[0] if argv else "check"
+    if task in {"-h", "--help", "help"}:
+        print("usage: uv run python scripts/tasks.py <task>\n")
+        for name, description in TASKS.items():
+            print(f"  {name:<10} {description}")
+        return 0
+    match task:
+        case "setup":
+            ok = setup()
+        case "test":
+            ok = tests()
+        case "lint":
+            ok = lint()
+        case "typecheck":
+            ok = typecheck()
+        case "format":
+            ok = run("ruff", "check", "--fix", ".") and run("ruff", "format", ".")
+        case "check":
+            ok = check()
+        case "run":
+            ok = serve()
+        case "bench":
+            ok = bench(*argv[1:])
+        case "clean":
+            ok = clean()
+        case _:
+            print(f"unknown task: {task}", file=sys.stderr)
+            return 2
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

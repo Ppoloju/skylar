@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "apps/api"]
 
 [dependency-groups]
 dev = [
@@ -21,6 +21,7 @@ dev = [
     "ruff>=0.6",
     # Workspace packages, so tests and type checks can import them.
     "skylar-agents",
+    "skylar-api",
     "skylar-core",
     "skylar-llm",
     "skylar-memory",
@@ -31,6 +32,7 @@ dev = [
 
 [tool.uv.sources]
 skylar-agents = { workspace = true }
+skylar-api = { workspace = true }
 skylar-core = { workspace = true }
 skylar-llm = { workspace = true }
 skylar-memory = { workspace = true }
@@ -49,12 +51,12 @@ extend-exclude = ["reference"]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents"]
+known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents", "skylar_api"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["packages"]
+files = ["packages", "apps/api/skylar_api"]
 exclude = ["^reference/"]
 
 [tool.pytest.ini_options]

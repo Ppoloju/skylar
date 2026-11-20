@@ -1,3 +1,4 @@
+# The same four checks AGENTS.md asks for locally, on a clean Linux machine.
 name: CI
 
 on:
@@ -8,11 +9,12 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Pinned to commit SHAs, not floating tags: a moved tag cannot change CI.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
-          version: "0.11.x"
+          version: "0.11.19"
           enable-cache: true
 
       - run: uv sync --frozen
