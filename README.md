@@ -18,7 +18,8 @@ uv run pytest           # tests
 uv run ruff check .     # lint
 uv run ruff format --check .
 uv run mypy             # strict type check of packages/
-uv run pre-commit install   # secret scanning + lint hooks (needs network once)
+uv run pre-commit install   # install the hooks
+bash scripts/gitleaks.sh version   # fetch the gitleaks binary once (cached in .tools/)
 ```
 
 With `make`: `make setup`, `make test`, `make lint`, `make typecheck`.

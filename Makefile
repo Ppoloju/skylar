@@ -5,6 +5,7 @@
 
 setup:
 	uv sync
+	bash scripts/gitleaks.sh version
 	uv run pre-commit install
 
 test:

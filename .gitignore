@@ -32,6 +32,9 @@ node_modules/
 apps/web/dist/
 *.tsbuildinfo
 
+# Locally provisioned tool binaries (scripts/gitleaks.sh)
+.tools/
+
 # Local data, uploads, backups
 data/
 uploads/

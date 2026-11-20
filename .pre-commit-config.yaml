@@ -2,15 +2,18 @@
 exclude: ^reference/
 
 repos:
-  # Secret scanning. Needs network on first install (downloads the gitleaks binary).
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.28.0
-    hooks:
-      - id: gitleaks
-
-  # Local hooks: these use the versions pinned in uv.lock, so hooks and CI never drift.
   - repo: local
     hooks:
+      # Secret scanning. Uses the prebuilt gitleaks binary via scripts/gitleaks.sh,
+      # which downloads it once into .tools/ (git-ignored) and caches it.
+      - id: gitleaks
+        name: Detect hardcoded secrets
+        entry: bash scripts/gitleaks.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # These use the versions pinned in uv.lock, so hooks and CI never drift.
       - id: ruff
         name: ruff
         entry: uv run ruff check --fix

@@ -16,6 +16,8 @@ jobs:
           enable-cache: true
 
       - run: uv sync --frozen
+      - name: Secret scan
+        run: bash scripts/gitleaks.sh git --redact --verbose
       - name: Lint
         run: uv run ruff check .
       - name: Format check

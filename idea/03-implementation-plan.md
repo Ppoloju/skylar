@@ -61,17 +61,19 @@ Goal: a clean, reproducible machine.
 Goal: a small but professional project where quality checks already run.
 
 - [] 1.1 Create the repository. Add `README.md`, a licence choice, and a `.gitignore` covering Python, Node, `.env`, data folders and `reference/`.
-- [] 1.2 Create the folder structure from `02-architecture.md`. Copy this `idea/` folder into the project.
-- [] 1.3 Set up `pyproject.toml` as a `uv` workspace so each package can be tested on its own.
-- [] 1.4 Add tools: ruff, mypy (strict on `packages/`), pytest, pytest-asyncio, pre-commit.
-- [] 1.5 Add a `Makefile` with `setup`, `test`, `lint`, `run`, `up` and `down`.
-- [] 1.6 Add `.env.example` (names only, no values) and the `gitleaks` pre-commit hook.
-- [] 1.7 Add continuous integration (GitHub Actions or a local script) to run lint, type checks and tests on every push.
-- [] 1.8 Write ADR-001 "Modular monolith first" in `05-status-and-decisions.md`.
+- [X] 1.2 Create the folder structure from `02-architecture.md`. Copy this `idea/` folder into the project.
+- [X] 1.3 Set up `pyproject.toml` as a `uv` workspace so each package can be tested on its own.
+- [X] 1.4 Add tools: ruff, mypy (strict on `packages/`), pytest, pytest-asyncio, pre-commit.
+- [X] 1.5 Add a `Makefile` with `setup`, `test`, `lint`, `run`, `up` and `down`.
+- [X] 1.6 Add `.env.example` (names only, no values) and the `gitleaks` pre-commit hook.
+- [X] 1.7 Add continuous integration (GitHub Actions or a local script) to run lint, type checks and tests on every push.
+- [X] 1.8 Write ADR-001 "Modular monolith first" in `05-status-and-decisions.md`.
 
 **Gate 1**
-- [] A fresh clone passes `make setup && make test && make lint`.
-- [] A fake secret you commit on purpose is blocked by the hook (then remove it).
+- [X] A fresh clone passes `make setup && make test && make lint`. (Verified on Windows with the `uv sync` / `uv run pytest` / `uv run ruff check .` equivalents, since `make` is not installed there; `make` itself is untested.)
+- [X] A fake secret you commit on purpose is blocked by the hook (then remove it). (Fake GitHub token blocked by gitleaks; commit refused, file removed.)
+
+Note: 1.1 is still open — the licence has not been chosen yet. The gitleaks hook runs the prebuilt binary through `scripts/gitleaks.sh`, because building it from source through pre-commit failed on this machine.
 
 ---
 

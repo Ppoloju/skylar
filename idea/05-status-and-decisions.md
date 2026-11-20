@@ -9,8 +9,8 @@ Never mark a feature Tested without a passing test or acceptance check.
 
 | Feature | Phase | Status | Notes |
 |---|---|---|---|
-| Development environment | 0 | Not started | |
-| Repository and quality checks | 1 | Not started | |
+| Development environment | 0 | Not started | Manual Phase 0 work: WSL 2, Docker, VS Code, Ollama. Not done yet |
+| Repository and quality checks | 1 | Tested | Gates 1 met except the licence choice (1.1, your decision). Ruff, mypy and pytest pass, and a fake secret is blocked by the hook |
 | Paperclip reference notes | 2 | In progress | Clone is present in `reference/paperclip-master`; `docs/reference-notes.md` still to write |
 | Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
 | Backend and chat API | 4 | Not started | |
@@ -111,6 +111,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4 | 20 Nov 2026 | Fixed contradictions (2D avatar is included, local-only stays the default, `reference/paperclip-master` path, agent budgets default to 0). Phase 1 scaffold built and its gates verified |
 | 0.3 | 20 Nov 2026 | Added tools and costs audit, agents and shared memory design, avatar brief. Plan gained Phase 6B and a rewritten Phase 10 |
 | 0.2 | 20 Nov 2026 | Docs restructured into the `idea/` folder. Added Paperclip reference phase and small agents phase |
 | 0.1 | 20 Nov 2026 | First implementation plan |
