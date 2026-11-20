@@ -31,7 +31,7 @@ Paperclip is the reference (read-only, MIT licence). Its idea is to run agents l
 | Adapters for coding CLIs (Claude Code, Codex...) | Later | Possible for a future Coding agent |
 | Shared memory | **New** | Paperclip's own memory feature is still on its roadmap, so SKYLAR designs its own below |
 
-Note: the agent file format details above come from Paperclip's README and skill pages as summarised by third-party mirrors. Confirm them against the repository in Phase 2 and adjust.
+Note: checked against the repository in Phase 2 — see `docs/reference-notes.md`. Paperclip stores agent instructions as append-only database revisions, and its own `AGENTS.md` is a contributor file, so the per-agent `AGENTS.md` format here is SKYLAR's own choice (readable, diffable, Git is the history). The `SKILL.md` shape is real and is adopted as-is: front matter with `name` and `description`, instructions in the body, supporting files alongside.
 
 ## Folder layout
 

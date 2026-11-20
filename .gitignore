@@ -43,7 +43,6 @@ backups/
 *.sqlite3
 
 # Editors and OS
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db

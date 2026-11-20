@@ -1,0 +1,15 @@
+{
+  "search.exclude": {
+    "reference/**": true,
+    "**/.venv": true,
+    "**/.tools": true,
+    "uv.lock": true
+  },
+  "files.watcherExclude": {
+    "**/reference/**": true,
+    "**/.venv/**": true,
+    "**/.tools/**": true
+  },
+  "python.analysis.exclude": ["**/reference/**"],
+  "files.eol": "\n"
+}
