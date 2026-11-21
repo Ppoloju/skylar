@@ -1,0 +1,127 @@
+"""Phase 3.1: settings are typed, validated, and fail with a message you can act on."""
+
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError as PydanticValidationError
+
+from core.config import Settings, load_env_file
+from core.errors import ConfigError
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point `.env` loading at an empty folder so the developer's file never leaks in."""
+    monkeypatch.setattr("core.config.PROJECT_ROOT", tmp_path)
+    return tmp_path
+
+
+def test_defaults_are_local_and_free(project: Path) -> None:
+    settings = Settings.from_env(env={})
+
+    assert settings.provider == "ollama"
+    assert settings.model == "llama3.2:1b"
+    assert settings.llm_mode == "local-only"
+    assert settings.monthly_cloud_budget == 0
+    assert settings.database_path.name == "skylar.db"
+
+
+def test_environment_values_are_read(project: Path) -> None:
+    settings = Settings.from_env(
+        env={
+            "SKYLAR_PROVIDER": "fake",
+            "OLLAMA_MODEL": "tiny",
+            "OLLAMA_BASE_URL": "http://127.0.0.1:9999/",
+            "LLM_MODE": "cloud",
+            "MONTHLY_CLOUD_BUDGET": "12.5",
+            "SKYLAR_DATABASE": "C:/data/other.db",
+            "WORKSPACE_DIR": "C:/work",
+            "SEARXNG_URL": "http://127.0.0.1:8080",
+        }
+    )
+
+    assert settings.provider == "fake"
+    assert settings.model == "tiny"
+    # A trailing slash is removed once, so providers never build `//api/chat`.
+    assert settings.ollama_url == "http://127.0.0.1:9999"
+    assert settings.llm_mode == "cloud"
+    assert settings.monthly_cloud_budget == 12.5
+    assert settings.database_path == Path("C:/data/other.db")
+    assert settings.workspace_dir == Path("C:/work")
+    assert settings.searxng_url == "http://127.0.0.1:8080"
+
+
+def test_env_file_is_loaded(project: Path) -> None:
+    (project / ".env").write_text(
+        'export SKYLAR_PROVIDER="fake"\n# a comment\n\n', encoding="utf-8"
+    )
+
+    assert Settings.from_env(env={}).provider == "fake"
+
+
+def test_real_environment_wins_over_the_file(project: Path) -> None:
+    (project / ".env").write_text("SKYLAR_PROVIDER=fake\n", encoding="utf-8")
+    env = {"SKYLAR_PROVIDER": "ollama"}
+
+    load_env_file(project / ".env", env=env)
+
+    assert env["SKYLAR_PROVIDER"] == "ollama"
+    assert Settings.from_env(env=env).provider == "ollama"
+
+
+def test_blank_values_fall_back_to_defaults(project: Path) -> None:
+    # Copying .env.example leaves these names empty, which must not mean "this folder".
+    settings = Settings.from_env(
+        env={"SKYLAR_DATABASE": "", "OLLAMA_BASE_URL": "", "OLLAMA_MODEL": ""}
+    )
+
+    assert settings.database_path.name == "skylar.db"
+    assert settings.ollama_url == "http://127.0.0.1:11434"
+    assert settings.model == "llama3.2:1b"
+
+
+def test_missing_env_file_is_ignored(tmp_path: Path) -> None:
+    load_env_file(tmp_path / "absent.env")
+
+
+def test_unknown_provider_names_the_variable(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_PROVIDER": "openai"})
+
+    message = str(caught.value)
+    assert "SKYLAR_PROVIDER" in message
+    assert "ollama" in message
+
+
+def test_negative_budget_is_rejected_readably(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"MONTHLY_CLOUD_BUDGET": "-5"})
+
+    assert "MONTHLY_CLOUD_BUDGET" in str(caught.value)
+
+
+def test_bad_url_is_rejected(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"OLLAMA_BASE_URL": "127.0.0.1:11434"})
+
+    assert "OLLAMA_BASE_URL" in str(caught.value)
+
+
+def test_secrets_are_hidden_in_repr_and_available_for_redaction(project: Path) -> None:
+    settings = Settings.from_env(
+        env={
+            "SKYLAR_ACCESS_TOKEN": "secret-token",
+            "OPENAI_API_KEY": "sk-not-real-but-long",
+        }
+    )
+
+    assert "secret-token" not in repr(settings)
+    assert "sk-not-real-but-long" not in str(settings)
+    assert set(settings.secret_values()) == {"secret-token", "sk-not-real-but-long"}
+
+
+def test_settings_are_frozen() -> None:
+    settings = Settings(provider="fake")
+
+    with pytest.raises(PydanticValidationError):
+        settings.provider = "ollama"  # type: ignore[misc]
