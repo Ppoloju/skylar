@@ -33,8 +33,8 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 |---|---|---|---|
 | 1 | Walking skeleton: one message end to end | New Phase 2B | Done |
 | 2 | Choose native Windows or WSL 2, and drop the `make`-only workflow | Phase 2B | Done (ADR-009) |
-| 3 | Write the Stop and approval-expiry contract | Phase 3 | Not started |
-| 4 | Make untrusted text a type, and start the injection corpus | Phases 3 and 8 | Not started |
+| 3 | Write the Stop and approval-expiry contract | Phase 3 | Done (`02-architecture.md`) |
+| 4 | Make untrusted text a type, and start the injection corpus | Phases 3 and 8 | Phase 3 part done; Phase 8 extends the corpus |
 | 5 | Prove local-only mode makes no outbound calls | Phase 4 | Not started |
 | 6 | Benchmark this machine before fixing the router defaults | Phase 2B | Done (`docs/benchmarks.md`) |
 | 7 | Add `.gitattributes` so shell scripts keep LF line endings | Phase 2B | Done |
@@ -60,8 +60,8 @@ Phase order note: 2B.1 and 2B.5 move information earlier than the original plan 
 
 ### Fold into existing phases
 
-- [] **Stop and approval expiry (Phase 3).** Write the contract before streaming exists: one cancellation handle per run, what happens to an in-flight tool call, how the stream closes, the `stopped` database state, and approvals that expire as denied after a set time. *Check:* the contract is in `02-architecture.md` or a new ADR and Phase 5.6 and 9.4 implement to it.
-- [] **Untrusted text as a type (Phases 3 and 8).** A wrapper type, or a string type with one required renderer, so web and document text can only enter a prompt through a single function, enforced by `mypy` strict. Alongside it, a `tests/fixtures/untrusted/` pack of malicious pages and documents started while fixtures are cheap. *Check:* a prompt cannot be built from raw web text without the wrapper, and the corpus has at least one page per attack type you plan to test.
+- [X] **Stop and approval expiry (Phase 3).** Write the contract before streaming exists: one cancellation handle per run, what happens to an in-flight tool call, how the stream closes, the `stopped` database state, and approvals that expire as denied after a set time. *Check:* the contract is in `02-architecture.md` or a new ADR and Phase 5.6 and 9.4 implement to it. (Contract written in `02-architecture.md`; the gate already implements the five-minute expiry and single-use rule.)
+- [X] **Untrusted text as a type (Phases 3 and 8).** A wrapper type, or a string type with one required renderer, so web and document text can only enter a prompt through a single function, enforced by `mypy` strict. Alongside it, a `tests/fixtures/untrusted/` pack of malicious pages and documents started while fixtures are cheap. *Check:* a prompt cannot be built from raw web text without the wrapper, and the corpus has at least one page per attack type you plan to test. (`core.untrusted.UntrustedText` has no raw accessor; `render()` fences, escapes and labels the text as data. Four samples in `tests/fixtures/untrusted/` cover ignore-previous-instructions, hidden text, a tool request and fake authority. Phase 8 adds more pages.)
 - [] **Egress audit (Phase 4).** A test that wraps the socket layer, allows only `127.0.0.1`, and asserts zero outbound connections across a full chat and research run in local-only mode. *Check:* the test fails if a stray telemetry or model-check request is added.
 - [] **Rename the `agents` package (before Phase 10).** `packages/agents` imports as `agents`, while root `agents/` holds the `AGENTS.md` files. Pick one name now (for example `skylar_agents` as the import) and update the seven import sites. *Check:* the name clash is gone from the docs, the layout and the registry loader.
 - [] **Piper versus Kokoro ADR (before Phase 6).** Piper is GPL-3.0 and Kokoro-82M is Apache-2.0, so this decides whether a distributed SKYLAR inherits GPL. *Check:* an ADR records the choice and the licence consequence.
@@ -71,10 +71,10 @@ Phase order note: 2B.1 and 2B.5 move information earlier than the original plan 
 
 ## Before you start: decisions to make once
 
-- [] Pick your **monthly cloud API budget** and write it down. Use **0** to stay fully free (it becomes a config limit in Phase 3).
-- [] Pick your **voice latency target** (suggested: under 5 seconds, question to spoken answer).
-- [] Pick your **retrieval accuracy target** for documents (suggested: right source in at least 80 percent of test questions).
-- [] Choose where code lives: this project lives on native Windows (ADR-009). A WSL checkout under `~/projects/skylar` stays an option, but it is untested here.
+- [X] Pick your **monthly cloud API budget** and write it down. Use **0** to stay fully free (it becomes a config limit in Phase 3). (0 USD, recorded in `05-status-and-decisions.md` and enforced by the Phase 3.7 router.)
+- [X] Pick your **voice latency target** (suggested: under 5 seconds, question to spoken answer). (Under 5 seconds, recorded in `05-status-and-decisions.md`; Phase 6 measures against it.)
+- [X] Pick your **retrieval accuracy target** for documents (suggested: right source in at least 80 percent of test questions). (At least 80 percent, recorded in `05-status-and-decisions.md`; Phase 7.9 scores against it.)
+- [X] Choose where code lives: this project lives on native Windows (ADR-009). A WSL checkout under `~/projects/skylar` stays an option, but it is untested here. (Native Windows, Git Bash and PowerShell per ADR-009.)
 
 ---
 
@@ -87,19 +87,19 @@ Goal: a clean, reproducible machine.
 - [] 0.1 Run `winver`. WSL 2 needs Windows 10 version 2004 (build 19041) or newer. Update Windows first if needed.
 - [] 0.2 Enable virtualization in BIOS/UEFI if needed (Task Manager, Performance, CPU: "Virtualization: Enabled").
 - [] 0.3 Install WSL 2 with Ubuntu (`wsl --install -d Ubuntu`). Confirm `wsl -l -v` shows version 2.
-- [] 0.4 Install Docker Desktop with the WSL 2 backend. Confirm `docker run hello-world` works.
-- [] 0.5 Install Git. Set `user.name` and `user.email`.
-- [] 0.6 Install VS Code with the extensions: Python, Pylance, Ruff, WSL, Docker, Dev Containers, ESLint, Prettier, GitLens.
+- [] 0.4 Install Docker Desktop with the WSL 2 backend. Confirm `docker run hello-world` works. (CLI 29.4.3 is installed, but on 21 Nov 2026 the daemon was not running, so `hello-world` is unverified. Start Docker Desktop before Phase 4.2.)
+- [X] 0.5 Install Git. Set `user.name` and `user.email`. (Git 2.56.0.windows.2; identity already used for the Phase 1 to 3 commits.)
+- [] 0.6 Install VS Code with the extensions: Python, Pylance, Ruff, WSL, Docker, Dev Containers, ESLint, Prettier, GitLens. (VS Code 1.147.0 is installed with WSL, Docker, Dev Containers, ESLint, Prettier and GitLens. The Python, Pylance and Ruff extensions are missing.)
 - [] 0.7 In WSL install Python 3.12, `uv`, Node.js 20 LTS (through `nvm`) and `make`.
-- [] 0.8 Install Ollama and pull one small model. Confirm it replies from the terminal.
+- [X] 0.8 Install Ollama and pull one small model. Confirm it replies from the terminal. (Ollama 0.40.16 with `llama3.2:1b`, `gemma3n`, `qwen2.5-coder:7b`, `codegemma` and `nomic-embed-text`; real replies were measured in `docs/benchmarks.md` and streamed in Phase 2B.)
 - [] 0.9 Optional: create a cloud model API key. The prototype runs fully free on local models, so this can wait. Keep any key in a password manager, not in files.
 - [] 0.10 Create a free Figma account (Starter plan) for the avatar. Penpot is a free open-source alternative.
-- [] 0.11 If you have an NVIDIA GPU, run `nvidia-smi` and note the VRAM. It limits local model size.
-- [] 0.12 Write `docs/environment.md` listing every tool and version installed.
+- [X] 0.11 If you have an NVIDIA GPU, run `nvidia-smi` and note the VRAM. It limits local model size. (`nvidia-smi` is not installed: no NVIDIA GPU, so everything runs on the CPU at the speeds in `docs/benchmarks.md`.)
+- [X] 0.12 Write `docs/environment.md` listing every tool and version installed. (`docs/environment.md`, checked on 21 Nov 2026; it also lists the two gaps: Docker daemon and the VS Code Python extensions.)
 
 **Gate 0**
-- [] `python --version`, `node --version`, `docker --version`, `git --version` and `ollama list` all work in the terminal you actually use (native PowerShell or Git Bash, per ADR-009).
-- [] A throwaway script gets a reply from Ollama (and from a cloud API, if you set one up).
+- [X] `python --version`, `node --version`, `docker --version`, `git --version` and `ollama list` all work in the terminal you actually use (native PowerShell or Git Bash, per ADR-009). (Verified in Git Bash on 21 Nov 2026: Python 3.12.13, Node 24.12.0, Docker CLI 29.4.3, Git 2.56.0, Ollama 0.40.16 with its models. The Docker daemon itself is a separate, still-open item.)
+- [X] A throwaway script gets a reply from Ollama (and from a cloud API, if you set one up). (`scripts/bench.py` received real replies from all four chat models; no cloud key was set, which the free default allows.)
 
 ---
 
@@ -166,18 +166,17 @@ Goal: the small building blocks every later module reuses. Keep each one tiny an
 - [X] 3.5 **LLM interface:** one `LLMProvider` with `complete()` and `stream()` and a normalised response including token and cost data. (`llm.providers`; the walking skeleton now streams through it)
 - [X] 3.6 Implement `OllamaProvider`, one `CloudProvider` and a `FakeProvider` for tests. (`CloudProvider` speaks the OpenAI-style API, refuses to start without a key or a listed price, and reports tokens and cost; Ollama and the cloud provider both fill `last_usage` when streaming)
 - [X] 3.7 **Router:** choose a provider by explicit rule, with timeout, retry with backoff, fallback, a local-only mode, and a cost cap from your monthly budget (0 means no cloud calls). (`llm.router`; local first, cloud only in `cloud` mode with budget left, per-attempt timeout, exponential backoff, and a stream is never restarted after text has reached the user. Spend is summed in memory for now; Phase 4 will persist it)
-- [] 3.8 **Tool registry:** tools declare a name, input schema and risk level (`read`, `write`, `external`, `destructive`).
-- [] 3.9 **Permission gate:** deny by default. A policy table maps each risk level to `auto`, `ask` or `deny`. Ask-level calls create an approval request instead of running.
-- [] 3.10 **Audit log:** record every call as `suggested`, `approved`, `denied`, `attempted`, `completed` or `failed`.
-- [] 3.11 Keep prompts as versioned files in `prompts/`, not inline strings.
-- [] 3.12 Write unit tests for every item above.
+- [X] 3.8 **Tool registry:** tools declare a name, input schema and risk level (`read`, `write`, `external`, `destructive`). (`tools.registry`: a `Tool` declares its Pydantic input model, so validation and the JSON schema cannot drift; duplicate and nameless tools are refused, and the unknown-tool error lists what exists.)
+- [X] 3.9 **Permission gate:** deny by default. A policy table maps each risk level to `auto`, `ask` or `deny`. Ask-level calls create an approval request instead of running. (`tools.permissions`: default read→auto, write/external/destructive→ask, unlisted→deny. An approval is single-use, bound to the exact tool and an arguments digest, valid for five minutes, and expiry is recorded as a denial.)
+- [X] 3.10 **Audit log:** record every call as `suggested`, `approved`, `denied`, `attempted`, `completed` or `failed`. (`tools.audit`: append-only `AuditEvent` stream with `run_id`, `decided_by` and a redacted, truncated input summary; Phase 4 writes the same records to `audit_events`.)
+- [X] 3.11 Keep prompts as versioned files in `prompts/`, not inline strings. (`prompts/chat.v1.md` and `core.prompts.load_prompt`: names match `[a-z][a-z0-9_-]*`, so a prompt name can never be a path; a missing or empty file names the path and the versions that do exist.)
+- [X] 3.12 Write unit tests for every item above. (Five new test files; the suite is 121 tests.)
 
 **Gate 3**
-- [] A test proves a `destructive` tool cannot run without an approval record.
-- [] A test proves a `destructive` tool cannot run without an approval record.
+- [X] A test proves a `destructive` tool cannot run without an approval record. (`test_a_destructive_tool_cannot_run_without_an_approval_record`, plus expiry, argument-mismatch and reuse tests in `tests/test_permissions.py`)
 - [X] A test proves secrets never appear in logs. (`test_registered_secrets_never_appear`)
 - [X] A test proves the router falls back when the primary provider times out. (`test_falls_back_when_the_primary_times_out`)
-- [] Coverage of `core`, `llm` and `tools` is at least 80 percent and `mypy` is clean.
+- [X] Coverage of `core`, `llm` and `tools` is at least 80 percent and `mypy` is clean. (`uv run python scripts/tasks.py coverage`: 95.91 percent over 953 statements; mypy clean on 24 source files.)
 
 ---
 

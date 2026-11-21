@@ -42,6 +42,8 @@ SKYLAR is a **modular monolith**: one backend process with clean package boundar
 | Logging | `core.logging` | Structured JSON logs, request IDs, secret redaction |
 | Errors and results | `core.errors` | Small error hierarchy and a common result type |
 | Domain types | `core.types` | `Message`, `Conversation`, `ToolCall`, `ToolResult`, `Task` |
+| Prompts | `core.prompts` | Versioned prompt files from `prompts/`, never inline strings |
+| Untrusted text | `core.untrusted` | One renderer that fences outside text as data, never as instructions |
 | LLM providers | `llm` | One interface for Ollama and cloud models, router, retry, fallback |
 | Tool registry | `tools.registry` | Registers tools with name, input schema and risk level |
 | Permission gate | `tools.permissions` | Decides auto, ask or deny for each call. Deny by default |
@@ -81,6 +83,27 @@ Rules:
 First agents: **Research**, **Document**, **Notes**. Then **Memory Keeper** and **Verifier**.
 
 Full design, the file format, the roster and the memory rules are in `07-agents-and-shared-memory.md`.
+
+## Run cancellation and approval expiry (Phase 3 contract)
+
+Written before streaming grows a Stop button, so Phases 5.6 and 9.4 implement this contract instead of inventing their own.
+
+**One run, one handle.** Every chat turn or agent run gets a `run_id` and one cancellation handle. The handle is the only way to stop it; there is no global "stop everything".
+
+**Stopping.**
+- A stop request moves the run from `running` to `cancelling`; when the current step returns, it becomes `stopped`.
+- The stream closes with a final event `{"stopped": true}`. It is not an error: the HTTP status stays 200, because stopping is a user action.
+- Text already produced is saved once, as an assistant message with the model name and `stopped` set. Nothing produced after the stop is saved or shown.
+- A client disconnect counts as a stop.
+- An in-flight tool call is awaited for at most 5 seconds. If it cannot be interrupted, its result is still written to the audit log but is not added to the prompt and not shown. A tool call that has not started when the stop arrives never starts.
+- Tools that run for a long time check the handle between steps rather than blocking on it.
+
+**Approvals.**
+- A pending approval lasts five minutes (`DEFAULT_APPROVAL_TTL_S`). The UI in Phase 5 shows the remaining time.
+- Approval states: `pending` → `approved`, `denied` or `expired`. Expiry is recorded as a denial with `decided_by = "expiry"`, never as an approval.
+- An approval authorises exactly one run of exactly one tool with exactly the arguments it was requested for: it is single-use and bound to a digest of those arguments.
+- If a run stops while its approval is pending, that approval is denied with `decided_by = "run stopped"` (Phase 9 wires this up).
+- An approval is never reused after the tool ran, even if the call failed.
 
 ## Data model (first version)
 

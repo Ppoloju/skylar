@@ -5,16 +5,25 @@ The single place that says what is done, what is pending, and why choices were m
 **Status values:** Not started · In progress · Implemented (code written) · **Tested** (verified by a passing check).
 Never mark a feature Tested without a passing test or acceptance check.
 
+## Project decisions (taken once)
+
+| Decision | Value | Where it is enforced |
+|---|---|---|
+| Monthly cloud budget | 0 USD (free only) | `MONTHLY_CLOUD_BUDGET`; the router never calls the cloud when it is 0 |
+| Voice latency target | Under 5 seconds, question to spoken answer | Measured in Phase 6 and recorded in `docs/benchmarks.md` |
+| Retrieval accuracy target | Right source in at least 80 percent of test questions | Phase 7.9 evaluation script |
+| Where code lives | Native Windows, Git Bash and PowerShell | ADR-009 |
+
 ## Feature status
 
 | Feature | Phase | Status | Notes |
 |---|---|---|---|
-| Development environment | 0 | Not started | Phase 0 is partly replaced by ADR-009 (native Windows, no WSL). Docker for PostgreSQL, VS Code extensions and `docs/environment.md` are still to do |
+| Development environment | 0 | In progress | Native Windows per ADR-009. All tools and versions are recorded in `docs/environment.md`; the WSL tasks (0.1 to 0.3, 0.7) are retired rather than done. Two gaps stay open: the Docker daemon was not running, and VS Code lacks the Python, Pylance and Ruff extensions |
 | Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
 | Walking skeleton | 2B | Tested | `apps/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
 | Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
-| Core kernel (config, logging, models, tools, audit) | 3 | In progress | 3.1 to 3.7 tested: validated settings, JSON logs with redaction, errors and `Result`, domain models, the provider interface, the cloud provider and the router (timeout, retry, fallback, local-only, budget cap). The two gate tests for logs and fallback pass. Remaining: 3.8 to 3.12 (tool registry, permission gate, audit log, prompts) and the coverage gate, so Gate 3 is still open |
-| Backend and chat API | 4 | Not started | |
+| Core kernel (config, logging, models, tools, audit) | 3 | Tested | 3.1 to 3.12 done: validated settings, JSON logs with redaction, errors and `Result`, domain models, providers and the router, the tool registry, the permission gate (single-use approvals, five-minute expiry), the audit log, versioned prompts and the untrusted-text renderer. Gate 3 is closed: 121 tests, 95.91 percent coverage of `core`, `llm` and `tools`, mypy clean. The Stop contract is in `02-architecture.md`. Phase 4 stores audit events and Phase 8 extends the injection corpus |
+| Backend and chat API | 4 | Not started | Ready to start once Gate 3 closed. 4.1 extends the existing `/health` and streaming route. 4.2 needs Docker Desktop started (the CLI is installed, the daemon was not running). The Phase 4 egress-audit follow-up is still open |
 | Web interface | 5 | Not started | |
 | Voice (speech in and out) | 6 | Not started | |
 | Friendly avatar (Figma) | 6B | Not started | |
@@ -23,6 +32,23 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Safe tools and agent loop | 9 | Not started | |
 | Small agents, task board and coordinator | 10 | Not started | |
 | Hardening and release | 11 | Not started | |
+
+## Ready for Phase 4
+
+Phase 4 (backend and chat) can start; Gate 3 is closed and nothing in it is blocked on code.
+
+To build on:
+- `/health`, `/api/messages` and the streaming `/api/chat` already work, with the access-token check and an `X-Request-ID` on every response.
+- `core.config.Settings`, `core.logging`, the error types and the router are shared, so 4.1 only adds `/version` and structured error handlers.
+- `prompts/chat.v1.md` is the system prompt; `core.prompts.load_prompt` reads it.
+- `tools.audit.AuditLog` is the interface 4.3 and 4.10 write to; `InMemoryAuditLog` is the test double.
+- The Stop contract in `02-architecture.md` is what 4.4's stream must implement.
+
+Prerequisites checked on 21 Nov 2026:
+- Docker CLI 29.4.3 is installed, but Docker Desktop's daemon was not running. Start it before 4.2 (PostgreSQL). This is the only known blocker.
+- VS Code lacks the Python, Pylance and Ruff extensions (plan 0.6). Not needed to build or test Phase 4.
+
+Phase 4 still has to do its own work: PostgreSQL and migrations, the four tables, moving history off SQLite, CORS and rate limits, the context manager, and the egress audit that proves local-only mode makes no outbound calls.
 
 ## Decision log (ADRs)
 
@@ -120,6 +146,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.12 | 21 Nov 2026 | Phase 3 finished and Gate 3 closed. Added the tool registry (typed input schemas and risk levels), the deny-by-default permission gate with single-use five-minute approvals and expiry, the append-only audit log, versioned prompt files with a path-safe loader, and `UntrustedText` with a four-sample injection corpus. The Stop and approval-expiry contract is in `02-architecture.md`. Added the coverage gate (95.91 percent of `core`, `llm` and `tools`), `docs/environment.md`, and the three project targets (0 USD cloud budget, under 5 s voice, 80 percent retrieval) |
 | 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
 | 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `apps/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |
 | 0.9 | 20 Nov 2026 | Token flow checked in a real browser: the chat page had to be reachable without the token for its prompt to exist, the token is now entered in an inline field instead of `window.prompt()` (which some browsers refuse), and history loads above messages already on screen |

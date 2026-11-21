@@ -3,6 +3,10 @@ name = "skylar-tools"
 version = "0.0.0"
 description = "Tool registry, permission gate and audit log."
 requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7", "skylar-core"]
+
+[tool.uv.sources]
+skylar-core = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

@@ -43,8 +43,8 @@ and careful: it runs on your machine, and it asks before it does anything that m
 | Planning | Nine documents describing what SKYLAR is, how it is built, and the order of work | Done |
 | Foundation | Folders, settings, automatic checks and secret scanning | Done, with checks passing |
 | Learning from a similar project | Notes on a bigger open-source assistant, used for ideas only | Done |
-| The core | Settings, logging, connections to AI models, tool permissions, audit log | Starting now |
-| Chat, website, voice, avatar, memory, research, tools, small helpers | The features themselves | Not started |
+| The core | Settings, logging, connections to AI models, tool permissions, audit log | Done, with tests |
+| Chat, website, voice, avatar, memory, research, tools, small helpers | The features themselves | Not started; the chat backend is next |
 
 Nothing is marked "done" until a test proves it works. If a box says done, a check passed.
 
@@ -66,8 +66,8 @@ uv run python scripts/tasks.py check  # style, types and tests, all at once
 uv run python scripts/tasks.py run    # start the small chat page on http://127.0.0.1:8000
 ```
 
-The same file also has `test`, `lint`, `typecheck`, `format`, `bench` and `clean`. It works in
-every shell: cmd, PowerShell, Git Bash and WSL. `make` only forwards to it.
+The same file also has `test`, `lint`, `typecheck`, `coverage`, `format`, `bench` and `clean`.
+It works in every shell: cmd, PowerShell, Git Bash and WSL. `make` only forwards to it.
 
 `uv run pre-commit install` turns on the automatic checks that run before each commit, and
 `bash scripts/gitleaks.sh version` fetches the secret scanner once (its download is checked

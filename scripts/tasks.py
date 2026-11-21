@@ -65,6 +65,16 @@ def check() -> bool:
     return lint() and typecheck() and tests()
 
 
+def coverage() -> bool:
+    """The Gate 3 threshold: at least 80 percent of core, llm and tools."""
+    return run(
+        "pytest",
+        "--cov",
+        "--cov-report=term-missing",
+        "--cov-fail-under=80",
+    )
+
+
 def setup() -> bool:
     if not shutil.which("bash"):
         print(
@@ -114,6 +124,7 @@ TASKS: dict[str, str] = {
     "typecheck": "mypy",
     "format": "fix formatting in place",
     "check": "lint, typecheck and tests together",
+    "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
     "run": "start the API on http://127.0.0.1:8000",
     "bench": "measure local models (writes docs/benchmarks.md numbers)",
     "clean": "remove tool caches",
@@ -140,6 +151,8 @@ def main(argv: Sequence[str]) -> int:
             ok = run("ruff", "check", "--fix", ".") and run("ruff", "format", ".")
         case "check":
             ok = check()
+        case "coverage":
+            ok = coverage()
         case "run":
             ok = serve()
         case "bench":

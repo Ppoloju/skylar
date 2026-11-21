@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | Author | Sole author |
-| Stage | Foundation built: Phases 1, 2 and 2B done, Phase 3 next |
+| Stage | Foundation built: Phases 1, 2, 2B and 3 done, Phase 4 next |
 | First goal | A tested prototype: chat, voice and a friendly avatar, shared memory, document Q&A, cited web research, approval-gated tools, small agents |
-| Docs version | 0.11 |
-| Last updated | 20 November 2026 |
+| Docs version | 0.12 |
+| Last updated | 21 November 2026 |
 
 ---
 
