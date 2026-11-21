@@ -1,0 +1,259 @@
+"""Choose a provider, enforce the free default, and never let one call hang forever.
+
+The rules are explicit and ordered:
+
+1. Try the local provider first. It is free, so it is always allowed.
+2. The cloud provider is only a fallback, and only when `LLM_MODE` is `cloud`
+   *and* money is left in `MONTHLY_CLOUD_BUDGET`. A budget of 0 means the cloud
+   is never called.
+3. Each attempt has a timeout. Retryable failures are retried with exponential
+   backoff, then the next route is tried.
+4. A stream that has already produced text is never restarted on another
+   provider: the user would see the answer begin twice.
+
+Spend is counted in memory from the usage each provider reports. It resets when
+the process restarts; Phase 4 will read the month's total from the database.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from dataclasses import dataclass
+
+from core.config import Settings
+from core.errors import ConfigError, ProviderError
+from core.types import Message
+from llm.cloud import CloudProvider
+from llm.providers import FakeProvider, LLMProvider, OllamaProvider
+from llm.types import Completion
+
+__all__ = ["Route", "Router", "build_router"]
+
+Sleep = Callable[[float], Awaitable[None]]
+
+
+@dataclass(frozen=True, slots=True)
+class Route:
+    """One provider, in priority order."""
+
+    provider: LLMProvider
+
+    @property
+    def name(self) -> str:
+        return self.provider.name
+
+    @property
+    def model(self) -> str:
+        return self.provider.model
+
+    @property
+    def is_local(self) -> bool:
+        return self.provider.is_local
+
+
+class Router:
+    """A provider chain with timeouts, retries, fallback and a spending cap."""
+
+    def __init__(
+        self,
+        routes: Sequence[Route],
+        *,
+        local_only: bool = True,
+        monthly_budget_usd: float = 0.0,
+        timeout_s: float = 60.0,
+        retries: int = 1,
+        backoff_s: float = 0.5,
+        sleep: Sleep = asyncio.sleep,
+    ) -> None:
+        if not routes:
+            raise ConfigError("the router needs at least one provider route")
+        self.routes = tuple(routes)
+        self.local_only = local_only
+        self.monthly_budget_usd = max(monthly_budget_usd, 0.0)
+        self.timeout_s = timeout_s
+        self.retries = max(retries, 0)
+        self.backoff_s = backoff_s
+        self._sleep = sleep
+        self._spent_usd = 0.0
+
+    # --- what the rest of the app reads -------------------------------------
+
+    @property
+    def name(self) -> str:
+        return self.routes[0].name
+
+    @property
+    def model(self) -> str:
+        return self.routes[0].model
+
+    @property
+    def spent_usd(self) -> float:
+        return round(self._spent_usd, 6)
+
+    @property
+    def remaining_usd(self) -> float:
+        return round(self.monthly_budget_usd - self._spent_usd, 6)
+
+    # --- policy -------------------------------------------------------------
+
+    def _cloud_allowed(self) -> bool:
+        return not self.local_only and self.remaining_usd > 0
+
+    def _available(self) -> list[Route]:
+        return [route for route in self.routes if route.is_local or self._cloud_allowed()]
+
+    def _unavailable_error(self) -> ConfigError:
+        if self.local_only:
+            reason = "LLM_MODE is local-only and no local provider is configured"
+        elif self.remaining_usd <= 0:
+            reason = (
+                "the monthly cloud budget is used up "
+                f"({self.spent_usd:.4f} of {self.monthly_budget_usd:.2f} USD spent)"
+            )
+        else:
+            reason = "no provider is configured"
+        return ConfigError(f"no provider can answer: {reason}")
+
+    def _spend(self, cost_usd: float) -> None:
+        self._spent_usd += cost_usd
+
+    def _record(self, provider: LLMProvider) -> None:
+        # Streams report usage on the provider; `complete` returns it directly.
+        usage = provider.last_usage
+        if usage is not None:
+            self._spend(usage.cost_usd)
+
+    def _retryable(self, error: ProviderError) -> bool:
+        return error.retryable
+
+    async def _backoff(self, attempt: int) -> None:
+        await self._sleep(self.backoff_s * 2 ** (attempt - 1))
+
+    # --- calls --------------------------------------------------------------
+
+    async def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        routes = self._available()
+        if not routes:
+            raise self._unavailable_error()
+        last_error: ProviderError | None = None
+        for route in routes:
+            provider = route.provider
+            attempt = 0
+            while True:
+                try:
+                    completion = await asyncio.wait_for(
+                        provider.complete(messages, temperature=temperature, max_tokens=max_tokens),
+                        timeout=self.timeout_s,
+                    )
+                    self._spend(completion.usage.cost_usd)
+                    return completion
+                except TimeoutError as error:
+                    last_error = ProviderError(
+                        f"{provider.name} did not answer within {self.timeout_s:g}s",
+                        provider=provider.name,
+                        retryable=True,
+                    )
+                    last_error.__cause__ = error
+                except ProviderError as error:
+                    last_error = error
+                if last_error is None or not self._retryable(last_error) or attempt >= self.retries:
+                    break
+                attempt += 1
+                await self._backoff(attempt)
+        assert last_error is not None  # every path above sets it before breaking
+        raise last_error
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        routes = self._available()
+        if not routes:
+            raise self._unavailable_error()
+        last_error: ProviderError | None = None
+        for route in routes:
+            provider = route.provider
+            attempt = 0
+            while True:
+                emitted = False
+                try:
+                    chunks = provider.stream(
+                        messages, temperature=temperature, max_tokens=max_tokens
+                    )
+                    async for chunk in _with_timeout(chunks, self.timeout_s, provider.name):
+                        emitted = True
+                        yield chunk
+                    self._record(provider)
+                    return
+                except ProviderError as error:
+                    last_error = error
+                # Text already reached the user: restarting elsewhere would show
+                # the beginning of the answer twice, so stop the whole chain.
+                if emitted:
+                    assert last_error is not None
+                    raise last_error
+                if last_error is None or not self._retryable(last_error):
+                    break
+                if attempt >= self.retries:
+                    break
+                attempt += 1
+                await self._backoff(attempt)
+        assert last_error is not None
+        raise last_error
+
+
+async def _with_timeout(
+    chunks: AsyncIterator[str], timeout_s: float, provider: str
+) -> AsyncIterator[str]:
+    """Fail if a provider goes quiet for longer than the timeout between chunks."""
+    iterator = chunks.__aiter__()
+    while True:
+        try:
+            chunk = await asyncio.wait_for(iterator.__anext__(), timeout=timeout_s)
+        except StopAsyncIteration:
+            return
+        except TimeoutError as error:
+            raise ProviderError(
+                f"{provider} did not answer within {timeout_s:g}s",
+                provider=provider,
+                retryable=True,
+            ) from error
+        yield chunk
+
+
+def build_router(settings: Settings, *, cloud: LLMProvider | None = None) -> Router:
+    """Turn settings into a route chain: the local model first, cloud only if allowed."""
+    if settings.provider == "fake":
+        local: LLMProvider = FakeProvider(model=settings.model or "fake-1")
+    else:
+        local = OllamaProvider(base_url=settings.ollama_url, model=settings.model)
+
+    routes = [Route(local)]
+    key = settings.openai_api_key.get_secret_value()
+    if cloud is not None:
+        routes.append(Route(cloud))
+    elif key:
+        routes.append(
+            Route(
+                CloudProvider(
+                    api_key=key,
+                    model=settings.cloud_model,
+                    base_url=settings.cloud_base_url,
+                )
+            )
+        )
+    return Router(
+        routes,
+        local_only=settings.llm_mode == "local-only",
+        monthly_budget_usd=settings.monthly_cloud_budget,
+    )
