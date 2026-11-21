@@ -3,6 +3,7 @@ name = "skylar-core"
 version = "0.0.0"
 description = "Config, logging, errors and domain types."
 requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7"]
 
 [build-system]
 requires = ["hatchling"]

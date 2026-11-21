@@ -788,6 +788,8 @@ source = { editable = "apps/api" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "skylar-core" },
+    { name = "skylar-llm" },
     { name = "uvicorn" },
 ]
 
@@ -795,6 +797,8 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "skylar-core", editable = "packages/core" },
+    { name = "skylar-llm", editable = "packages/llm" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 
@@ -802,11 +806,29 @@ requires-dist = [
 name = "skylar-core"
 version = "0.0.0"
 source = { editable = "packages/core" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.7" }]
 
 [[package]]
 name = "skylar-llm"
 version = "0.0.0"
 source = { editable = "packages/llm" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "skylar-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "skylar-core", editable = "packages/core" },
+]
 
 [[package]]
 name = "skylar-memory"
