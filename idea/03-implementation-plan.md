@@ -159,13 +159,13 @@ Finding: **ADR-006 was partly wrong** — Paperclip stores agent instructions as
 
 Goal: the small building blocks every later module reuses. Keep each one tiny and well tested.
 
-- [] 3.1 **Config:** typed settings from environment, validated at startup, readable failure message.
-- [] 3.2 **Logging:** structured JSON logs, request IDs, automatic redaction of keys and tokens.
-- [] 3.3 **Errors and results:** `ProviderError`, `PermissionDenied`, `ToolError`, `ValidationError` and a common result type.
-- [] 3.4 **Domain types:** `Message`, `Conversation`, `ToolCall`, `ToolResult`, `Task` as Pydantic models.
-- [] 3.5 **LLM interface:** one `LLMProvider` with `complete()` and `stream()` and a normalised response including token and cost data.
-- [] 3.6 Implement `OllamaProvider`, one `CloudProvider` and a `FakeProvider` for tests.
-- [] 3.7 **Router:** choose a provider by explicit rule, with timeout, retry with backoff, fallback, a local-only mode, and a cost cap from your monthly budget (0 means no cloud calls).
+- [X] 3.1 **Config:** typed settings from environment, validated at startup, readable failure message. (`core.config`, 11 tests including invalid values naming the variable)
+- [X] 3.2 **Logging:** structured JSON logs, request IDs, automatic redaction of keys and tokens. (`core.logging`, request id header on every response; a test proves a registered secret never reaches the output)
+- [X] 3.3 **Errors and results:** `ProviderError`, `PermissionDenied`, `ToolError`, `ValidationError` and a common result type. (`core.errors`; `ProviderError.retryable` feeds the Phase 3.7 router)
+- [X] 3.4 **Domain types:** `Message`, `Conversation`, `ToolCall`, `ToolResult`, `Task` as Pydantic models. (`core.types`)
+- [X] 3.5 **LLM interface:** one `LLMProvider` with `complete()` and `stream()` and a normalised response including token and cost data. (`llm.providers`; the walking skeleton now streams through it)
+- [X] 3.6 Implement `OllamaProvider`, one `CloudProvider` and a `FakeProvider` for tests. (`CloudProvider` speaks the OpenAI-style API, refuses to start without a key or a listed price, and reports tokens and cost; Ollama and the cloud provider both fill `last_usage` when streaming)
+- [X] 3.7 **Router:** choose a provider by explicit rule, with timeout, retry with backoff, fallback, a local-only mode, and a cost cap from your monthly budget (0 means no cloud calls). (`llm.router`; local first, cloud only in `cloud` mode with budget left, per-attempt timeout, exponential backoff, and a stream is never restarted after text has reached the user. Spend is summed in memory for now; Phase 4 will persist it)
 - [] 3.8 **Tool registry:** tools declare a name, input schema and risk level (`read`, `write`, `external`, `destructive`).
 - [] 3.9 **Permission gate:** deny by default. A policy table maps each risk level to `auto`, `ask` or `deny`. Ask-level calls create an approval request instead of running.
 - [] 3.10 **Audit log:** record every call as `suggested`, `approved`, `denied`, `attempted`, `completed` or `failed`.
@@ -174,8 +174,9 @@ Goal: the small building blocks every later module reuses. Keep each one tiny an
 
 **Gate 3**
 - [] A test proves a `destructive` tool cannot run without an approval record.
-- [] A test proves secrets never appear in logs.
-- [] A test proves the router falls back when the primary provider times out.
+- [] A test proves a `destructive` tool cannot run without an approval record.
+- [X] A test proves secrets never appear in logs. (`test_registered_secrets_never_appear`)
+- [X] A test proves the router falls back when the primary provider times out. (`test_falls_back_when_the_primary_times_out`)
 - [] Coverage of `core`, `llm` and `tools` is at least 80 percent and `mypy` is clean.
 
 ---

@@ -7,7 +7,7 @@
 | Author | Sole author |
 | Stage | Foundation built: Phases 1, 2 and 2B done, Phase 3 next |
 | First goal | A tested prototype: chat, voice and a friendly avatar, shared memory, document Q&A, cited web research, approval-gated tools, small agents |
-| Docs version | 0.9 |
+| Docs version | 0.11 |
 | Last updated | 20 November 2026 |
 
 ---

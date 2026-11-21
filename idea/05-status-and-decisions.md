@@ -13,7 +13,7 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
 | Walking skeleton | 2B | Tested | `apps/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
 | Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
-| Core kernel (config, logging, models, tools, audit) | 3 | Not started | |
+| Core kernel (config, logging, models, tools, audit) | 3 | In progress | 3.1 to 3.7 tested: validated settings, JSON logs with redaction, errors and `Result`, domain models, the provider interface, the cloud provider and the router (timeout, retry, fallback, local-only, budget cap). The two gate tests for logs and fallback pass. Remaining: 3.8 to 3.12 (tool registry, permission gate, audit log, prompts) and the coverage gate, so Gate 3 is still open |
 | Backend and chat API | 4 | Not started | |
 | Web interface | 5 | Not started | |
 | Voice (speech in and out) | 6 | Not started | |
@@ -120,6 +120,8 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
+| 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `apps/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |
 | 0.9 | 20 Nov 2026 | Token flow checked in a real browser: the chat page had to be reachable without the token for its prompt to exist, the token is now entered in an inline field instead of `window.prompt()` (which some browsers refuse), and history loads above messages already on screen |
 | 0.8 | 20 Nov 2026 | Review pass before Phase 3: the API now reads `.env`, blank settings fall back to defaults, chat history is filtered per conversation in SQL, the page can supply the access token, provider calls have timeouts and tokens are compared in constant time, and the docs no longer send you to WSL (ADR-009) |
 | 0.7 | 20 Nov 2026 | Phase 2B complete: ADR-009 (native Windows, no WSL), cross-shell task runner, `.gitattributes`, pinned gitleaks checksums and CI actions, walking skeleton in `apps/api`, and `docs/benchmarks.md` with measured model speed |
