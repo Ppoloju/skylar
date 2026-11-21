@@ -3,12 +3,14 @@
 Implemented in Phase 3. See ``idea/02-architecture.md``.
 """
 
+from llm.cloud import CloudProvider
 from llm.providers import FakeProvider, LLMProvider, OllamaProvider, build_provider
 from llm.types import Completion, Usage
 
 __version__ = "0.0.0"
 
 __all__ = [
+    "CloudProvider",
     "Completion",
     "FakeProvider",
     "LLMProvider",
