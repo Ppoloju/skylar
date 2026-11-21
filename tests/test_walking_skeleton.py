@@ -4,9 +4,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from core.config import Settings
+from llm import FakeProvider
 from skylar_api.main import create_app
-from skylar_api.providers import FakeProvider
-from skylar_api.settings import Settings
 
 
 def _client(tmp_path: Path, *, token: str = "") -> TestClient:
@@ -20,8 +20,11 @@ def _client(tmp_path: Path, *, token: str = "") -> TestClient:
 
 
 def test_health_reports_the_provider(tmp_path: Path) -> None:
-    body = _client(tmp_path).get("/health").json()
-    assert body == {"status": "ok", "provider": "fake", "model": "fake-1"}
+    response = _client(tmp_path).get("/health")
+
+    assert response.json() == {"status": "ok", "provider": "fake", "model": "fake-1"}
+    # Phase 3.2: every response carries the id that its log lines share.
+    assert response.headers["x-request-id"]
 
 
 def test_chat_streams_and_saves_both_messages(tmp_path: Path) -> None:
