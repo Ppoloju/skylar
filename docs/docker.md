@@ -6,6 +6,10 @@ next to it in its own small container. Ollama is **not** started here: the API
 talks to the Ollama already running on your computer, so the models are not
 downloaded or loaded twice.
 
+`README-DOCKER.md` covers the rest: building and scanning the image, pushing to
+Docker Hub, and deploying the same image to Docker Desktop's Kubernetes cluster
+from `k8s/`.
+
 ## Before the first start
 
 The API refuses to start without an access token. Put one in `.env` (git-ignored):

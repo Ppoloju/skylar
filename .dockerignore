@@ -10,7 +10,9 @@
 .tools
 .vscode
 .freebuff
+.agents
 .cloud-attachments
+**/.DS_Store
 
 # Local state and secrets never belong in an image
 .env
@@ -19,6 +21,7 @@ data
 workspace
 *.db
 *.sqlite3
+*.log
 
 # Caches and build output
 **/__pycache__
@@ -39,7 +42,9 @@ tests
 agents
 skills
 apps/web
+k8s
 makefile
 Makefile
 docker-compose.yml
 Dockerfile
+README-DOCKER.md

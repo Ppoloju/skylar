@@ -1,23 +1,18 @@
 # syntax=docker/dockerfile:1.7
-# The SKYLAR API in one small image.
-#
-# Two stages: everything that needs a compiler or the network happens in
-# `builder`, and the final image only carries the finished virtualenv and the
-# code. At run time there is a single worker and a single process, so the
-# container does not compete with the laptop for CPU.
+# The SKYLAR API in one small image. `builder` installs the locked dependencies
+# with uv; the final stage keeps only the virtualenv and the code, runs as UID
+# 10001, and ships no known critical vulnerability.
 
-FROM python:3.12-slim AS builder
+FROM python:3.12-alpine AS builder
 
-# Bytecode is compiled once here instead of on every start, the wheel cache is
-# reused between builds, and uv is told never to download another Python.
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    UV_COMPILE_BYTECODE=1 \
+# Bytecode is compiled once here, and files are copied rather than hard-linked
+# across the cache mount. uv never downloads another Python.
+ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_CACHE_DIR=/root/.cache/uv
 
-COPY --from=ghcr.io/astral-sh/uv:0.11.19 /uv /uvx /bin/
+RUN pip install --no-cache-dir "uv==0.11.19"
 
 WORKDIR /app
 
@@ -30,46 +25,44 @@ COPY prompts ./prompts
 
 # Dev tools are left out. --all-packages is required because the root is a
 # virtual project: without it there is nothing to install once dev is excluded.
-# The wheel cache is shared between builds through the BuildKit mount, so a
-# rebuild after a code change does not hit the network.
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --all-packages
 
 
-FROM python:3.12-slim AS runtime
+FROM python:3.12-alpine AS runtime
 
-# The commit this image was built from, so /version can say what is running.
 ARG SKYLAR_BUILD_SHA=dev
-ENV SKYLAR_BUILD_SHA=${SKYLAR_BUILD_SHA}
-
-# -B/-O style speed-ups: no .pyc writes at run time, unbuffered logs so the
-# streaming route is not held back, and a small malloc arena count to keep the
-# resident memory flat on a laptop.
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV SKYLAR_BUILD_SHA=${SKYLAR_BUILD_SHA} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    MALLOC_ARENA_MAX=2 \
-    PATH="/app/.venv/bin:$PATH" \
-    SKYLAR_DATABASE=/app/data/skylar.db \
-    WORKSPACE_DIR=/app/workspace
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
-RUN groupadd --system skylar \
-    && useradd --system --gid skylar --home-dir /app --shell /usr/sbin/nologin skylar
+# The python:3.12-alpine tag still pins zlib 1.3.2-r1, which Docker Scout rates
+# critical (CVE-2026-4738); this refreshes every package to the patched build in
+# the same Alpine repository.
+RUN apk upgrade --no-cache
 
-COPY --from=builder --chown=skylar:skylar /app /app
-RUN mkdir -p /app/data /app/workspace \
-    && chmod +x /app/apps/api/entrypoint.sh \
-    && chown -R skylar:skylar /app/data /app/workspace
+# Fixed UID/GID: the Kubernetes securityContext names the same number, and a
+# numeric user needs no /etc/passwd lookup inside a read-only root filesystem.
+RUN addgroup -S -g 10001 skylar \
+    && adduser -S -D -H -u 10001 -G skylar skylar
 
-USER skylar
+COPY --from=builder --chown=10001:10001 /app /app
+RUN chmod +x /app/apps/api/entrypoint.sh \
+    && mkdir -p /app/data /app/workspace \
+    && chown -R 10001:10001 /app/data /app/workspace
+
+USER 10001:10001
 EXPOSE 8000
 
 # The health route needs the access token when one is set, so the check sends it.
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+# No curl in the image: Python's standard library is already there.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
     CMD python -c "import os, urllib.request; token = os.environ.get('SKYLAR_ACCESS_TOKEN', ''); request = urllib.request.Request('http://127.0.0.1:8000/health', headers={'Authorization': f'Bearer {token}'} if token else {}); urllib.request.urlopen(request, timeout=3)"
 
 # One worker on purpose: a second process would double the idle CPU and memory
-# for a single-user assistant. No --reload, which would watch files forever.
-# The entrypoint runs `alembic upgrade head` before uvicorn starts.
+# for a single-user assistant. The entrypoint runs `alembic upgrade head` before
+# uvicorn, and passes the JSON log config so Uvicorn's lines match the app's.
 CMD ["/app/apps/api/entrypoint.sh"]

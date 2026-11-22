@@ -1,0 +1,116 @@
+# One replica on purpose: the API is single-user and keeps rate limits in
+# process. `Recreate` (not RollingUpdate) because the SQLite claim is RWO.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skylar-api
+  labels:
+    app: skylar-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: skylar-api
+  template:
+    metadata:
+      labels:
+        app: skylar-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # Docker Desktop provisions the claim as a hostPath, where fsGroup is not
+      # applied, so the volume is chowned once before the API starts.
+      initContainers:
+        - name: own-data
+          image: skylar-api:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "chown -R 10001:10001 /data"]
+          securityContext:
+            # The one root step: chown the freshly provisioned volume. The pod
+            # default is non-root, so this override has to be explicit.
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: api
+          image: skylar-api:local
+          # Use the image built on this laptop instead of pulling from a registry.
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: skylar-config
+            - secretRef:
+                name: skylar-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: workspace
+              mountPath: /app/workspace
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # /health needs the token, so the probe is exec-based and reads it from
+          # the environment. Readiness also proves migrations and the app started.
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - |
+                  import os, urllib.request
+                  token = os.environ.get("SKYLAR_ACCESS_TOKEN", "")
+                  headers = {"Authorization": f"Bearer {token}"} if token else {}
+                  request = urllib.request.Request("http://127.0.0.1:8000/health", headers=headers)
+                  urllib.request.urlopen(request, timeout=2)
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - |
+                  import os, urllib.request
+                  token = os.environ.get("SKYLAR_ACCESS_TOKEN", "")
+                  headers = {"Authorization": f"Bearer {token}"} if token else {}
+                  request = urllib.request.Request("http://127.0.0.1:8000/health", headers=headers)
+                  urllib.request.urlopen(request, timeout=2)
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: skylar-data
+        - name: workspace
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

@@ -8,4 +8,5 @@ set -eu
 
 alembic -c /app/apps/api/alembic.ini upgrade head
 exec uvicorn skylar_api.main:create_app --factory \
-    --host 0.0.0.0 --port 8000 --workers 1
+    --host 0.0.0.0 --port 8000 --workers 1 \
+    --log-config /app/apps/api/uvicorn-log.json
