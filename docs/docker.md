@@ -31,6 +31,11 @@ docker compose down            # stop it; both volumes are kept
 The page is at <http://127.0.0.1:8000>. `make up` and `make down` do the same
 thing on any machine that has `make`.
 
+Checked on 22 Nov 2026: a real `llama3.2:1b` answer streamed from the host's
+Ollama through the container, the question and answer were stored in PostgreSQL,
+a request without the token returned 401, and the history survived
+`docker compose restart api`.
+
 ## What keeps it light
 
 | Choice | Why |
