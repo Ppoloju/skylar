@@ -11,7 +11,7 @@ What is installed on the machine SKYLAR is developed on, checked on 21 November
 | Git | 2.56.0.windows.2 | Git Bash provides `bash` for `scripts/gitleaks.sh` |
 | Node.js | 24.12.0 | Needed from Phase 5 (React) |
 | npm | 11.6.2 | Comes with Node |
-| Docker | CLI 29.4.3 | Docker Desktop installed; **the daemon was not running** on the check date |
+| Docker | CLI 29.4.3 | Docker Desktop; `docker run --rm hello-world` exited 0 on 22 Nov 2026 (the daemon is stopped when not needed) |
 | Ollama | 0.40.16 | Local models below |
 | VS Code | 1.147.0 | Extensions: WSL, Docker, Dev Containers, ESLint, Prettier, GitLens |
 | NVIDIA GPU | none | `nvidia-smi` is absent, so all inference is CPU |
@@ -30,9 +30,10 @@ Speed and memory numbers are in `docs/benchmarks.md`.
 
 ## Known gaps (kept honest)
 
-- **Docker daemon.** The CLI answers, but `docker run hello-world` cannot work
-  until Docker Desktop is started. Phase 4.2 needs PostgreSQL, so start Docker
-  Desktop first.
+- **Docker daemon.** Verified with `hello-world` on 22 Nov 2026, and started
+  deliberately for the Phase 4 PostgreSQL check. It is stopped again afterwards
+  so it does not hold memory on this laptop; start Docker Desktop before
+  `docker compose up`.
 - **VS Code Python tooling.** The Python, Pylance and Ruff extensions are not
   installed. The checks do not need them (they run through `uv`), but plan task
   0.6 stays open until they are.

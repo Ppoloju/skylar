@@ -1,3 +1,5 @@
-"""SKYLAR's backend: one streaming chat route and one saved conversation."""
+"""SKYLAR's backend: FastAPI app, database and the chat stream."""
 
-__all__ = ["create_app"]
+__all__ = ["__version__"]
+
+__version__ = "0.1.0"

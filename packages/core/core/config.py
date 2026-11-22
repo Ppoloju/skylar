@@ -33,6 +33,14 @@ DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_CLOUD_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_CLOUD_MODEL = "gpt-4o-mini"
 
+# The page the API serves, plus the Vite dev server the Phase 5 UI will use.
+DEFAULT_CORS_ORIGINS = (
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+)
+
 # Which environment variable feeds which field. Used for defaults and messages.
 ENV_NAMES: dict[str, str] = {
     "provider": "SKYLAR_PROVIDER",
@@ -43,7 +51,15 @@ ENV_NAMES: dict[str, str] = {
     "llm_mode": "LLM_MODE",
     "monthly_cloud_budget": "MONTHLY_CLOUD_BUDGET",
     "database_path": "SKYLAR_DATABASE",
+    "database_url": "DATABASE_URL",
     "workspace_dir": "WORKSPACE_DIR",
+    "cors_origins": "CORS_ORIGINS",
+    "max_request_bytes": "MAX_REQUEST_BYTES",
+    "rate_limit_per_minute": "RATE_LIMIT_PER_MINUTE",
+    "chat_rate_limit_per_minute": "CHAT_RATE_LIMIT_PER_MINUTE",
+    "context_window": "CONTEXT_WINDOW",
+    "context_max_chars": "CONTEXT_MAX_CHARS",
+    "allow_unauthenticated": "SKYLAR_ALLOW_UNAUTHENTICATED",
     "searxng_url": "SEARXNG_URL",
     "access_token": "SKYLAR_ACCESS_TOKEN",
     "openai_api_key": "OPENAI_API_KEY",
@@ -80,9 +96,38 @@ def _default_workspace() -> Path:
     return PROJECT_ROOT / "workspace"
 
 
+def default_database_url(path: Path) -> str:
+    """A SQLite URL that works on Windows as well as Linux."""
+    return f"sqlite+aiosqlite:///{path.as_posix()}"
+
+
+def _normalise_database_url(value: str) -> str:
+    """Accept the usual spellings, store one the async drivers understand."""
+    value = value.strip()
+    if not value:
+        return ""
+    if value.startswith("postgres://"):
+        value = "postgresql+asyncpg://" + value[len("postgres://") :]
+    elif value.startswith("postgresql://"):
+        value = "postgresql+asyncpg://" + value[len("postgresql://") :]
+    elif value.startswith("sqlite:///"):
+        value = "sqlite+aiosqlite:///" + value[len("sqlite:///") :]
+    if not value.startswith(("sqlite+aiosqlite:///", "postgresql+asyncpg://")):
+        raise ValueError("must be a sqlite+aiosqlite:/// or postgresql+asyncpg:// URL")
+    return value
+
+
 def _value(source: Mapping[str, str], name: str, default: str) -> str:
     """The variable's value, or the default when it is unset or blank."""
     return source.get(name, "").strip() or default
+
+
+def _list(source: Mapping[str, str], name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    """A comma-separated setting, with blanks removed so a trailing comma is harmless."""
+    raw = source.get(name, "").strip()
+    if not raw:
+        return default
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
 
 
 def _readable_errors(error: PydanticValidationError) -> str:
@@ -109,8 +154,18 @@ class Settings(BaseModel):
     llm_mode: Literal["local-only", "cloud"] = "local-only"
     monthly_cloud_budget: float = Field(default=0.0, ge=0)
     database_path: Path = Field(default_factory=_default_database)
+    # PostgreSQL in Docker; empty means "use the SQLite file above".
+    database_url: str = ""
     workspace_dir: Path = Field(default_factory=_default_workspace)
     searxng_url: str = ""
+    cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
+    max_request_bytes: int = Field(default=1_000_000, ge=1024)
+    rate_limit_per_minute: int = Field(default=120, ge=1)
+    chat_rate_limit_per_minute: int = Field(default=12, ge=1)
+    context_window: int = Field(default=20, ge=2)
+    context_max_chars: int = Field(default=24_000, ge=500)
+    # A token is required; this switch exists so a developer can opt out on purpose.
+    allow_unauthenticated: bool = False
     # Secrets, so that printing or logging the settings object cannot leak them.
     access_token: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
@@ -131,6 +186,16 @@ class Settings(BaseModel):
         if not value.startswith(("http://", "https://")):
             raise ValueError("must start with http:// or https://")
         return value
+
+    @field_validator("database_url")
+    @classmethod
+    def _database_url_is_supported(cls, value: str) -> str:
+        return _normalise_database_url(value)
+
+    @property
+    def db_url(self) -> str:
+        """The async SQLAlchemy URL: `DATABASE_URL` wins, else the SQLite file."""
+        return self.database_url or default_database_url(self.database_path)
 
     @field_validator("database_path", "workspace_dir", mode="before")
     @classmethod
@@ -168,8 +233,16 @@ class Settings(BaseModel):
             "llm_mode": _value(source, "LLM_MODE", "local-only"),
             "monthly_cloud_budget": _value(source, "MONTHLY_CLOUD_BUDGET", "0"),
             "database_path": _value(source, "SKYLAR_DATABASE", str(_default_database())),
+            "database_url": _value(source, "DATABASE_URL", ""),
             "workspace_dir": _value(source, "WORKSPACE_DIR", str(_default_workspace())),
             "searxng_url": _value(source, "SEARXNG_URL", ""),
+            "cors_origins": _list(source, "CORS_ORIGINS", DEFAULT_CORS_ORIGINS),
+            "max_request_bytes": _value(source, "MAX_REQUEST_BYTES", "1000000"),
+            "rate_limit_per_minute": _value(source, "RATE_LIMIT_PER_MINUTE", "120"),
+            "chat_rate_limit_per_minute": _value(source, "CHAT_RATE_LIMIT_PER_MINUTE", "12"),
+            "context_window": _value(source, "CONTEXT_WINDOW", "20"),
+            "context_max_chars": _value(source, "CONTEXT_MAX_CHARS", "24000"),
+            "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),
             "anthropic_api_key": _value(source, "ANTHROPIC_API_KEY", ""),

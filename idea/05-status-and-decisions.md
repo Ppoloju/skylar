@@ -18,12 +18,12 @@ Never mark a feature Tested without a passing test or acceptance check.
 
 | Feature | Phase | Status | Notes |
 |---|---|---|---|
-| Development environment | 0 | In progress | Native Windows per ADR-009. All tools and versions are recorded in `docs/environment.md`; the WSL tasks (0.1 to 0.3, 0.7) are retired rather than done. Two gaps stay open: the Docker daemon was not running, and VS Code lacks the Python, Pylance and Ruff extensions |
+| Development environment | 0 | In progress | Native Windows per ADR-009. All tools and versions are recorded in `docs/environment.md`; the WSL tasks (0.1 to 0.3, 0.7) are retired rather than done. The Docker daemon was verified with `hello-world` on 22 Nov 2026. One gap stays open: VS Code lacks the Python, Pylance and Ruff extensions |
 | Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
 | Walking skeleton | 2B | Tested | `apps/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
 | Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
 | Core kernel (config, logging, models, tools, audit) | 3 | Tested | 3.1 to 3.12 done: validated settings, JSON logs with redaction, errors and `Result`, domain models, providers and the router, the tool registry, the permission gate (single-use approvals, five-minute expiry), the audit log, versioned prompts and the untrusted-text renderer. Gate 3 is closed: 121 tests, 95.91 percent coverage of `core`, `llm` and `tools`, mypy clean. The Stop contract is in `02-architecture.md`. Phase 4 stores audit events and Phase 8 extends the injection corpus |
-| Backend and chat API | 4 | Not started | Ready to start once Gate 3 closed. 4.1 extends the existing `/health` and streaming route. 4.2 needs Docker Desktop started (the CLI is installed, the daemon was not running). The Phase 4 egress-audit follow-up is still open |
+| Backend and chat API | 4 | Tested | 4.1 to 4.8 done: `/version` and one error shape, PostgreSQL in Compose with Alembic, the four tables, streaming chat with the disconnect/`stopped` contract, mandatory token auth, CORS allowlist plus body and rate limits, the sliding window with a stored summary, and 139 tests using `FakeProvider`. Gate 4 verified in the running container: a tokened request streamed, an untokened one returned 401, and history survived `docker compose restart api`. The egress audit covers chat only until Phase 8 adds research |
 | Web interface | 5 | Not started | |
 | Voice (speech in and out) | 6 | Not started | |
 | Friendly avatar (Figma) | 6B | Not started | |
@@ -33,22 +33,23 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Small agents, task board and coordinator | 10 | Not started | |
 | Hardening and release | 11 | Not started | |
 
-## Ready for Phase 4
+## Ready for Phase 5
 
-Phase 4 (backend and chat) can start; Gate 3 is closed and nothing in it is blocked on code.
+Phase 5 (the React web interface) can start against a tested API.
 
-To build on:
-- `/health`, `/api/messages` and the streaming `/api/chat` already work, with the access-token check and an `X-Request-ID` on every response.
-- `core.config.Settings`, `core.logging`, the error types and the router are shared, so 4.1 only adds `/version` and structured error handlers.
-- `prompts/chat.v1.md` is the system prompt; `core.prompts.load_prompt` reads it.
-- `tools.audit.AuditLog` is the interface 4.3 and 4.10 write to; `InMemoryAuditLog` is the test double.
-- The Stop contract in `02-architecture.md` is what 4.4's stream must implement.
+What Phase 5 consumes:
+- `POST /api/chat` streams server-sent events: `{"delta": …}` per token, then `{"done": true, "message_id": …, "model": …}`, `{"stopped": true}` or `{"error": …}`.
+- `GET /api/messages?conversation_id=…` returns saved turns oldest first, with `stopped` on an answer that was cut short.
+- `GET /api/conversations` lists threads, newest activity first.
+- `GET /health` and `GET /version` are the two safe places for a status bar.
+- Every failure is `{"error": {"code", "message", "request_id"}}`; 401 means the token is wrong or missing, 429 carries `Retry-After`.
+- The page has to send `Authorization: Bearer <token>`; the CORS allowlist currently covers `http://localhost:5173` and `http://127.0.0.1:5173` for Vite.
 
-Prerequisites checked on 21 Nov 2026:
-- Docker CLI 29.4.3 is installed, but Docker Desktop's daemon was not running. Start it before 4.2 (PostgreSQL). This is the only known blocker.
-- VS Code lacks the Python, Pylance and Ruff extensions (plan 0.6). Not needed to build or test Phase 4.
+Prerequisites checked on 22 Nov 2026:
+- Docker Desktop was started for the Phase 4 check and then stopped again; start it before `docker compose up`.
+- PostgreSQL is not published on the host; use `docker compose exec db psql -U skylar -d skylar` to look inside.
 
-Phase 4 still has to do its own work: PostgreSQL and migrations, the four tables, moving history off SQLite, CORS and rate limits, the context manager, and the egress audit that proves local-only mode makes no outbound calls.
+Left for later phases: a Stop endpoint (the UI Stop button calls it in Phase 5.6), and the research half of the egress audit in Phase 8.
 
 ## Decision log (ADRs)
 
@@ -107,6 +108,13 @@ One short entry per important choice. Add new ones at the bottom.
 - **Consequence:** Scripts must be POSIX bash and run under Git Bash, and Python entry points must not assume a Unix shell. File tools and `run_command` in Phase 9 use Windows paths. WSL remains a documented, untested option, so CI on Ubuntu is the proof that the same commands work on Linux.
 - **Replaces:** Phase 0 tasks 0.1 to 0.7 (WSL install) as a prerequisite. Ollama and Docker were installed natively instead.
 
+### ADR-010: SQLite for local work, PostgreSQL in Docker
+- **Date:** 22 Nov 2026
+- **Decision:** One SQLAlchemy model set and one `DATABASE_URL`. When it is set (Docker Compose points it at PostgreSQL) the API uses asyncpg; when it is empty the API uses a SQLite file through aiosqlite. Alembic is the only way tables are created outside tests.
+- **Why:** Tests and quick local runs must not need Docker Desktop, and the plan already requires PostgreSQL for the real backend. Keeping one model set means the two cannot drift, and `tests/test_migrations.py` fails if a model column is missing from a migration.
+- **Consequence:** SQLite is a development and test database, not a second supported production path. Anything PostgreSQL-only (later `pgvector` in Phase 7) has to be tested in the container.
+- **Renumbers:** the LAN/overlay decision in Phase 12.2 is now ADR-011.
+
 ### ADR template
 
 ```
@@ -146,6 +154,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.13 | 22 Nov 2026 | Phase 4 finished and Gate 4 verified in the container. History moved from SQLite to SQLAlchemy tables (PostgreSQL in Compose, SQLite for tests) with Alembic migrations run at start-up; added `/version`, one JSON error shape, mandatory token auth, the CORS allowlist, a 1 MB body cap, per-route rate limits, the sliding window with a stored summary, saved month spend, and API tests with `FakeProvider`. ADR-010 records the database choice; the egress audit covers chat only until Phase 8 |
 | 0.12 | 21 Nov 2026 | Phase 3 finished and Gate 3 closed. Added the tool registry (typed input schemas and risk levels), the deny-by-default permission gate with single-use five-minute approvals and expiry, the append-only audit log, versioned prompt files with a path-safe loader, and `UntrustedText` with a four-sample injection corpus. The Stop and approval-expiry contract is in `02-architecture.md`. Added the coverage gate (95.91 percent of `core`, `llm` and `tools`), `docs/environment.md`, and the three project targets (0 USD cloud budget, under 5 s voice, 80 percent retrieval) |
 | 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
 | 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `apps/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |

@@ -1,0 +1,91 @@
+# Run SKYLAR's API and database in containers without letting them take over the
+# laptop.
+#
+#   docker compose up -d --build      # build once, then start
+#   docker compose logs -f api        # watch it
+#   docker compose down               # stop (both volumes are kept)
+#
+# CPU and memory are capped, the log file is capped, and there is one worker.
+# Ollama is *not* started here: the container talks to the Ollama already
+# running on the laptop, so the models are not downloaded or loaded twice.
+
+name: skylar
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skylar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skylar-local-only}
+      POSTGRES_DB: skylar
+    # Small settings for one person, not a server: 64 MB of shared buffers and
+    # 20 connections are plenty and keep the memory footprint low.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=20
+      - -c
+      - effective_cache_size=256MB
+    volumes:
+      - skylar-db:/var/lib/postgresql/data
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skylar -d skylar"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: skylar-api:local
+    # A tiny init reaps child processes and forwards Ctrl+C properly.
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Loopback only, like the local development server.
+      - "127.0.0.1:8000:8000"
+    env_file:
+      # Optional: settings and the access token come from .env when it exists.
+      - path: .env
+        required: false
+    environment:
+      SKYLAR_PROVIDER: ${SKYLAR_PROVIDER:-ollama}
+      # Inside the container "127.0.0.1" is the container itself, so the host's
+      # Ollama is reached by name instead. Override SKYLAR_DOCKER_OLLAMA_URL for
+      # a remote server.
+      OLLAMA_BASE_URL: ${SKYLAR_DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
+      # PostgreSQL, not the SQLite file: the database keeps its own named volume.
+      DATABASE_URL: postgresql+asyncpg://skylar:${POSTGRES_PASSWORD:-skylar-local-only}@db:5432/skylar
+      WORKSPACE_DIR: /app/workspace
+    extra_hosts:
+      # Makes host.docker.internal resolve on Linux as well as Docker Desktop.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Files SKYLAR is allowed to touch stay visible on the laptop.
+      - ./workspace:/app/workspace
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  skylar-db:

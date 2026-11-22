@@ -1,0 +1,45 @@
+# Keep the build context small: only what the image needs is sent to Docker.
+.git
+.github
+.gitattributes
+.gitignore
+.pre-commit-config.yaml
+.venv
+.uv
+.uv-cache
+.tools
+.vscode
+.freebuff
+.cloud-attachments
+
+# Local state and secrets never belong in an image
+.env
+.env.*
+data
+workspace
+*.db
+*.sqlite3
+
+# Caches and build output
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+node_modules
+
+# Not needed at run time
+reference
+idea
+docs
+tests
+agents
+skills
+apps/web
+makefile
+Makefile
+docker-compose.yml
+Dockerfile

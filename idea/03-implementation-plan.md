@@ -62,7 +62,7 @@ Phase order note: 2B.1 and 2B.5 move information earlier than the original plan 
 
 - [X] **Stop and approval expiry (Phase 3).** Write the contract before streaming exists: one cancellation handle per run, what happens to an in-flight tool call, how the stream closes, the `stopped` database state, and approvals that expire as denied after a set time. *Check:* the contract is in `02-architecture.md` or a new ADR and Phase 5.6 and 9.4 implement to it. (Contract written in `02-architecture.md`; the gate already implements the five-minute expiry and single-use rule.)
 - [X] **Untrusted text as a type (Phases 3 and 8).** A wrapper type, or a string type with one required renderer, so web and document text can only enter a prompt through a single function, enforced by `mypy` strict. Alongside it, a `tests/fixtures/untrusted/` pack of malicious pages and documents started while fixtures are cheap. *Check:* a prompt cannot be built from raw web text without the wrapper, and the corpus has at least one page per attack type you plan to test. (`core.untrusted.UntrustedText` has no raw accessor; `render()` fences, escapes and labels the text as data. Four samples in `tests/fixtures/untrusted/` cover ignore-previous-instructions, hidden text, a tool request and fake authority. Phase 8 adds more pages.)
-- [] **Egress audit (Phase 4).** A test that wraps the socket layer, allows only `127.0.0.1`, and asserts zero outbound connections across a full chat and research run in local-only mode. *Check:* the test fails if a stray telemetry or model-check request is added.
+- [] **Egress audit (Phase 4).** A test that wraps the socket layer, allows only `127.0.0.1`, and asserts zero outbound connections across a full chat and research run in local-only mode. *Check:* the test fails if a stray telemetry or model-check request is added. (Chat half done in `tests/test_egress.py`: every socket connect and DNS lookup is guarded and a full streamed chat with `FakeProvider` passes. The research run does not exist yet, so this stays unticked until Phase 8.)
 - [] **Rename the `agents` package (before Phase 10).** `packages/agents` imports as `agents`, while root `agents/` holds the `AGENTS.md` files. Pick one name now (for example `skylar_agents` as the import) and update the seven import sites. *Check:* the name clash is gone from the docs, the layout and the registry loader.
 - [] **Piper versus Kokoro ADR (before Phase 6).** Piper is GPL-3.0 and Kokoro-82M is Apache-2.0, so this decides whether a distributed SKYLAR inherits GPL. *Check:* an ADR records the choice and the licence consequence.
 - [] **Placeholder avatar (before Phase 6B).** Build `SkylarAvatar` with its state props, reduced-motion handling and `mouthLevel` against a crude code-drawn SVG, so voice work can integrate before the Figma art exists. *Check:* each state renders in a test and the Figma export only has to replace the asset.
@@ -87,7 +87,7 @@ Goal: a clean, reproducible machine.
 - [] 0.1 Run `winver`. WSL 2 needs Windows 10 version 2004 (build 19041) or newer. Update Windows first if needed.
 - [] 0.2 Enable virtualization in BIOS/UEFI if needed (Task Manager, Performance, CPU: "Virtualization: Enabled").
 - [] 0.3 Install WSL 2 with Ubuntu (`wsl --install -d Ubuntu`). Confirm `wsl -l -v` shows version 2.
-- [] 0.4 Install Docker Desktop with the WSL 2 backend. Confirm `docker run hello-world` works. (CLI 29.4.3 is installed, but on 21 Nov 2026 the daemon was not running, so `hello-world` is unverified. Start Docker Desktop before Phase 4.2.)
+- [X] 0.4 Install Docker Desktop with the WSL 2 backend. Confirm `docker run hello-world` works. (CLI 29.4.3 with Docker Desktop; `docker run --rm hello-world` exited 0 on 22 Nov 2026. The daemon is started only when containers are needed and stopped again afterwards, because it is heavy on this laptop.)
 - [X] 0.5 Install Git. Set `user.name` and `user.email`. (Git 2.56.0.windows.2; identity already used for the Phase 1 to 3 commits.)
 - [] 0.6 Install VS Code with the extensions: Python, Pylance, Ruff, WSL, Docker, Dev Containers, ESLint, Prettier, GitLens. (VS Code 1.147.0 is installed with WSL, Docker, Dev Containers, ESLint, Prettier and GitLens. The Python, Pylance and Ruff extensions are missing.)
 - [] 0.7 In WSL install Python 3.12, `uv`, Node.js 20 LTS (through `nvm`) and `make`.
@@ -182,18 +182,20 @@ Goal: the small building blocks every later module reuses. Keep each one tiny an
 
 ## Phase 4: Backend and chat
 
-- [] 4.1 FastAPI app with `/health`, `/version` and structured error handlers.
-- [] 4.2 PostgreSQL through Docker Compose, with SQLAlchemy and Alembic migrations.
-- [] 4.3 Tables: `conversations`, `messages`, `settings`, `audit_events`.
-- [] 4.4 `POST /chat` with streaming (server-sent events). Save every message.
-- [] 4.5 Single-user token authentication on every route. Bind to `127.0.0.1` by default.
-- [] 4.6 Restrict CORS to the frontend origin. Add request size and rate limits.
-- [] 4.7 Conversation context manager: sliding window, with summarising when the window is full.
-- [] 4.8 API tests using `FakeProvider` (no network, no cost).
+- [X] 4.1 FastAPI app with `/health`, `/version` and structured error handlers. (`/version` reports version, build commit and Python; `skylar_api/errors.py` gives every failure the same `{"error": {"code", "message", "request_id"}}` shape and keeps internal paths in the log only. Tests cover the shape, the request id and a readable 400.)
+- [X] 4.2 PostgreSQL through Docker Compose, with SQLAlchemy and Alembic migrations. (`docker-compose.yml` runs `postgres:16-alpine` with its own CPU/memory caps and no published port; the API starts with `alembic upgrade head` in `apps/api/entrypoint.sh`. `psql \dt` in the running container showed `alembic_version`, `audit_events`, `conversations`, `messages`, `settings`.)
+- [X] 4.3 Tables: `conversations`, `messages`, `settings`, `audit_events`. (`apps/api/skylar_api/models.py`; `messages.stopped` records a reply cut short, `conversations.summary`/`summary_through_id` hold the context summary, `settings` stores the month's spend and `audit_events` the Phase 3 log. `/api/conversations` lists threads.)
+- [X] 4.4 `POST /chat` with streaming (server-sent events). Save every message. (`/api/chat` with `/chat` as a hidden alias; user and assistant rows are written, partial text is saved on failure, and a client disconnect stops the stream, saves the partial reply with `stopped` set and ends with `{"stopped": true}` as the contract says.)
+- [X] 4.5 Single-user token authentication on every route. Bind to `127.0.0.1` by default. (The API refuses to start with no `SKYLAR_ACCESS_TOKEN` unless `SKYLAR_ALLOW_UNAUTHENTICATED=1`; every data route returns 401 without it; `tasks.py run` binds `127.0.0.1` and Docker publishes only `127.0.0.1:8000`.)
+- [X] 4.6 Restrict CORS to the frontend origin. Add request size and rate limits. (CORS is an explicit allowlist of the Vite and API origins; a 1 MB body cap answers 413 before the model; 120 requests/minute generally and 12/minute for chat answer 429 with `Retry-After`. Tests cover all three.)
+- [X] 4.7 Conversation context manager: sliding window, with summarising when the window is full. (`skylar_api/context.py`: the newest 20 messages stay verbatim, older ones are folded into a stored summary once, a failing summary never breaks the chat, and a character cap trims the oldest turns.)
+- [X] 4.8 API tests using `FakeProvider` (no network, no cost). (`tests/test_api_phase4.py`, `test_context.py`, `test_egress.py`, `test_migrations.py`; the suite is 139 tests and needs no Docker.)
 
 **Gate 4**
-- [] A request with the token streams a reply. A request without it returns 401.
-- [] Restarting the backend keeps the conversation history.
+- [X] A request with the token streams a reply. A request without it returns 401. (In the running container: `POST /api/chat` with `Authorization: Bearer …` streamed `{"delta": …}` events and `{"done": true}`; the same request without the header returned 401.)
+- [X] Restarting the backend keeps the conversation history. (`docker compose restart api`, then `GET /api/messages` returned both the question and the answer from PostgreSQL.)
+
+Note: the Phase 4 egress-audit follow-up below is only half done. The chat half has a passing test; the research half cannot exist before Phase 8, so the box stays unticked.
 
 ---
 
@@ -357,7 +359,7 @@ Goal: use SKYLAR from a phone, then from other devices, without weakening any se
 This phase exists because a phone breaks two assumptions the rest of the plan makes: the browser is not on the same machine, and the microphone needs a secure context. Both have to be handled deliberately, not by opening a port.
 
 - [] 12.1 **Responsive web UI in Phase 5.** This is done while building 5.1 to 5.7, not afterwards: the layout must work from a 360 px phone in portrait up to a desktop. The chat, the approval panel and the Stop button stay reachable with one thumb. Respect phone safe areas and the on-screen keyboard. *Check:* the Playwright test runs once at phone size and once at desktop size, and the approval panel and Stop button are both usable at 360 px.
-- [] 12.2 **Reach the backend without opening ports.** Choose LAN-only versus a private overlay network (Tailscale or similar) and record it as ADR-010. The default stays `127.0.0.1`; a non-loopback bind needs an explicit setting and an allow-list, never a silent change. *Check:* ADR-010 is written, and the API refuses to start on a public interface unless the switch is set.
+- [] 12.2 **Reach the backend without opening ports.** Choose LAN-only versus a private overlay network (Tailscale or similar) and   record it as ADR-011. The default stays `127.0.0.1`; a non-loopback bind needs an explicit setting and an allow-list, never a silent change. *Check:* ADR-010 is written, and the API refuses to start on a public interface unless the switch is set.
 - [] 12.3 **HTTPS, because the microphone needs it.** Browsers only allow microphone capture on HTTPS (or on localhost). Serve a local certificate (Caddy or mkcert) on the same overlay network. *Check:* a phone on the network loads the UI over HTTPS and push-to-talk from Phase 6 works there.
 - [] 12.4 **Per-device tokens.** Every route stays token protected. Pairing adds a separate token per device, revocable on its own, stored only in that browser, with its own rate limit. *Check:* revoking the phone's token returns 401 on the phone while the desktop keeps working.
 - [] 12.5 **Installable PWA.** A web app manifest, icons and a service worker that caches only the app shell, never chat history, memories or documents, plus a plain offline page. *Check:* the app installs to a phone home screen, opens without browser chrome, and shows the offline page when the backend is stopped.

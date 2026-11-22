@@ -95,6 +95,10 @@ class Router:
     def remaining_usd(self) -> float:
         return round(self.monthly_budget_usd - self._spent_usd, 6)
 
+    def set_spent(self, amount_usd: float) -> None:
+        """Restore this month's total from storage, so a restart cannot reset the cap."""
+        self._spent_usd = max(amount_usd, 0.0)
+
     # --- policy -------------------------------------------------------------
 
     def _cloud_allowed(self) -> bool:

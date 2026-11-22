@@ -104,9 +104,14 @@ def clean() -> bool:
     return True
 
 
+def migrate() -> bool:
+    """Bring the database up to date with the Alembic migrations."""
+    return run("alembic", "-c", "apps/api/alembic.ini", "upgrade", "head")
+
+
 def serve() -> bool:
-    """Start the walking-skeleton API on localhost."""
-    return run(
+    """Migrate, then start the API on localhost."""
+    return migrate() and run(
         "uvicorn",
         "skylar_api.main:create_app",
         "--factory",
@@ -125,7 +130,8 @@ TASKS: dict[str, str] = {
     "format": "fix formatting in place",
     "check": "lint, typecheck and tests together",
     "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
-    "run": "start the API on http://127.0.0.1:8000",
+    "migrate": "apply the database migrations (alembic upgrade head)",
+    "run": "migrate, then start the API on http://127.0.0.1:8000",
     "bench": "measure local models (writes docs/benchmarks.md numbers)",
     "clean": "remove tool caches",
 }
@@ -153,6 +159,8 @@ def main(argv: Sequence[str]) -> int:
             ok = check()
         case "coverage":
             ok = coverage()
+        case "migrate":
+            ok = migrate()
         case "run":
             ok = serve()
         case "bench":
