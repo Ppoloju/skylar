@@ -12,6 +12,7 @@ the run ends with `{"stopped": true}` rather than an error.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -71,6 +72,25 @@ def _event(payload: dict[str, Any]) -> str:
 def _month() -> str:
     """The billing month key, in UTC so a travelling laptop does not change it."""
     return datetime.now(UTC).strftime("%Y-%m")
+
+
+async def save_answer(
+    db: Database,
+    conversation_id: str,
+    parts: list[str],
+    model: str,
+    *,
+    stopped: bool,
+) -> int:
+    """Write a reply even if the request that produced it is being cancelled.
+
+    A closed tab cancels the streaming task. Without the shield, that cancellation
+    can land inside the insert and lose the partial answer; with it, the write
+    finishes on its own before the cancellation is re-raised.
+    """
+    return await asyncio.shield(
+        db.add_message(conversation_id, "assistant", "".join(parts), model, stopped=stopped)
+    )
 
 
 def create_app(settings: Settings | None = None, provider: LLMProvider | None = None) -> FastAPI:
@@ -215,6 +235,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
         async def events() -> AsyncIterator[str]:
             parts: list[str] = []
             stopped = False
+            saved = False
             stream = engine.stream(history)
             try:
                 async for delta in stream:
@@ -224,19 +245,25 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
                         break
                     parts.append(delta)
                     yield _event({"delta": delta})
-                message_id = await db.add_message(
-                    conversation, "assistant", "".join(parts), model_name, stopped=stopped
-                )
+                message_id = await save_answer(db, conversation, parts, model_name, stopped=stopped)
+                saved = True
                 if stopped:
                     log.info("chat stopped", extra={"run_id": run_id})
                     yield _event({"stopped": True, "message_id": message_id})
                 else:
                     yield _event({"done": True, "message_id": message_id, "model": model_name})
+            except asyncio.CancelledError:
+                # The client went away and the whole request was cancelled. Save
+                # what was produced, shielded, then let the cancellation through.
+                if not saved and parts:
+                    await save_answer(db, conversation, parts, model_name, stopped=True)
+                raise
             except Exception as error:  # reported to the page; the run must not hang
                 log.exception("chat failed", extra={"provider": engine.name})
                 detail = f"{type(error).__name__}: {error}"
-                if parts:
-                    await db.add_message(conversation, "assistant", "".join(parts), model_name)
+                if not saved and parts:
+                    await save_answer(db, conversation, parts, model_name, stopped=False)
+                    saved = True
                 yield _event({"error": detail})
             finally:
                 # Closing the generator cancels the provider call behind it.
@@ -246,7 +273,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
                 # Phase 3 kept spend in memory; now a restart cannot reset the budget.
                 spent_after = getattr(engine, "spent_usd", 0.0)
                 if spent_after > spent_before:
-                    await db.add_spend(spent_after - spent_before, _month())
+                    await asyncio.shield(db.add_spend(spent_after - spent_before, _month()))
 
         return StreamingResponse(
             events(),
