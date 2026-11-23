@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+
+import { api } from "../api/client";
+import { streamChat } from "../api/stream";
+import type { Conversation, Message, SettingsSnapshot } from "../api/types";
+import { ApprovalPanel } from "./ApprovalPanel";
+import { ModelSelector } from "./ModelSelector";
+
+const DEFAULT_CONVERSATION = "default";
+
+interface Props {
+  onModelChanged: () => void;
+}
+
+function newConversationId(): string {
+  const random = globalThis.crypto?.randomUUID?.();
+  return random ?? `thread-${Date.now()}`;
+}
+
+export function ChatView({ onModelChanged }: Props) {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeId, setActiveId] = useState(DEFAULT_CONVERSATION);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [streaming, setStreaming] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [runId, setRunId] = useState<string | null>(null);
+  const [status, setStatus] = useState("Ready");
+  const [error, setError] = useState("");
+  const [threadsOpen, setThreadsOpen] = useState(false);
+  const abort = useRef<AbortController | null>(null);
+
+  const loadConversations = useCallback(async () => {
+    const body = await api<{ conversations: Conversation[] }>("/api/conversations");
+    setConversations(body.conversations);
+  }, []);
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    const body = await api<{ messages: Message[] }>(
+      `/api/messages?conversation_id=${encodeURIComponent(conversationId)}`,
+    );
+    setMessages(body.messages);
+  }, []);
+
+  useEffect(() => {
+    void loadConversations().catch((problem: unknown) => {
+      setError(problem instanceof Error ? problem.message : "could not load threads");
+    });
+  }, [loadConversations]);
+
+  useEffect(() => {
+    void loadMessages(activeId).catch((problem: unknown) => {
+      setError(problem instanceof Error ? problem.message : "could not load messages");
+    });
+  }, [activeId, loadMessages]);
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text || busy) return;
+    setBusy(true);
+    setError("");
+    setStreaming("");
+    setDraft("");
+    setStatus("Thinking…");
+    setMessages((previous) => [
+      ...previous,
+      {
+        id: -1,
+        conversation_id: activeId,
+        role: "user",
+        content: text,
+        model: "",
+        stopped: false,
+        created_at: "",
+      },
+    ]);
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      await streamChat(
+        { message: text, conversation_id: activeId },
+        {
+          onEvent: (chunk) => {
+            if (chunk.run_id) setRunId(chunk.run_id);
+            if (chunk.delta) {
+              setStreaming((previous) => previous + chunk.delta);
+              setStatus("Streaming…");
+            }
+            if (chunk.stopped) setStatus("Stopped · only what you saw was saved");
+            if (chunk.done) setStatus(`Saved · ${chunk.model ?? ""}`.trim());
+            if (chunk.error) setError(chunk.error);
+          },
+        },
+        controller.signal,
+      );
+    } catch (problem) {
+      if (!controller.signal.aborted) {
+        setError(problem instanceof Error ? problem.message : "the reply failed");
+        setStatus("Failed");
+      }
+    } finally {
+      abort.current = null;
+      setRunId(null);
+      setStreaming("");
+      setBusy(false);
+      // The server is the source of truth once a run ends.
+      await loadMessages(activeId).catch(() => undefined);
+      await loadConversations().catch(() => undefined);
+    }
+  }
+
+  async function stop() {
+    if (!runId) return;
+    setStatus("Stopping…");
+    try {
+      await api<{ stopped: boolean }>(`/api/runs/${encodeURIComponent(runId)}/stop`, {
+        method: "POST",
+      });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "could not stop the run");
+    }
+  }
+
+  function switchTo(conversationId: string) {
+    if (busy) return;
+    setActiveId(conversationId);
+    setThreadsOpen(false);
+    setStatus("Ready");
+  }
+
+  function startThread() {
+    if (busy) return;
+    setActiveId(newConversationId());
+    setMessages([]);
+    setThreadsOpen(false);
+    setStatus("New thread");
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
+  const modelChanged = (snapshot: SettingsSnapshot) => {
+    setStatus(`Model · ${snapshot.model}`);
+    onModelChanged();
+  };
+
+  return (
+    <div className="chat-layout">
+      <aside className={`threads ${threadsOpen ? "open" : ""}`} aria-label="Threads">
+        <div className="row space">
+          <h2>Threads</h2>
+          <button type="button" className="secondary small" onClick={startThread} disabled={busy}>
+            New
+          </button>
+        </div>
+        {conversations.length === 0 ? (
+          <p className="muted small">No saved threads yet.</p>
+        ) : (
+          <ul>
+            {conversations.map((conversation) => (
+              <li key={conversation.id}>
+                <button
+                  type="button"
+                  className={conversation.id === activeId ? "thread active" : "thread"}
+                  onClick={() => switchTo(conversation.id)}
+                  disabled={busy}
+                >
+                  {conversation.title || conversation.id}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <section className="chat" aria-label="Chat">
+        <div className="chat-bar">
+          <button
+            type="button"
+            className="secondary small threads-toggle"
+            onClick={() => setThreadsOpen((open) => !open)}
+            aria-expanded={threadsOpen}
+          >
+            Threads
+          </button>
+          <ModelSelector onChanged={modelChanged} />
+          <span className="status" role="status">
+            {status}
+          </span>
+        </div>
+
+        <div className="log" aria-live="polite">
+          {messages.length === 0 && !busy ? (
+            <p className="muted">Ask SKYLAR anything. The answer is streamed and saved locally.</p>
+          ) : null}
+          {messages.map((message) => (
+            <article
+              key={`${message.id}-${message.role}-${message.created_at}`}
+              className={`msg ${message.role}`}
+            >
+              <p>{message.content}</p>
+              {message.stopped ? <span className="muted small">stopped</span> : null}
+            </article>
+          ))}
+          {busy ? (
+            <article className="msg assistant streaming">
+              {streaming === "" ? <span className="muted">…</span> : streaming}
+            </article>
+          ) : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+
+        <ApprovalPanel pending={[]} />
+
+        <form className="composer" onSubmit={send}>
+          <label className="sr-only" htmlFor="message">
+            Message
+          </label>
+          <textarea
+            id="message"
+            aria-label="Message"
+            rows={1}
+            placeholder="Ask something…"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          {busy ? (
+            <button type="button" className="danger" onClick={() => void stop()} disabled={!runId}>
+              Stop
+            </button>
+          ) : null}
+          <button type="submit" disabled={busy || draft.trim() === ""}>
+            Send
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

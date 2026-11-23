@@ -1,0 +1,180 @@
+import { vi } from "vitest";
+
+import type { AuditEvent, Message } from "../api/types";
+
+interface Options {
+  reply?: string;
+  /** Hold the stream after the first token until Stop is called. */
+  hold?: boolean;
+  audit?: AuditEvent[];
+}
+
+export interface FakeApi {
+  stopCalls: string[];
+  settingsPuts: unknown[];
+  restore: () => void;
+}
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * The same endpoints the page calls, with a stream the test can hold open so a
+ * Stop has something real to interrupt.
+ */
+export function installFakeApi(options: Options = {}): FakeApi {
+  const reply = options.reply ?? "Hello from the fake model. No network needed.";
+  const stoppedMessages: Message[] = [];
+  const stopCalls: string[] = [];
+  const settingsPuts: unknown[] = [];
+  let conversation = "default";
+  let selected = { provider: "fake", model: "fake-1" };
+  let released = false;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = () => {
+      released = true;
+      resolve();
+    };
+  });
+
+  const original = globalThis.fetch;
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+
+    if (url === "/health") {
+      return json({ status: "ok", provider: selected.provider, model: selected.model });
+    }
+    if (url === "/api/models") {
+      return json({
+        models: [
+          {
+            id: "fake-1",
+            provider: "fake",
+            local: true,
+            selected: selected.provider === "fake",
+          },
+          {
+            id: "gpt-4o-mini",
+            provider: "cloud",
+            local: false,
+            selected: selected.provider === "cloud",
+          },
+        ],
+      });
+    }
+    if (url === "/api/settings" && method === "GET") {
+      return json({
+        model: selected.model,
+        provider: selected.provider,
+        llm_mode: "local-only",
+        default: { provider: "fake", model: "fake-1" },
+      });
+    }
+    if (url === "/api/settings" && method === "PUT") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string; provider?: string };
+      settingsPuts.push(body);
+      selected = { provider: body.provider ?? "fake", model: body.model ?? "fake-1" };
+      return json({
+        model: selected.model,
+        provider: selected.provider,
+        llm_mode: "local-only",
+        default: { provider: "fake", model: "fake-1" },
+      });
+    }
+    if (url.startsWith("/api/conversations")) {
+      return json({
+        conversations: [
+          { id: "default", title: "First thread", created_at: "", updated_at: "" },
+        ],
+      });
+    }
+    if (url.startsWith("/api/messages")) {
+      return json({ messages: stoppedMessages });
+    }
+    if (url.startsWith("/api/audit")) {
+      return json({ events: options.audit ?? [] });
+    }
+    if (url.startsWith("/api/runs/") && url.endsWith("/stop") && method === "POST") {
+      const runId = url.slice("/api/runs/".length, -"/stop".length);
+      stopCalls.push(runId);
+      release();
+      return json({ run_id: runId, stopped: true });
+    }
+    if (url === "/api/chat" && method === "POST") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        message: string;
+        conversation_id?: string;
+      };
+      conversation = body.conversation_id ?? "default";
+      stoppedMessages.push({
+        id: stoppedMessages.length + 1,
+        conversation_id: conversation,
+        role: "user",
+        content: body.message,
+        model: "",
+        stopped: false,
+        created_at: "",
+      });
+      const encoder = new TextEncoder();
+      let push!: (event: object) => void;
+      let close!: () => void;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          push = (event) =>
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          close = () => controller.close();
+        },
+      });
+      const send = (event: object) => push(event);
+      send({ run_id: "run-1" });
+      void (async () => {
+        const words = reply.split(" ").map((word, index, all) =>
+          index === all.length - 1 ? word : `${word} `,
+        );
+        let shown = "";
+        for (const [index, word] of words.entries()) {
+          if (released) break;
+          await sleep(5);
+          shown += word;
+          send({ delta: word });
+          if (options.hold && index === 0) await held;
+        }
+        const stopped = released;
+        stoppedMessages.push({
+          id: stoppedMessages.length + 1,
+          conversation_id: conversation,
+          role: "assistant",
+          content: shown.trimEnd(),
+          model: "fake-1",
+          stopped,
+          created_at: "",
+        });
+        send(stopped ? { stopped: true, message_id: 2 } : { done: true, message_id: 2, model: "fake-1" });
+        close();
+      })();
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+
+  return {
+    stopCalls,
+    settingsPuts,
+    restore: () => {
+      globalThis.fetch = original;
+    },
+  };
+}

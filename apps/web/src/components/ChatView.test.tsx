@@ -1,0 +1,69 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { installFakeApi } from "../test/fakeApi";
+import type { FakeApi } from "../test/fakeApi";
+import { ChatView } from "./ChatView";
+
+let api: FakeApi | null = null;
+
+afterEach(() => {
+  api?.restore();
+  api = null;
+});
+
+function renderChat() {
+  const onModelChanged = vi.fn();
+  render(<ChatView onModelChanged={onModelChanged} />);
+  return { onModelChanged };
+}
+
+describe("ChatView", () => {
+  it("streams an answer and reloads the saved thread", async () => {
+    api = installFakeApi();
+    const user = userEvent.setup();
+    renderChat();
+
+    await screen.findByText("First thread");
+    await user.type(screen.getByLabelText("Message"), "hello there");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText(/Hello from the fake model/);
+    await screen.findByText(/Saved · fake-1/);
+    expect(screen.getByText("hello there")).toBeInTheDocument();
+  });
+
+  it("stops a run and keeps only what was shown", async () => {
+    api = installFakeApi({ reply: "one two three four five six seven eight", hold: true });
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.type(screen.getByLabelText("Message"), "tell me a story");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText(/^one/);
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    await waitFor(() => expect(api?.stopCalls).toEqual(["run-1"]));
+    await screen.findByText(/Stopped/);
+    expect(screen.queryByText(/two/)).not.toBeInTheDocument();
+    expect(screen.getByText("stopped")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+  });
+
+  it("offers the models that can answer and reports a switch", async () => {
+    api = installFakeApi();
+    const user = userEvent.setup();
+    const { onModelChanged } = renderChat();
+
+    const select = await screen.findByLabelText("Model");
+    await waitFor(() => expect(select).not.toBeDisabled());
+    await user.selectOptions(select, "cloud:gpt-4o-mini");
+
+    await waitFor(() => expect(api?.settingsPuts).toEqual([
+      { provider: "cloud", model: "gpt-4o-mini" },
+    ]));
+    expect(onModelChanged).toHaveBeenCalled();
+  });
+});
