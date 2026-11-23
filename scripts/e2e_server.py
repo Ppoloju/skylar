@@ -1,0 +1,50 @@
+"""The backend the Playwright test talks to: fake model, temporary SQLite, no Docker.
+
+It listens on 127.0.0.1:8000 so the app's `/api` proxy reaches it, and uses the
+same token the test puts in `sessionStorage`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import tempfile
+from pathlib import Path
+
+import uvicorn
+
+from core.config import Settings
+from llm import FakeProvider
+from skylar_api.db import Database
+from skylar_api.main import create_app
+
+
+def main() -> int:
+    directory = Path(tempfile.mkdtemp(prefix="skylar-e2e-"))
+    token = os.environ.get("SKYLAR_E2E_TOKEN", "e2e-token")
+    settings = Settings(
+        provider="fake",
+        model="fake-1",
+        access_token=token,
+        database_url=f"sqlite+aiosqlite:///{(directory / 'e2e.db').as_posix()}",
+        rate_limit_per_minute=1000,
+        chat_rate_limit_per_minute=1000,
+    )
+
+    async def prepare() -> None:
+        database = Database(settings.db_url)
+        await database.create_schema()
+        await database.dispose()
+
+    asyncio.run(prepare())
+    uvicorn.run(
+        create_app(settings, provider=FakeProvider()),
+        host="127.0.0.1",
+        port=8000,
+        log_level="warning",
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
