@@ -201,18 +201,18 @@ Note: the Phase 4 egress-audit follow-up below is only half done. The chat half 
 
 ## Phase 5: Web interface
 
-- [] 5.1 React + TypeScript with Vite. Generate API types from FastAPI's OpenAPI schema so both stay in sync.
-- [] 5.2 Chat view with streaming text, conversation list and model selector.
-- [] 5.3 **Approval panel:** each pending request in plain language, with Approve and Deny.
-- [] 5.4 Activity view reading the audit log.
-- [] 5.5 Settings view: model, permission policy, voice options.
-- [] 5.6 A global **Stop** button that cancels the current run.
-- [] 5.7 Keep styling simple. The JARVIS look comes later.
-- [] 5.8 Component tests (Vitest) and one end-to-end test (Playwright): send a message, see the streamed reply.
+- [X] 5.1 React + TypeScript with Vite. Generate API types from FastAPI's OpenAPI schema so both stay in sync. (`apps/web` on Vite 8 and React 19; `scripts/export_openapi.py` writes `apps/web/openapi.json`, `openapi-typescript` generates `src/api/schema.d.ts`, and the CI web job regenerates both and fails on a diff. Request bodies in `src/api/types.ts` come from the generated `paths`.)
+- [X] 5.2 Chat view with streaming text, conversation list and model selector. (`ChatView` reads the SSE stream with a chunk-boundary-safe parser, reloads the saved thread after each run, and offers only the models `/api/models` lists; `ModelSelector` writes through `PUT /api/settings`.)
+- [] 5.3 **Approval panel:** each pending request in plain language, with Approve and Deny. (`ApprovalPanel` exists with an honest empty state, but the approval endpoints are Phase 9 work, so nothing can be approved yet.)
+- [X] 5.4 Activity view reading the audit log. (`ActivityView` reads `/api/audit?limit=100`, newest first, with a refresh button and an empty state.)
+- [X] 5.5 Settings view: model, permission policy, voice options. (Shows the answering model, `llm_mode` and the environment default, reuses the model selector, states the deny-by-default policy as read-only, and disables the voice choice until Phase 6.)
+- [X] 5.6 A global **Stop** button that cancels the current run. (The button takes the `run_id` from the first stream event, calls `/api/runs/{run_id}/stop`, and disables itself until a run starts; a Vitest test proves no later token renders and the saved answer is marked stopped.)
+- [X] 5.7 Keep styling simple. The JARVIS look comes later. (One dark stylesheet, no UI framework; the layout works from 360 px to desktop, with the thread list becoming a drawer.)
+- [X] 5.8 Component tests (Vitest) and one end-to-end test (Playwright): send a message, see the streamed reply. (10 Vitest tests and 2 Playwright tests: a streamed reply is saved, and the composer stays usable at 360 px. `npm test` and `npx playwright test` both pass locally; the CI job is new and has not run yet.)
 
 **Gate 5**
-- [] The end-to-end test passes in CI.
-- [] The Stop button demonstrably halts a long reply.
+- [] The end-to-end test passes in CI. (The `web` job in `.github/workflows/ci.yml` runs it; no CI run has happened since it was added, so this stays unticked.)
+- [] The Stop button demonstrably halts a long reply. (Component test and the Phase 4 API test both pass, but no end-to-end run with a slow model has been made yet.)
 
 ---
 

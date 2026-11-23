@@ -10,8 +10,8 @@
 
 [Report a Bug](https://github.com/Ppoloju/skylar/issues)
 
-> **Building in progress.** The backend and its chat API work and are tested. The
-> real web interface, voice, memory, research and agents are still to come. This
+> **Building in progress.** The backend, its chat API and the React web interface
+> work and are tested. Voice, memory, research and agents are still to come. This
 > README says exactly what works today and what does not.
 
 ## About the Project
@@ -22,11 +22,13 @@ opposite approach. The model runs on your machine through Ollama, the
 conversation is stored in a database you own, and the default monthly cloud
 budget is zero. Nothing is sent anywhere unless you turn cloud mode on yourself.
 
-What exists today is the backend: a FastAPI service that streams a local model's
-answer token by token, saves every message, keeps the prompt small by summarising
-old turns, and refuses to answer anyone without the access token. It runs either
-directly on Windows or as two small containers (API plus PostgreSQL) with CPU and
-memory caps, so the rest of the laptop stays usable.
+What exists today is the backend and the web interface: a FastAPI service that
+streams a local model's answer token by token, saves every message, keeps the
+prompt small by summarising old turns, and refuses to answer anyone without the
+access token, plus a React app that shows the streamed reply, the saved threads,
+the model selector, the audit log and settings. Both are served from one origin.
+It runs either directly on Windows or as two small containers (API plus
+PostgreSQL) with CPU and memory caps, so the rest of the laptop stays usable.
 
 Building it also meant solving practical problems: a workspace where the root
 package installs nothing, a SQLite file that resets a spending cap on every
@@ -38,6 +40,7 @@ error shape for a page that should never have to read a traceback.
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, Uvicorn (one worker) |
+| Frontend | React 19, TypeScript, Vite 8; Vitest and Playwright for tests |
 | Data | SQLAlchemy 2 (async), Alembic migrations, PostgreSQL 16 in Docker, SQLite for tests |
 | Models | Ollama locally (`llama3.2:1b` by default); an OpenAI-compatible cloud provider exists but is off unless you ask for it |
 | Security | Single-user bearer token, deny-by-default tool gate from Phase 3, secret redaction in logs |
@@ -47,7 +50,10 @@ error shape for a page that should never have to read a traceback.
 ## Key Features
 
 - **Local streaming chat.** A question goes to Ollama and the answer appears as it
-  is written, as server-sent events.
+  is written, as server-sent events, in the web page.
+- **Stop, threads and a model selector.** A running answer can be stopped (only what
+  was shown is saved), past threads are listed and reloaded, and the selector offers
+  the models that can answer right now.
 - **Saved history.** Messages live in PostgreSQL (SQLite in tests) and are still
   there after the API restarts.
 - **Small prompts.** The newest 20 turns are sent as they are; older ones are
@@ -62,14 +68,16 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap containers.** One worker, one API process, explicit CPU and memory
   limits, a capped log file, a non-root user, and migrations applied on start.
-- **Honest tests.** 139 tests, no network and no model cost, including a socket
-  guard that fails if a chat makes an outbound connection.
+- **Honest tests.** 155 Python tests, no network and no model cost, including a
+  socket guard that fails if a chat makes an outbound connection; 10 Vitest
+  component tests and a Playwright end-to-end test for the page.
 
 ## Getting Started
 
 ### Prerequisites
 
 - Python 3.12 and [uv](https://docs.astral.sh/uv/)
+- Node.js 24 and npm, for the web interface
 - [Ollama](https://ollama.com/) with one small model pulled, for example
   `ollama pull llama3.2:1b`
 - Docker Desktop, only if you want the container setup
@@ -83,6 +91,15 @@ Clone the repository and install the Python workspace:
 git clone https://github.com/Ppoloju/skylar.git
 cd skylar
 uv sync
+```
+
+Install and build the web interface once:
+
+```bash
+cd apps/web
+npm ci
+npm run build
+cd ../..
 ```
 
 Create your settings file and put an access token in it:
@@ -100,7 +117,12 @@ uv run python scripts/tasks.py run
 
 Open <http://127.0.0.1:8000> and paste the same token into the page. The API
 creates its SQLite tables first through Alembic, so a fresh checkout works
-without Docker.
+without Docker. Without a built page it serves the small Phase 2B test page
+instead, so skipping the web build never breaks the API.
+
+For hot reload while working on the page, leave `tasks.py run` going and start
+`npm run dev` in `apps/web`; open <http://127.0.0.1:5173>. Vite proxies `/api`,
+`/health` and `/version` to the API, so there is still one origin.
 
 ## Scripts
 
@@ -116,6 +138,10 @@ without Docker.
 | `uv run python scripts/tasks.py run` | Migrate, then serve on `127.0.0.1:8000` |
 | `uv run python scripts/tasks.py bench` | Measure the local models again |
 | `uv run python scripts/tasks.py clean` | Remove tool caches |
+| `npm test` (in `apps/web`) | Vitest component tests |
+| `npm run e2e` (in `apps/web`) | Playwright test against a fake-provider API |
+| `npm run build` (in `apps/web`) | Type-check and build the page into `apps/web/dist` |
+| `npm run api:types` (in `apps/web`) | Regenerate the types from the exported OpenAPI schema |
 
 The same commands work in cmd, PowerShell, Git Bash and WSL. `make` only forwards
 to this runner.
@@ -160,6 +186,10 @@ skylar/
       static/               the small test page
     migrations/             Alembic environment and versions
     entrypoint.sh           migrate, then start uvicorn
+  apps/web/                 React + TypeScript page (Vite)
+    src/api/                typed client, SSE reader, generated schema
+    src/components/         chat, threads, selector, activity, settings, approvals
+    e2e/                    Playwright test
   packages/                 small pieces with one job each
     core/                   settings, logging, errors, types, prompts, untrusted text
     llm/                    providers, router, retries, fallback, budget
@@ -178,14 +208,20 @@ the token field can appear.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | The small test page |
+| GET | `/` | The web page (or the Phase 2B page before `npm run build`) |
 | GET | `/health` | Status, provider and model |
 | GET | `/version` | API version, build commit, Python version |
 | GET | `/api/messages?conversation_id=` | Saved turns, oldest first |
 | GET | `/api/conversations` | Threads, newest activity first |
+| GET | `/api/models` | Models that may answer now, one marked `selected` |
+| GET | `/api/audit?limit=` | Stored audit events, newest first |
+| GET | `/api/settings` | Answering model, provider, routing mode and default |
+| PUT | `/api/settings` | Select a model (`{"model": null}` resets) |
 | POST | `/api/chat` | Stream an answer (also available as `/chat`) |
+| POST | `/api/runs/{run_id}/stop` | Ask one run to stop |
 
-Chat returns server-sent events: `{"delta": "…"}` while text arrives, then
+Chat returns server-sent events: `{"run_id": "…"}` first (so the page can stop
+it), `{"delta": "…"}` while text arrives, then
 `{"done": true, "message_id": …, "model": …}`, `{"stopped": true}` or
 `{"error": "…"}`. A closed tab stops the model and saves the partial answer.
 

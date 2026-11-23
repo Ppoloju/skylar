@@ -24,7 +24,7 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Paperclip reference notes | 2 | Tested | `docs/reference-notes.md` covers the nine concepts against commit `414abc2` |
 | Core kernel (config, logging, models, tools, audit) | 3 | Tested | 3.1 to 3.12 done: validated settings, JSON logs with redaction, errors and `Result`, domain models, providers and the router, the tool registry, the permission gate (single-use approvals, five-minute expiry), the audit log, versioned prompts and the untrusted-text renderer. Gate 3 is closed: 121 tests, 95.91 percent coverage of `core`, `llm` and `tools`, mypy clean. The Stop contract is in `02-architecture.md`. Phase 4 stores audit events and Phase 8 extends the injection corpus |
 | Backend and chat API | 4 | Tested | 4.1 to 4.8 done: `/version` and one error shape, PostgreSQL in Compose with Alembic, the four tables, streaming chat with the disconnect/`stopped` contract, mandatory token auth, CORS allowlist plus body and rate limits, the sliding window with a stored summary, and 139 tests using `FakeProvider`. Gate 4 verified in the running container, including a real `llama3.2:1b` answer streamed through the host's Ollama; a tokened request streamed, an untokened one returned 401, and history survived `docker compose restart api`. A cancelled stream saves its partial answer through a shielded write (`tests/test_stop.py`). The egress audit covers chat only until Phase 8 adds research |
-| Web interface | 5 | Not started | |
+| Web interface | 5 | In progress | 5.1, 5.2 and 5.4 to 5.8 are built in `apps/web` (Vite, React, TypeScript): streamed chat with saved threads, a provider-aware model selector, the audit view, settings, and Stop. Types are generated from OpenAPI and checked for drift in CI. 10 Vitest tests and 2 Playwright tests pass locally; the new CI web job has not run yet. 5.3 (approvals) waits for the Phase 9 endpoints, so the panel shows an honest empty state. Gate 5 is open: the E2E has not run in CI, and Stop has no end-to-end slow-model run |
 | Voice (speech in and out) | 6 | Not started | |
 | Friendly avatar (Figma) | 6B | Not started | |
 | Shared memory and knowledge base | 7 | Not started | |
@@ -33,23 +33,40 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Small agents, task board and coordinator | 10 | Not started | |
 | Hardening and release | 11 | Not started | |
 
-## Ready for Phase 5
+## Phase 5: the web interface
 
-Phase 5 (the React web interface) can start against a tested API.
+The React app in `apps/web` is served from the same origin as the API when it is built (`apps/api/skylar_api/main.py` returns `apps/web/dist/index.html` at `/` and the build's files below it). Vite proxies `/api`, `/health` and `/version` to port 8000 during development, so the page never needs CORS in either mode. ADR-012 records the choice.
+
+The API surface the page reads:
 
 What Phase 5 consumes:
-- `POST /api/chat` streams server-sent events: `{"delta": …}` per token, then `{"done": true, "message_id": …, "model": …}`, `{"stopped": true}` or `{"error": …}`.
+- `POST /api/chat` streams server-sent events: `{"run_id": …}` first, `{"delta": …}` per token, then `{"done": true, "message_id": …, "model": …}`, `{"stopped": true, "message_id": …}` or `{"error": …}`.
+- `POST /api/runs/{run_id}/stop` asks that run to stop. It returns `{"run_id": …, "stopped": true}`; `stopped: false` means the reply had already finished, which is a normal race rather than an error. The stream then closes with `{"stopped": true}`, and only the text already shown is saved.
 - `GET /api/messages?conversation_id=…` returns saved turns oldest first, with `stopped` on an answer that was cut short.
 - `GET /api/conversations` lists threads, newest activity first.
+- `GET /api/models` lists the models that may answer right now, each with a `selected` flag: for Ollama it reads `/api/tags`, so every pulled model is offered, and a stopped Ollama falls back to the configured model. A local-only router hides the cloud route.
+- `GET /api/audit?limit=…` returns stored audit events newest first (`limit` 1–500, default 100), for the activity view.
+- `GET /api/settings` returns the selected model and provider, `llm_mode`, and the environment `default`. `PUT /api/settings {"provider": …, "model": …}` selects a model from `GET /api/models` (cloud included when allowed), stores it so it survives a restart, and rejects a model the router cannot answer with; `{"model": null}` restores the configured default.
 - `GET /health` and `GET /version` are the two safe places for a status bar.
 - Every failure is `{"error": {"code", "message", "request_id"}}`; 401 means the token is wrong or missing, 429 carries `Retry-After`.
 - The page has to send `Authorization: Bearer <token>`; the CORS allowlist currently covers `http://localhost:5173` and `http://127.0.0.1:5173` for Vite.
+
+The routes above are implemented and covered by `tests/test_api_phase5_ready.py`; `tests/test_web_page.py` covers the public page and the JSON 404 for an unknown API path. What the page does today:
+
+- Chat: sends a message, renders the streamed answer, reloads the saved thread, switches between threads and starts a new one. Stop takes the `run_id` from the first event and shows the partial answer as stopped when it returns.
+- Model selector: offers only `/api/models`, writes through `PUT /api/settings`, and the header reflects `/health` after a change.
+- Activity: reads `/api/audit?limit=100` with a refresh button and an empty state.
+- Settings: reporting model, routing mode and environment default; the permission policy is stated read-only; voice is disabled until Phase 6.
+- Approvals: an empty panel that says so, because the endpoints are Phase 9 work.
+- Tokens: kept in `sessionStorage` for one browser session, never in `localStorage`, the URL or a log. `SKYLAR_ALLOW_UNAUTHENTICATED=1` has an explicit "continue without a token" path.
+
+The Playwright test runs against a fake provider and a temporary SQLite file (`scripts/e2e_server.py`), so it needs no Ollama and no Docker.
 
 Prerequisites checked on 22 Nov 2026:
 - Docker Desktop was started for the Phase 4 check and then stopped again; start it before `docker compose up`.
 - PostgreSQL is not published on the host; use `docker compose exec db psql -U skylar -d skylar` to look inside.
 
-Left for later phases: a Stop endpoint (the UI Stop button calls it in Phase 5.6), and the research half of the egress audit in Phase 8.
+Left for later phases: the research half of the egress audit in Phase 8. Approval endpoints are still Phase 9 work, so Phase 5.3 has no backend yet.
 
 ## Decision log (ADRs)
 
@@ -115,6 +132,12 @@ One short entry per important choice. Add new ones at the bottom.
 - **Consequence:** SQLite is a development and test database, not a second supported production path. Anything PostgreSQL-only (later `pgvector` in Phase 7) has to be tested in the container.
 - **Renumbers:** the LAN/overlay decision in Phase 12.2 is now ADR-011.
 
+### ADR-012: One origin, FastAPI serves the built React app
+- **Date:** 23 Nov 2026
+- **Decision:** The Vite build in `apps/web/dist` is served by the API at `/`, with the build's files served from the same router. Development and preview use Vite's proxy to `127.0.0.1:8000` instead. There is no separate frontend container and no client-side routing yet.
+- **Why:** One origin removes CORS from the security boundary, keeps the bearer token same-origin in production, and makes `docker compose up` one address. A second container would add a proxy and a second place for the origin to drift.
+- **Consequence:** A checkout without `npm run build` falls back to the small Phase 2B page rather than breaking; the Docker image builds the web app in a Node stage and copies only `dist` into the runtime. Deep links other than `/` stay JSON 404s until the app actually has routes, so a typo in a fetch cannot look like a successful HTML response.
+
 ### ADR template
 
 ```
@@ -154,6 +177,12 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.19 | 23 Nov 2026 | Phase 5 web interface built: a Vite + React + TypeScript app in `apps/web` with streamed chat, saved threads, a provider-aware model selector, Stop, the audit activity view and settings, served from the API's own origin (ADR-012). Types come from the OpenAPI schema with a CI drift check; 10 Vitest tests and a Playwright E2E against a fake-provider backend pass locally, and the Docker image builds the page in a Node stage. Approvals stay open until Phase 9, and Gate 5 waits for the CI run. 155 Python tests |
+| 0.18 | 22 Nov 2026 | Review pass over the model selection: the startup reader no longer tries to parse a plain model name no version ever wrote, the reset helper returns nothing instead of a flag nobody read, and the duplicate `app.state.model` is gone — `/health`, `/api/settings`, the selector and each saved reply now all take their model from the route that would answer. 153 tests |
+| 0.17 | 22 Nov 2026 | `/health`, `/api/settings` and the selector's `selected` flag name the model that would actually answer, not the one last chosen: when the monthly cloud budget is spent or the mode is local-only, the router drops the cloud route, so the reported pair follows that fallback (the stored choice is unchanged and returns when the budget does). 153 tests |
+| 0.16 | 22 Nov 2026 | The model selector is now provider-aware: `PUT /api/settings` picks a `(provider, model)` pair from `/api/models`, moves that route to the front of the router, and rejects a model that is not on offer; `{"model": null}` resets to the configured default. A cloud selection therefore actually calls the cloud, and `/api/settings` exposes the environment default |
+| 0.15 | 22 Nov 2026 | `GET /api/models` now asks the local provider what it can answer with: Ollama's `/api/tags` is read so the model selector lists every pulled model, and an unreachable Ollama degrades to the configured model instead of failing the route |
+| 0.14 | 22 Nov 2026 | Added the API surface Phase 5 assumes: `GET /api/models` (only routes that may answer now), `GET /api/audit`, `GET`/`PUT /api/settings` with a runtime model switch that survives a restart, and `POST /api/runs/{run_id}/stop` implementing the Phase 3 Stop contract (the stream starts with its `run_id`, ends with `stopped`, and saves only the text already shown). 148 tests, ruff and mypy clean |
 | 0.13 | 22 Nov 2026 | Phase 4 finished and Gate 4 verified in the container. History moved from SQLite to SQLAlchemy tables (PostgreSQL in Compose, SQLite for tests) with Alembic migrations run at start-up; added `/version`, one JSON error shape, mandatory token auth, the CORS allowlist, a 1 MB body cap, per-route rate limits, the sliding window with a stored summary, saved month spend, and API tests with `FakeProvider`. ADR-010 records the database choice; the egress audit covers chat only until Phase 8 |
 | 0.12 | 21 Nov 2026 | Phase 3 finished and Gate 3 closed. Added the tool registry (typed input schemas and risk levels), the deny-by-default permission gate with single-use five-minute approvals and expiry, the append-only audit log, versioned prompt files with a path-safe loader, and `UntrustedText` with a four-sample injection corpus. The Stop and approval-expiry contract is in `02-architecture.md`. Added the coverage gate (95.91 percent of `core`, `llm` and `tools`), `docs/environment.md`, and the three project targets (0 USD cloud budget, under 5 s voice, 80 percent retrieval) |
 | 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
