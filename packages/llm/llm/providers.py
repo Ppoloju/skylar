@@ -75,6 +75,13 @@ class LLMProvider(ABC):
     ) -> AsyncIterator[str]:
         """Answer as text deltas, so the page can render them while they are made."""
 
+    async def available_models(self) -> list[str]:
+        """The models this provider can answer with right now.
+
+        Overridden by providers that know more than their configured model.
+        """
+        return [self.model] if self.model else []
+
 
 def _prompt_tokens(messages: Sequence[Message]) -> int:
     """A rough count for the fake: the real number comes from the provider."""
@@ -249,6 +256,24 @@ class OllamaProvider(LLMProvider):
         except httpx.HTTPError as error:
             raise http_provider_error(error, self.name) from error
         self.last_usage = usage
+
+    async def available_models(self) -> list[str]:
+        """The tags Ollama has pulled, or the configured model if it cannot say."""
+        names: set[str] = set()
+        try:
+            async with self._client() as client:
+                response = await client.get(f"{self.base_url}/api/tags")
+                response.raise_for_status()
+                data = response.json()
+            items = data.get("models") if isinstance(data, dict) else None
+            if isinstance(items, list):
+                names = {
+                    str(item.get("name", "")).strip() for item in items if isinstance(item, dict)
+                }
+        except (httpx.HTTPError, ValueError):
+            pass
+        names.discard("")
+        return sorted(names) or ([self.model] if self.model else [])
 
 
 def build_provider(provider: str, base_url: str, model: str) -> LLMProvider:

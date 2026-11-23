@@ -107,6 +107,24 @@ class Router:
     def _available(self) -> list[Route]:
         return [route for route in self.routes if route.is_local or self._cloud_allowed()]
 
+    def available_routes(self) -> tuple[Route, ...]:
+        """The routes that may answer right now, first choice first."""
+        return tuple(self._available())
+
+    def prefer(self, provider: str, model: str) -> None:
+        """Give one route this model and make it the first choice.
+
+        Selecting the cloud model on purpose is the only way it stops being a
+        fallback; the budget and `local-only` checks still apply on every call.
+        """
+        for index, route in enumerate(self.routes):
+            if route.name != provider:
+                continue
+            route.provider.model = model
+            if index:
+                self.routes = (route, *(item for i, item in enumerate(self.routes) if i != index))
+            return
+
     def _unavailable_error(self) -> ConfigError:
         if self.local_only:
             reason = "LLM_MODE is local-only and no local provider is configured"

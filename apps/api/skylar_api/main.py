@@ -29,7 +29,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from core.config import Settings
 from core.errors import ConfigError
@@ -42,12 +42,13 @@ from core.logging import (
 )
 from core.prompts import load_prompt
 from core.types import Message
-from llm import LLMProvider, Router, build_router
+from llm import LLMProvider, Route, Router, build_router
 from skylar_api import __version__
 from skylar_api.context import build_context
 from skylar_api.db import Database
 from skylar_api.errors import APIError, install_error_handlers
 from skylar_api.limits import BodySizeLimit, RateLimiter
+from skylar_api.runs import RunRegistry
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 DEFAULT_CONVERSATION = "default"
@@ -64,6 +65,15 @@ class ChatRequest(BaseModel):
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
 
 
+class SettingsUpdate(BaseModel):
+    """The model to use; `null` restores the one the environment configured."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str | None = Field(default=None, max_length=64)
+    model: str | None = Field(default=None, max_length=128)
+
+
 def _event(payload: dict[str, Any]) -> str:
     """Server-sent event, the format the browser reads with a stream reader."""
     return f"data: {json.dumps(payload)}\n\n"
@@ -72,6 +82,82 @@ def _event(payload: dict[str, Any]) -> str:
 def _month() -> str:
     """The billing month key, in UTC so a travelling laptop does not change it."""
     return datetime.now(UTC).strftime("%Y-%m")
+
+
+def _stored_selection(raw: str) -> tuple[str, str] | None:
+    """The provider and model `/api/settings` saved, if it wrote a usable pair."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if isinstance(data, dict):
+        provider, model = data.get("provider"), data.get("model")
+        if isinstance(provider, str) and isinstance(model, str) and model:
+            return provider, model
+    return None
+
+
+def _point_at(engine: LLMProvider | Router, provider: str, model: str) -> None:
+    """Make one route answer with `model`, whether or not it is on offer now."""
+    if isinstance(engine, Router):
+        engine.prefer(provider, model)
+    elif provider == engine.name:
+        engine.model = model
+
+
+def _select_model(engine: LLMProvider | Router, provider: str | None, model: str) -> bool:
+    """Select a model some route can answer with right now, or report that none can."""
+    if not isinstance(engine, Router):
+        if provider not in (None, engine.name):
+            return False
+        engine.model = model
+        return True
+    for route in engine.available_routes():
+        if route.model == model and provider in (None, route.name):
+            engine.prefer(route.name, model)
+            return True
+    return False
+
+
+def _answering(engine: LLMProvider | Router) -> tuple[str, str]:
+    """The provider and model that would answer a request right now.
+
+    The router keeps a chosen cloud model at the front of its routes, but drops
+    it from the usable ones when the month's budget is spent or the mode is
+    local-only. Reporting the selection then would name a model that never
+    speaks, so ask for the route that would actually be called.
+    """
+    if isinstance(engine, Router):
+        routes = engine.available_routes()
+        if routes:
+            return routes[0].name, routes[0].model
+    return engine.name, engine.model
+
+
+async def _catalogue(engine: LLMProvider | Router, provider: str, selected: str) -> dict[str, Any]:
+    """Every model the available routes can answer with, for the selector.
+
+    A local provider may know about more than the one configured model: Ollama
+    lists what has actually been pulled. A provider that is down simply
+    contributes nothing, so a dead Ollama does not break the page.
+    """
+    routes = engine.available_routes() if isinstance(engine, Router) else (Route(engine),)
+    models: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for route in routes:
+        for name in await route.provider.available_models():
+            if (route.name, name) in seen:
+                continue
+            seen.add((route.name, name))
+            models.append(
+                {
+                    "id": name,
+                    "provider": route.name,
+                    "local": route.is_local,
+                    "selected": name == selected and route.name == provider,
+                }
+            )
+    return {"models": models}
 
 
 async def save_answer(
@@ -112,27 +198,33 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     # The router applies the timeout, retries, fallback and budget rules; tests can
     # still pass one provider directly.
     engine = provider or build_router(settings)
-    model_name = settings.model or engine.model
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
+    runs = RunRegistry()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Spend is stored, so a restart does not hand the cloud a fresh budget.
         if isinstance(engine, Router):
             engine.set_spent(await db.month_spend(_month()))
+        # A model chosen in the UI survives a restart; the environment is the default.
+        stored = await db.get_setting("model")
+        saved = _stored_selection(stored) if stored else None
+        if saved is not None:
+            _select_model(engine, *saved)
         yield
         await db.dispose()
 
     app = FastAPI(title="SKYLAR API", version=__version__, lifespan=lifespan)
     install_error_handlers(app)
+
     # Added innermost first: CORS wraps the size check, so even a 413 can be read
     # by the allowed front-end origin.
     app.add_middleware(BodySizeLimit, max_bytes=settings.max_request_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
         allow_credentials=False,
@@ -187,7 +279,8 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     @api.get("/health")
     def health() -> dict[str, str]:
         """Is the API up, and which model would answer?"""
-        return {"status": "ok", "provider": engine.name, "model": model_name}
+        provider, model = _answering(engine)
+        return {"status": "ok", "provider": provider, "model": model}
 
     @api.get("/version")
     def version() -> dict[str, str]:
@@ -211,6 +304,55 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
         """The threads that exist, newest activity first."""
         return {"conversations": await db.list_conversations()}
 
+    @api.get("/api/models")
+    async def models() -> dict[str, Any]:
+        """The models that may answer right now, including the ones Ollama has."""
+        return await _catalogue(engine, *_answering(engine))
+
+    @api.get("/api/audit")
+    async def audit(limit: Annotated[int, Query(ge=1, le=500)] = 100) -> dict[str, Any]:
+        """The stored tool log, newest first, for the activity view."""
+        return {"events": await db.audit_events(limit=limit)}
+
+    def settings_snapshot() -> dict[str, Any]:
+        """What the settings view shows; secrets are never included."""
+        provider, model = _answering(engine)
+        return {
+            "model": model,
+            "provider": provider,
+            "llm_mode": settings.llm_mode,
+            "default": {"provider": settings.provider, "model": settings.model},
+        }
+
+    @api.get("/api/settings")
+    def read_settings() -> dict[str, Any]:
+        """The selected model, the provider serving it and the routing mode."""
+        return settings_snapshot()
+
+    @api.put("/api/settings")
+    async def write_settings(body: SettingsUpdate) -> dict[str, Any]:
+        """Select a model the router can answer with, and remember the choice."""
+        if "model" not in body.model_fields_set:
+            raise APIError(400, "invalid_request", "include model, or null to reset")
+        if body.model is None:
+            # Reset: the environment's choice, even if Ollama cannot list it now.
+            model = settings.model
+            _point_at(engine, settings.provider, model)
+        else:
+            model = body.model.strip()
+            if not model:
+                raise APIError(400, "invalid_request", "model must not be blank")
+            if not _select_model(engine, body.provider, model):
+                raise APIError(400, "invalid_request", "that model is not available now")
+        await db.set_setting("model", json.dumps({"provider": engine.name, "model": model}))
+        log.info("model changed", extra={"provider": engine.name, "model": model})
+        return settings_snapshot()
+
+    @api.post("/api/runs/{run_id}/stop")
+    def stop_run(run_id: str) -> dict[str, Any]:
+        """Ask one run to stop; `stopped: false` means it had already finished."""
+        return {"run_id": run_id, "stopped": runs.stop(run_id)}
+
     @api.post("/api/chat", dependencies=[Depends(chat_limit)])
     @api.post("/chat", dependencies=[Depends(chat_limit)], include_in_schema=False)
     async def chat(request: ChatRequest, raw: Request) -> StreamingResponse:
@@ -230,42 +372,50 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
             max_chars=settings.context_max_chars,
         )
         run_id = uuid4().hex
+        stopping = runs.open(run_id)
         spent_before = getattr(engine, "spent_usd", 0.0)
 
         async def events() -> AsyncIterator[str]:
             parts: list[str] = []
             stopped = False
             saved = False
+            # Whatever answers next is what this reply is labelled with, so a
+            # fallback is not recorded under a model that never spoke.
+            model = _answering(engine)[1]
             stream = engine.stream(history)
             try:
+                # The page needs the handle before the first token reaches it.
+                yield _event({"run_id": run_id})
                 async for delta in stream:
-                    # A closed tab is a stop, not a reason to keep burning CPU.
-                    if await raw.is_disconnected():
+                    # A stop request or a closed tab ends the run before this token
+                    # is shown or saved.
+                    if stopping.is_set() or await raw.is_disconnected():
                         stopped = True
                         break
                     parts.append(delta)
                     yield _event({"delta": delta})
-                message_id = await save_answer(db, conversation, parts, model_name, stopped=stopped)
+                message_id = await save_answer(db, conversation, parts, model, stopped=stopped)
                 saved = True
                 if stopped:
                     log.info("chat stopped", extra={"run_id": run_id})
                     yield _event({"stopped": True, "message_id": message_id})
                 else:
-                    yield _event({"done": True, "message_id": message_id, "model": model_name})
+                    yield _event({"done": True, "message_id": message_id, "model": model})
             except asyncio.CancelledError:
                 # The client went away and the whole request was cancelled. Save
                 # what was produced, shielded, then let the cancellation through.
                 if not saved and parts:
-                    await save_answer(db, conversation, parts, model_name, stopped=True)
+                    await save_answer(db, conversation, parts, model, stopped=True)
                 raise
             except Exception as error:  # reported to the page; the run must not hang
                 log.exception("chat failed", extra={"provider": engine.name})
                 detail = f"{type(error).__name__}: {error}"
                 if not saved and parts:
-                    await save_answer(db, conversation, parts, model_name, stopped=False)
+                    await save_answer(db, conversation, parts, model, stopped=False)
                     saved = True
                 yield _event({"error": detail})
             finally:
+                runs.close(run_id)
                 # Closing the generator cancels the provider call behind it.
                 close = getattr(stream, "aclose", None)
                 if close is not None:
