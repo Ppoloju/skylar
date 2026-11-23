@@ -33,6 +33,9 @@ workspace
 coverage.xml
 htmlcov
 node_modules
+apps/web/dist
+apps/web/test-results
+apps/web/playwright-report
 
 # Not needed at run time
 reference
@@ -41,7 +44,6 @@ docs
 tests
 agents
 skills
-apps/web
 k8s
 makefile
 Makefile

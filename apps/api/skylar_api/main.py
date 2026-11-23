@@ -31,7 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.config import Settings
+from core.config import PROJECT_ROOT, Settings
 from core.errors import ConfigError
 from core.logging import (
     configure_logging,
@@ -51,6 +51,9 @@ from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.runs import RunRegistry
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+# The React build, when there is one: production serves one origin, so the page
+# and the API share a token and no CORS rule stands between them.
+WEB_DIST = PROJECT_ROOT / "apps" / "web" / "dist"
 DEFAULT_CONVERSATION = "default"
 
 log = logging.getLogger("skylar.api")
@@ -435,7 +438,31 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
 
     @app.get("/")
     def index() -> FileResponse:
-        """The one page this skeleton has. Public, so the token prompt can appear."""
-        return FileResponse(STATIC_DIR / "index.html")
+        """The built app when it exists, else the walking-skeleton page.
+
+        Public on purpose: the page holds no data, and the token field it shows
+        has to load before a token can be sent.
+        """
+        return FileResponse(_web_page() or STATIC_DIR / "index.html")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def built_file(path: str) -> FileResponse:
+        """Serve a file the React build produced, such as `/assets/index-*.js`.
+
+        Registered after the API routes, so a real endpoint always wins. There is
+        no catch-all page fallback: the app has no client-side routes yet, and a
+        miss must stay the JSON 404 the API contract promises rather than turn a
+        typo in a fetch into a successful HTML response.
+        """
+        candidate = (WEB_DIST / path).resolve()
+        if candidate.is_file() and WEB_DIST.resolve() in candidate.parents:
+            return FileResponse(candidate)
+        raise APIError(404, "not_found", f"no route for /{path}")
 
     return app
+
+
+def _web_page() -> Path | None:
+    """The built React page, or None until `npm run build` has produced it."""
+    page = WEB_DIST / "index.html"
+    return page if page.is_file() else None

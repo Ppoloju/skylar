@@ -3,6 +3,16 @@
 # with uv; the final stage keeps only the virtualenv and the code, runs as UID
 # 10001, and ships no known critical vulnerability.
 
+# The React app is built once here. Node is not in the runtime image at all.
+FROM node:24-alpine AS web
+
+WORKDIR /web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+COPY apps/web ./
+RUN npm run build
+
+
 FROM python:3.12-alpine AS builder
 
 # Bytecode is compiled once here, and files are copied rather than hard-linked
@@ -50,6 +60,8 @@ RUN addgroup -S -g 10001 skylar \
     && adduser -S -D -H -u 10001 -G skylar skylar
 
 COPY --from=builder --chown=10001:10001 /app /app
+# One origin: the API serves the built page at `/` (ADR-012).
+COPY --from=web --chown=10001:10001 /web/dist /app/apps/web/dist
 RUN chmod +x /app/apps/api/entrypoint.sh \
     && mkdir -p /app/data /app/workspace \
     && chown -R 10001:10001 /app/data /app/workspace
