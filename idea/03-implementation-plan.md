@@ -208,11 +208,11 @@ Note: the Phase 4 egress-audit follow-up below is only half done. The chat half 
 - [X] 5.5 Settings view: model, permission policy, voice options. (Shows the answering model, `llm_mode` and the environment default, reuses the model selector, states the deny-by-default policy as read-only, and disables the voice choice until Phase 6.)
 - [X] 5.6 A global **Stop** button that cancels the current run. (The button takes the `run_id` from the first stream event, calls `/api/runs/{run_id}/stop`, and disables itself until a run starts; a Vitest test proves no later token renders and the saved answer is marked stopped.)
 - [X] 5.7 Keep styling simple. The JARVIS look comes later. (One dark stylesheet, no UI framework; the layout works from 360 px to desktop, with the thread list becoming a drawer.)
-- [X] 5.8 Component tests (Vitest) and one end-to-end test (Playwright): send a message, see the streamed reply. (10 Vitest tests and 2 Playwright tests: a streamed reply is saved, and the composer stays usable at 360 px. `npm test` and `npx playwright test` both pass locally; the CI job is new and has not run yet.)
+- [X] 5.8 Component tests (Vitest) and one end-to-end test (Playwright): send a message, see the streamed reply. (10 Vitest tests and 2 Playwright tests: a streamed reply is saved, and the composer stays usable at 360 px. `npm test` and `npx playwright test` pass locally and in the CI `web` job.)
 
 **Gate 5**
-- [] The end-to-end test passes in CI. (The `web` job in `.github/workflows/ci.yml` runs it; no CI run has happened since it was added, so this stays unticked.)
-- [] The Stop button demonstrably halts a long reply. (Component test and the Phase 4 API test both pass, but no end-to-end run with a slow model has been made yet.)
+- [X] The end-to-end test passes in CI. (The `web` job passed on 23 Nov 2026 in run 45122686096 at `7088efb`: `npm ci`, the OpenAPI drift check, the component tests, the build, the browser install and the end-to-end test all succeeded. The run before it failed because the lockfile was written on Windows and lacked the `@emnapi` optional dependencies Linux `npm ci` requires.)
+- [X] The Stop button demonstrably halts a long reply. (Checked on 23 Nov 2026 against `gemma3n:latest`, the 4.3 tokens-per-second model: the run streamed 12 tokens, `POST /api/runs/{run_id}/stop` returned `stopped: true`, the stream closed with `{"stopped": true}` 0.35 s after the request, no token followed it, and the saved turn held the 47 partial characters with `stopped` set.)
 
 ---
 
