@@ -60,6 +60,16 @@ ENV_NAMES: dict[str, str] = {
     "chat_rate_limit_per_minute": "CHAT_RATE_LIMIT_PER_MINUTE",
     "context_window": "CONTEXT_WINDOW",
     "context_max_chars": "CONTEXT_MAX_CHARS",
+    "voice_enabled": "VOICE_ENABLED",
+    "whisper_model": "WHISPER_MODEL",
+    "whisper_device": "WHISPER_DEVICE",
+    "whisper_compute_type": "WHISPER_COMPUTE_TYPE",
+    "whisper_cpu_threads": "WHISPER_CPU_THREADS",
+    "whisper_language": "WHISPER_LANGUAGE",
+    "piper_binary": "PIPER_BINARY",
+    "piper_voice": "PIPER_VOICE",
+    "voice_dir": "VOICE_DIR",
+    "speech_speed": "SPEECH_SPEED",
     "allow_unauthenticated": "SKYLAR_ALLOW_UNAUTHENTICATED",
     "searxng_url": "SEARXNG_URL",
     "access_token": "SKYLAR_ACCESS_TOKEN",
@@ -95,6 +105,11 @@ def _default_database() -> Path:
 
 def _default_workspace() -> Path:
     return PROJECT_ROOT / "workspace"
+
+
+def _default_voices() -> Path:
+    """Piper voice files live beside the checkout, git-ignored like local data."""
+    return PROJECT_ROOT / "voices"
 
 
 def default_database_url(path: Path) -> str:
@@ -169,6 +184,22 @@ class Settings(BaseModel):
     chat_rate_limit_per_minute: int = Field(default=12, ge=1)
     context_window: int = Field(default=20, ge=2)
     context_max_chars: int = Field(default=24_000, ge=500)
+    # Phase 6: both engines run locally; only recorded audio crosses the browser.
+    voice_enabled: bool = True
+    # `tiny.en` is the measured default on a 4-core machine: it is the fastest
+    # option that still transcribes the sample phrases correctly. `base` is more
+    # tolerant of accents but takes about twice as long, which breaks the 5 s target.
+    whisper_model: str = "tiny.en"
+    whisper_device: str = "cpu"
+    whisper_compute_type: str = "int8"
+    # Two threads measured faster than four on this CPU; more threads contend.
+    whisper_cpu_threads: int = Field(default=2, ge=1, le=32)
+    # Empty means "let Whisper detect the language".
+    whisper_language: str = ""
+    piper_binary: str = "piper"
+    piper_voice: str = "en_US-lessac-medium"
+    voice_dir: Path = Field(default_factory=_default_voices)
+    speech_speed: float = Field(default=1.0, gt=0, le=2)
     # A token is required; this switch exists so a developer can opt out on purpose.
     allow_unauthenticated: bool = False
     # Secrets, so that printing or logging the settings object cannot leak them.
@@ -202,15 +233,18 @@ class Settings(BaseModel):
         """The async SQLAlchemy URL: `DATABASE_URL` wins, else the SQLite file."""
         return self.database_url or default_database_url(self.database_path)
 
-    @field_validator("database_path", "workspace_dir", mode="before")
+    @field_validator("database_path", "workspace_dir", "voice_dir", mode="before")
     @classmethod
     def _blank_path_means_default(cls, value: object, info: ValidationInfo) -> object:
         if isinstance(value, str) and value.strip():
             return value
         if value is None or (isinstance(value, str) and not value.strip()):
-            if info.field_name == "database_path":
-                return _default_database()
-            return _default_workspace()
+            defaults = {
+                "database_path": _default_database,
+                "workspace_dir": _default_workspace,
+                "voice_dir": _default_voices,
+            }
+            return defaults[str(info.field_name)]()
         return value
 
     def secret_values(self) -> list[str]:
@@ -248,6 +282,16 @@ class Settings(BaseModel):
             "chat_rate_limit_per_minute": _value(source, "CHAT_RATE_LIMIT_PER_MINUTE", "12"),
             "context_window": _value(source, "CONTEXT_WINDOW", "20"),
             "context_max_chars": _value(source, "CONTEXT_MAX_CHARS", "24000"),
+            "voice_enabled": _value(source, "VOICE_ENABLED", "1"),
+            "whisper_model": _value(source, "WHISPER_MODEL", "tiny.en"),
+            "whisper_device": _value(source, "WHISPER_DEVICE", "cpu"),
+            "whisper_compute_type": _value(source, "WHISPER_COMPUTE_TYPE", "int8"),
+            "whisper_cpu_threads": _value(source, "WHISPER_CPU_THREADS", "2"),
+            "whisper_language": _value(source, "WHISPER_LANGUAGE", ""),
+            "piper_binary": _value(source, "PIPER_BINARY", "piper"),
+            "piper_voice": _value(source, "PIPER_VOICE", "en_US-lessac-medium"),
+            "voice_dir": _value(source, "VOICE_DIR", str(_default_voices())),
+            "speech_speed": _value(source, "SPEECH_SPEED", "1"),
             "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),

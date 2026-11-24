@@ -60,6 +60,11 @@ strict = true
 files = ["packages", "apps/api/skylar_api"]
 exclude = ["^reference/"]
 
+# faster-whisper ships no type information; the wrapper narrows its results.
+[[tool.mypy.overrides]]
+module = ["faster_whisper", "faster_whisper.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

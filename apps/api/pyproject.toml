@@ -13,11 +13,13 @@ dependencies = [
     "uvicorn>=0.30",
     "skylar-core",
     "skylar-llm",
+    "skylar-voice",
 ]
 
 [tool.uv.sources]
 skylar-core = { workspace = true }
 skylar-llm = { workspace = true }
+skylar-voice = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

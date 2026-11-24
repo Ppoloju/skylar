@@ -49,6 +49,7 @@ from skylar_api.db import Database
 from skylar_api.errors import APIError, install_error_handlers
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.runs import RunRegistry
+from voice import AudioClip, VoiceEngines, build_voice
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 # The React build, when there is one: production serves one origin, so the page
@@ -66,6 +67,15 @@ class ChatRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
+
+
+class SpeakRequest(BaseModel):
+    """What to say, and how fast; `null` means the configured speed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    speed: float | None = Field(default=None, gt=0, le=2)
 
 
 class SettingsUpdate(BaseModel):
@@ -182,8 +192,13 @@ async def save_answer(
     )
 
 
-def create_app(settings: Settings | None = None, provider: LLMProvider | None = None) -> FastAPI:
-    """Build the app. Tests pass a `FakeProvider`; the real app reads the environment."""
+def create_app(
+    settings: Settings | None = None,
+    provider: LLMProvider | None = None,
+    voice: VoiceEngines | None = None,
+) -> FastAPI:
+    """Build the app. Tests pass a `FakeProvider` and fake voice engines; the real
+    app reads the environment and builds the local speech engines."""
     settings = settings or Settings.from_env()
     token = settings.access_token.get_secret_value()
     if not token and not settings.allow_unauthenticated:
@@ -205,6 +220,20 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     runs = RunRegistry()
 
+    # Voice is optional: a missing voice file or Piper disables it with a reason
+    # the page can show, rather than stopping an otherwise working assistant.
+    speech = voice
+    voice_problem = ""
+    if speech is None:
+        if settings.voice_enabled:
+            try:
+                speech = build_voice(settings)
+            except ConfigError as error:
+                voice_problem = str(error)
+                log.warning("voice is off: %s", error)
+        else:
+            voice_problem = "voice is disabled (VOICE_ENABLED=0)"
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Spend is stored, so a restart does not hand the cloud a fresh budget.
@@ -216,6 +245,10 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
         if saved is not None:
             _select_model(engine, *saved)
         yield
+        # The resident Piper worker is a child process; it must not outlive the app.
+        close_voice = getattr(speech.tts, "close", None) if speech is not None else None
+        if close_voice is not None:
+            close_voice()
         await db.dispose()
 
     app = FastAPI(title="SKYLAR API", version=__version__, lifespan=lifespan)
@@ -245,6 +278,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     app.state.settings = settings
     app.state.db = db
     app.state.provider = engine
+    app.state.voice = speech
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -350,6 +384,74 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
         await db.set_setting("model", json.dumps({"provider": engine.name, "model": model}))
         log.info("model changed", extra={"provider": engine.name, "model": model})
         return settings_snapshot()
+
+    def configured_voice() -> VoiceEngines:
+        """The engines, or the honest reason there are none."""
+        if speech is None:
+            raise APIError(503, "voice_unavailable", voice_problem or "voice is not configured")
+        return speech
+
+    @api.get("/api/voice")
+    def voice_status() -> dict[str, Any]:
+        """Whether the page may offer the microphone, and which engines answer."""
+        return {
+            "available": speech is not None,
+            "stt": speech.stt.name if speech else "",
+            "tts": speech.tts.name if speech else "",
+            "voice": settings.piper_voice if speech else "",
+            "speed": settings.speech_speed,
+            "reason": voice_problem,
+        }
+
+    @api.post("/api/voice/transcribe", dependencies=[Depends(chat_limit)])
+    @api.post("/voice/transcribe", dependencies=[Depends(chat_limit)], include_in_schema=False)
+    async def transcribe(raw: Request) -> dict[str, Any]:
+        """Turn one held-button recording into text.
+
+        The body is the recording itself, so the browser sends the blob it made
+        and nothing has to be parsed as multipart. An empty transcript is a valid
+        answer: it means the clip held no speech, not that the request failed.
+        """
+        engines = configured_voice()
+        body = await raw.body()
+        if not body:
+            raise APIError(400, "invalid_request", "send recorded audio in the request body")
+        if len(body) > settings.max_request_bytes:
+            raise APIError(413, "too_large", "the recording is too big")
+        started = time.perf_counter()
+        transcript = await engines.stt.transcribe(AudioClip(data=body))
+        elapsed = round((time.perf_counter() - started) * 1000, 1)
+        log.info(
+            "voice transcribed",
+            extra={"ms": elapsed, "chars": len(transcript.text), "bytes": len(body)},
+        )
+        return {
+            "text": transcript.text,
+            "language": transcript.language,
+            "duration_s": transcript.duration_s,
+            "ms": elapsed,
+        }
+
+    @api.post("/api/voice/speak", dependencies=[Depends(chat_limit)])
+    @api.post("/voice/speak", dependencies=[Depends(chat_limit)], include_in_schema=False)
+    async def speak(body: SpeakRequest) -> Response:
+        """Speak one reply and return the WAV itself, so the page can play or stop it."""
+        engines = configured_voice()
+        started = time.perf_counter()
+        clip = await engines.tts.synthesize(
+            body.text, speed=body.speed if body.speed is not None else settings.speech_speed
+        )
+        elapsed = round((time.perf_counter() - started) * 1000, 1)
+        log.info("voice synthesized", extra={"ms": elapsed, "chars": len(body.text)})
+        return Response(
+            content=clip.data,
+            media_type=f"audio/{clip.format}",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Speech-Ms": str(elapsed),
+                "X-Sample-Rate": str(clip.sample_rate),
+            },
+        )
 
     @api.post("/api/runs/{run_id}/stop")
     def stop_run(run_id: str) -> dict[str, Any]:

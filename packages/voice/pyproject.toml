@@ -3,6 +3,11 @@ name = "skylar-voice"
 version = "0.0.0"
 description = "Speech-to-text and text-to-speech interfaces."
 requires-python = ">=3.12"
+dependencies = [
+    "av>=15,<19",
+    "faster-whisper>=1.2",
+    "piper-tts>=1.7",
+]
 
 [build-system]
 requires = ["hatchling"]

@@ -41,6 +41,8 @@ apps/web/playwright-report/
 data/
 uploads/
 backups/
+# Piper voice files are downloaded, not committed
+voices/
 *.db
 *.sqlite3
 
