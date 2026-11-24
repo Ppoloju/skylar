@@ -153,8 +153,9 @@ class OllamaProvider(LLMProvider):
         self._transport = transport
         # A model that never answers must fail instead of hanging the request
         # forever. The read timeout applies between streamed chunks, not to the
-        # whole answer.
-        self._timeout = httpx.Timeout(connect=5.0, read=120.0, write=10.0, pool=5.0)
+        # whole answer, and it outlasts the router's cold-load allowance so that
+        # a slow first token is reported by the router, not by the transport.
+        self._timeout = httpx.Timeout(connect=5.0, read=330.0, write=10.0, pool=5.0)
 
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=self._timeout, transport=self._transport)

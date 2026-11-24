@@ -51,6 +51,13 @@ def test_environment_values_are_read(project: Path) -> None:
     assert settings.searxng_url == "http://127.0.0.1:8080"
 
 
+def test_the_first_token_allowance_covers_a_cold_model_load(project: Path) -> None:
+    assert Settings.from_env(env={}).first_token_timeout_s == 300
+
+    tuned = Settings.from_env(env={"LLM_FIRST_TOKEN_TIMEOUT_S": "90"})
+    assert tuned.first_token_timeout_s == 90
+
+
 def test_env_file_is_loaded(project: Path) -> None:
     (project / ".env").write_text(
         'export SKYLAR_PROVIDER="fake"\n# a comment\n\n', encoding="utf-8"

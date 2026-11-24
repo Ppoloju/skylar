@@ -50,6 +50,7 @@ ENV_NAMES: dict[str, str] = {
     "cloud_model": "OPENAI_MODEL",
     "llm_mode": "LLM_MODE",
     "monthly_cloud_budget": "MONTHLY_CLOUD_BUDGET",
+    "first_token_timeout_s": "LLM_FIRST_TOKEN_TIMEOUT_S",
     "database_path": "SKYLAR_DATABASE",
     "database_url": "DATABASE_URL",
     "workspace_dir": "WORKSPACE_DIR",
@@ -153,6 +154,10 @@ class Settings(BaseModel):
     # Local-only is the free default. A zero budget also means "never call the cloud".
     llm_mode: Literal["local-only", "cloud"] = "local-only"
     monthly_cloud_budget: float = Field(default=0.0, ge=0)
+    # A cold local model is loaded into memory before it can answer, which takes
+    # far longer than the gap between tokens; the router waits this long for the
+    # first one and then the strict 60 s per-chunk timeout applies.
+    first_token_timeout_s: float = Field(default=300.0, gt=0)
     database_path: Path = Field(default_factory=_default_database)
     # PostgreSQL in Docker; empty means "use the SQLite file above".
     database_url: str = ""
@@ -232,6 +237,7 @@ class Settings(BaseModel):
             "cloud_model": _value(source, "OPENAI_MODEL", DEFAULT_CLOUD_MODEL),
             "llm_mode": _value(source, "LLM_MODE", "local-only"),
             "monthly_cloud_budget": _value(source, "MONTHLY_CLOUD_BUDGET", "0"),
+            "first_token_timeout_s": _value(source, "LLM_FIRST_TOKEN_TIMEOUT_S", "300"),
             "database_path": _value(source, "SKYLAR_DATABASE", str(_default_database())),
             "database_url": _value(source, "DATABASE_URL", ""),
             "workspace_dir": _value(source, "WORKSPACE_DIR", str(_default_workspace())),

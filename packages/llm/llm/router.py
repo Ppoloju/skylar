@@ -6,8 +6,10 @@ The rules are explicit and ordered:
 2. The cloud provider is only a fallback, and only when `LLM_MODE` is `cloud`
    *and* money is left in `MONTHLY_CLOUD_BUDGET`. A budget of 0 means the cloud
    is never called.
-3. Each attempt has a timeout. Retryable failures are retried with exponential
-   backoff, then the next route is tried.
+3. Each attempt has a timeout. The first chunk gets a longer one, because it
+   also waits for a cold local model to load; the gap between tokens after it is
+   a plain stall. Retryable failures are retried with exponential backoff, then
+   the next route is tried.
 4. A stream that has already produced text is never restarted on another
    provider: the user would see the answer begin twice.
 
@@ -62,6 +64,7 @@ class Router:
         local_only: bool = True,
         monthly_budget_usd: float = 0.0,
         timeout_s: float = 60.0,
+        first_token_timeout_s: float | None = None,
         retries: int = 1,
         backoff_s: float = 0.5,
         sleep: Sleep = asyncio.sleep,
@@ -72,6 +75,11 @@ class Router:
         self.local_only = local_only
         self.monthly_budget_usd = max(monthly_budget_usd, 0.0)
         self.timeout_s = timeout_s
+        # Loading a cold model into memory can take minutes and happens before the
+        # first token; only the gaps after that are a genuine stall.
+        self.first_token_timeout_s = (
+            timeout_s if first_token_timeout_s is None else first_token_timeout_s
+        )
         self.retries = max(retries, 0)
         self.backoff_s = backoff_s
         self._sleep = sleep
@@ -212,7 +220,9 @@ class Router:
                     chunks = provider.stream(
                         messages, temperature=temperature, max_tokens=max_tokens
                     )
-                    async for chunk in _with_timeout(chunks, self.timeout_s, provider.name):
+                    async for chunk in _with_timeout(
+                        chunks, self.timeout_s, provider.name, self.first_token_timeout_s
+                    ):
                         emitted = True
                         yield chunk
                     self._record(provider)
@@ -235,21 +245,30 @@ class Router:
 
 
 async def _with_timeout(
-    chunks: AsyncIterator[str], timeout_s: float, provider: str
+    chunks: AsyncIterator[str],
+    timeout_s: float,
+    provider: str,
+    first_timeout_s: float | None = None,
 ) -> AsyncIterator[str]:
-    """Fail if a provider goes quiet for longer than the timeout between chunks."""
+    """Fail if a provider goes quiet for longer than its allowance.
+
+    The first chunk may take much longer than a token gap, because it also waits
+    for the local model to be loaded; `first_timeout_s` is that allowance.
+    """
     iterator = chunks.__aiter__()
+    allowance = timeout_s if first_timeout_s is None else first_timeout_s
     while True:
         try:
-            chunk = await asyncio.wait_for(iterator.__anext__(), timeout=timeout_s)
+            chunk = await asyncio.wait_for(iterator.__anext__(), timeout=allowance)
         except StopAsyncIteration:
             return
         except TimeoutError as error:
             raise ProviderError(
-                f"{provider} did not answer within {timeout_s:g}s",
+                f"{provider} did not answer within {allowance:g}s",
                 provider=provider,
                 retryable=True,
             ) from error
+        allowance = timeout_s
         yield chunk
 
 
@@ -278,4 +297,5 @@ def build_router(settings: Settings, *, cloud: LLMProvider | None = None) -> Rou
         routes,
         local_only=settings.llm_mode == "local-only",
         monthly_budget_usd=settings.monthly_cloud_budget,
+        first_token_timeout_s=settings.first_token_timeout_s,
     )

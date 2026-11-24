@@ -157,6 +157,7 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 | `SKYLAR_PROVIDER` | `ollama` | `ollama`, or `fake` for tests and offline demos |
 | `OLLAMA_MODEL` | `llama3.2:1b` | The model that answers |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
+| `LLM_FIRST_TOKEN_TIMEOUT_S` | `300` | Seconds allowed for the first token, including a cold model load; later token gaps are cut off after 60 s |
 | `LLM_MODE` | `local-only` | `cloud` allows the fallback provider |
 | `MONTHLY_CLOUD_BUDGET` | `0` | Dollars; zero means the cloud is never called |
 | `OPENAI_API_KEY` | empty | Only used in cloud mode |

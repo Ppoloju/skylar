@@ -81,6 +81,40 @@ class SlowProvider(LLMProvider):
         yield "too late"
 
 
+class SlowStartProvider(LLMProvider):
+    """Answers, but the first chunk may take as long as a cold model load."""
+
+    name = "slow-start"
+
+    def __init__(self, start_delay: float = 0.0, gap: float = 0.0) -> None:
+        super().__init__("slow-start-1")
+        self.start_delay = start_delay
+        self.gap = gap
+
+    async def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        await asyncio.sleep(self.start_delay)
+        return Completion("late", self.model, self.name)
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        await asyncio.sleep(self.start_delay)
+        yield "late"
+        if self.gap:
+            await asyncio.sleep(self.gap)
+            yield "more"
+
+
 class FlakyProvider(LLMProvider):
     """Fails a fixed number of times, then answers."""
 
@@ -285,10 +319,42 @@ async def test_streaming_records_its_cost() -> None:
     assert router.remaining_usd == pytest.approx(0.95)
 
 
+async def test_a_cold_model_may_take_longer_than_the_chunk_timeout() -> None:
+    # gemma3n:latest needs about 48 s to load, so a 60 s per-chunk timeout that
+    # also covered the first token failed the very first message.
+    router = Router(
+        [Route(SlowStartProvider(start_delay=0.15))],
+        timeout_s=0.05,
+        first_token_timeout_s=1.0,
+        retries=0,
+    )
+
+    assert "".join(await _collect(router.stream(_messages()))) == "late"
+
+
+async def test_a_stall_after_the_first_token_still_fails_at_the_chunk_timeout() -> None:
+    router = Router(
+        [Route(SlowStartProvider(gap=0.2))],
+        timeout_s=0.05,
+        first_token_timeout_s=5.0,
+        retries=0,
+    )
+
+    with pytest.raises(ProviderError) as caught:
+        await _collect(router.stream(_messages()))
+
+    # The message names the allowance that actually ran out, not the cold-load one.
+    assert "0.05s" in str(caught.value)
+
+
 def test_build_router_from_settings() -> None:
     local = build_router(Settings(provider="fake", model="fake-1"))
     assert local.name == "fake"
     assert len(local.routes) == 1
+    assert local.first_token_timeout_s == 300
+
+    tuned = build_router(Settings(provider="fake", model="fake-1", first_token_timeout_s=90))
+    assert tuned.first_token_timeout_s == 90
 
     with_cloud = build_router(
         Settings(
