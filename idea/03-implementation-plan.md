@@ -40,7 +40,7 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 | 7 | Add `.gitattributes` so shell scripts keep LF line endings | Phase 2B | Done |
 | 8 | Checksum and pin the tooling that guards secrets | Phase 2B | Done |
 | 9 | Rename the `agents` package to avoid the name clash | Before Phase 10 | Not started |
-| 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Not started |
+| 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Done (ADR-013) |
 | 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Not started |
 
 ### Do before Phase 3 (Phase 2B)
@@ -64,7 +64,7 @@ Phase order note: 2B.1 and 2B.5 move information earlier than the original plan 
 - [X] **Untrusted text as a type (Phases 3 and 8).** A wrapper type, or a string type with one required renderer, so web and document text can only enter a prompt through a single function, enforced by `mypy` strict. Alongside it, a `tests/fixtures/untrusted/` pack of malicious pages and documents started while fixtures are cheap. *Check:* a prompt cannot be built from raw web text without the wrapper, and the corpus has at least one page per attack type you plan to test. (`core.untrusted.UntrustedText` has no raw accessor; `render()` fences, escapes and labels the text as data. Four samples in `tests/fixtures/untrusted/` cover ignore-previous-instructions, hidden text, a tool request and fake authority. Phase 8 adds more pages.)
 - [] **Egress audit (Phase 4).** A test that wraps the socket layer, allows only `127.0.0.1`, and asserts zero outbound connections across a full chat and research run in local-only mode. *Check:* the test fails if a stray telemetry or model-check request is added. (Chat half done in `tests/test_egress.py`: every socket connect and DNS lookup is guarded and a full streamed chat with `FakeProvider` passes. The research run does not exist yet, so this stays unticked until Phase 8.)
 - [] **Rename the `agents` package (before Phase 10).** `packages/agents` imports as `agents`, while root `agents/` holds the `AGENTS.md` files. Pick one name now (for example `skylar_agents` as the import) and update the seven import sites. *Check:* the name clash is gone from the docs, the layout and the registry loader.
-- [] **Piper versus Kokoro ADR (before Phase 6).** Piper is GPL-3.0 and Kokoro-82M is Apache-2.0, so this decides whether a distributed SKYLAR inherits GPL. *Check:* an ADR records the choice and the licence consequence.
+- [X] **Piper versus Kokoro ADR (before Phase 6).** Piper is GPL-3.0 and Kokoro-82M is Apache-2.0, so this decides whether a distributed SKYLAR inherits GPL. *Check:* an ADR records the choice and the licence consequence. (ADR-013: Piper, for its CPU speed, called as a separate program so the GPL does not combine with SKYLAR's MIT code; Kokoro stays the documented swap behind `TextToSpeech`, and the image that ships Piper is recorded as GPL-bearing.)
 - [] **Placeholder avatar (before Phase 6B).** Build `SkylarAvatar` with its state props, reduced-motion handling and `mouthLevel` against a crude code-drawn SVG, so voice work can integrate before the Figma art exists. *Check:* each state renders in a test and the Figma export only has to replace the asset.
 
 ---
@@ -220,7 +220,7 @@ Note: the Phase 4 egress-audit follow-up below is only half done. The chat half 
 
 Build behind interfaces so engines can be swapped.
 
-- [] 6.1 Define `SpeechToText` and `TextToSpeech` interfaces in `packages/voice`.
+- [X] 6.1 Define `SpeechToText` and `TextToSpeech` interfaces in `packages/voice`. (`voice.types` holds both protocols plus the `Transcript` and `AudioClip` they exchange; fakes in `tests/test_voice_interface.py` prove a module-level engine satisfies them and an object with only a name does not.)
 - [] 6.2 Speech to text with `faster-whisper` (small or base model first). Measure latency.
 - [] 6.3 Text to speech with Piper. Choose one voice. Make speed adjustable.
 - [] 6.4 Browser microphone capture with a **push-to-talk** button, sent to `/voice/transcribe`.
