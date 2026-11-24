@@ -170,6 +170,14 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `12` | Chat turns per client per minute |
 | `CONTEXT_WINDOW` | `20` | Messages kept word for word |
 | `CONTEXT_MAX_CHARS` | `24000` | A second cap, so one huge message cannot fill the prompt |
+| `VOICE_ENABLED` | `1` | `0` turns both speech engines off; the page disables the microphone and says why |
+| `WHISPER_MODEL` | `tiny.en` | Speech-to-text model; `base` is more tolerant of accents but about twice as slow |
+| `WHISPER_CPU_THREADS` | `2` | Whisper threads; two measured faster than four on this CPU |
+| `WHISPER_LANGUAGE` | empty | Empty means detect the language |
+| `PIPER_VOICE` | `en_US-lessac-medium` | Piper voice; its `.onnx` and `.json` live in `VOICE_DIR` |
+| `VOICE_DIR` | `voices/` | Where Piper voice files are downloaded (git-ignored) |
+| `SPEECH_SPEED` | `1.0` | Default speaking speed, 0.5 to 2.0 |
+| `PIPER_BINARY` | `piper` | The Piper program the resident worker and the fallback CLI call |
 | `POSTGRES_PASSWORD` | local-only value | Password for the database container |
 
 ## Project Structure

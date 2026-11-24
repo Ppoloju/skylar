@@ -221,16 +221,16 @@ Note: the Phase 4 egress-audit follow-up below is only half done. The chat half 
 Build behind interfaces so engines can be swapped.
 
 - [X] 6.1 Define `SpeechToText` and `TextToSpeech` interfaces in `packages/voice`. (`voice.types` holds both protocols plus the `Transcript` and `AudioClip` they exchange; fakes in `tests/test_voice_interface.py` prove a module-level engine satisfies them and an object with only a name does not.)
-- [] 6.2 Speech to text with `faster-whisper` (small or base model first). Measure latency.
-- [] 6.3 Text to speech with Piper. Choose one voice. Make speed adjustable.
-- [] 6.4 Browser microphone capture with a **push-to-talk** button, sent to `/voice/transcribe`.
-- [] 6.5 Play the spoken reply in the UI and allow interrupting it.
-- [] 6.6 Show a clear microphone-active indicator. The microphone never records unless the button is held.
-- [] 6.7 Test with short recorded audio samples. Record latency numbers in `docs/benchmarks.md`.
-- [] 6.8 Optional after the gate: wake word "Hey SKYLAR", off by default.
+- [X] 6.2 Speech to text with `faster-whisper` (small or base model first). Measure latency. (`WhisperSpeechToText` loads the model on first use and runs it off the event loop; `io.BytesIO` means WAV and the browser's WebM both go in untouched. Measured, `base` took 4.3 to 5.0 s a clip and `tiny.en` 1.2 s with no accuracy loss on the samples, so `tiny.en` at int8 on two threads is the default and `WHISPER_MODEL=base` is the accuracy option.)
+- [X] 6.3 Text to speech with Piper. Choose one voice. Make speed adjustable. (`en_US-lessac-medium`; `synthesize(speed=…)` maps to Piper's length scale and clamps to 0.5–2.0. A resident `voice.piper_worker` process keeps the 63 MB voice loaded, which took speech out from 2.4–4.0 s to 0.3–0.5 s; the one-shot CLI remains the fallback.)
+- [X] 6.4 Browser microphone capture with a **push-to-talk** button, sent to `/voice/transcribe`. (`VoiceControls` opens the microphone on pointer-down, stops on release, leave and cancel, and posts the blob to `/api/voice/transcribe` (also reachable at the plan's `/voice/transcribe`); the words land in the composer to be edited before sending. The route takes the raw recording as its body, so nothing is parsed as multipart.)
+- [X] 6.5 Play the spoken reply in the UI and allow interrupting it. (Behind a "Speak replies" toggle, off by default. The first finished sentence is fetched and played while the rest streams, the remainder is queued behind it, and **Stop speaking** pauses and abandons anything still being fetched; a Vitest test proves the first sentence is spoken before the reply ends.)
+- [X] 6.6 Show a clear microphone-active indicator. The microphone never records unless the button is held. (A red "Microphone on" status with a pulsing dot exists only while the button is down, `aria-pressed` follows it, and a test proves nothing is captured before the press; a pointer that leaves the button stops the recording.)
+- [X] 6.7 Test with short recorded audio samples. Record latency numbers in `docs/benchmarks.md`. (`scripts/voice_benchmark.py` speaks five phrases with Piper and transcribes them with Whisper: median 425 ms out, 1243 ms in, real-time factor 0.181, and the table is in `docs/benchmarks.md`.)
+- [] 6.8 Optional after the gate: wake word "Hey SKYLAR", off by default. (Not built: still optional, and it belongs with the avatar work in Phase 6B.)
 
 **Gate 6**
-- [] You can speak a question and hear the answer, end to end, within your latency target.
+- [X] You can speak a question and hear the answer, end to end, within your latency target. (Measured over HTTP on 24 Nov 2026 on a warm server, twice: 2500 ms and 2773 ms from the recorded question to the first spoken word, against the 5 s target — 1.2 s to transcribe, 0.8 s to the first model token, 0.4 s to the first sentence of audio. The microphone itself was not exercised in a real browser; the browser path is covered by the component tests and the audio here came from Piper read back through the same route.)
 
 ---
 

@@ -65,3 +65,38 @@ machine is also running the editor and browser.
 | Quality model | `gemma3n:latest` | Best answers of the four, at about a third of the speed |
 | Embedding model | `nomic-embed-text` | 274 MB, 5 to 9 embeddings per second |
 | Concurrent large models | 1 | 16 GB of RAM cannot hold two |
+
+## Phase 6: voice
+
+Measured on 24 Nov 2026 with `uv run python scripts/voice_benchmark.py`, on the same 4-core
+machine as the numbers above. Each phrase is spoken by Piper and then transcribed by
+faster-whisper, so these are recordings rather than clean studio clips.
+
+| Phrase | Audio s | Piper ms | Whisper ms | Words heard correctly |
+|---|---|---|---|---|
+| What is on my calendar today? | 1.71 | 330 | 1287 | 100% |
+| Summarise the notes from yesterday's meeting. | 2.44 | 436 | 1230 | 83% |
+| Set a reminder for half past four. | 2.01 | 370 | 1243 | 100% |
+| How much did I spend on cloud models this month? | 2.78 | 498 | 1231 | 100% |
+| Explain the stop button in one sentence. | 2.42 | 425 | 1288 | 86% |
+
+Median: Piper 425 ms, Whisper 1243 ms, Piper real-time factor 0.181.
+
+What the numbers say:
+
+1. **`tiny.en` at int8 on two threads is the fast default.** A two-second clip transcribes in
+   about 1.2 s. `base` took 4.3 to 5.0 s for the same clip and was not more accurate on these
+   phrases, so it stays available through `WHISPER_MODEL=base` as the accuracy experiment, not
+   the default. More threads were slower, not faster: four threads measured 2.4 s against
+   2.2 s for two on the earlier tuning pass.
+2. **A resident Piper worker is what makes speech out affordable.** One CLI call per reply cost
+   2.4 to 4.0 s, because every call reloaded the 63 MB voice. The worker loads it once and
+   answers in 0.3 to 0.5 s (real-time factor 0.18).
+3. **Gate 6 passed over HTTP**, twice on a warm server: speaking a question and hearing the
+   first spoken word took 2500 ms and 2773 ms, against the 5 s target. The hops were transcribe
+   1.2 s, first model token 0.8 s, first sentence spoken 0.4 s. The very first request after
+   start-up also loads the Whisper model and took about 10 s, which is why the page keeps a
+   "Transcribing…" state rather than assuming a response time.
+4. **Accuracy is not perfect.** "Summarise" came back as "summarize", and one run heard "Why is
+   on my calendar today?". The transcript is placed in the composer for editing before it is
+   sent, which is the mitigation; a better model is one environment variable away.
