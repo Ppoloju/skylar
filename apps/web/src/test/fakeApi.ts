@@ -12,6 +12,7 @@ interface Options {
 export interface FakeApi {
   stopCalls: string[];
   settingsPuts: unknown[];
+  speakCalls: unknown[];
   restore: () => void;
 }
 
@@ -35,6 +36,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const stoppedMessages: Message[] = [];
   const stopCalls: string[] = [];
   const settingsPuts: unknown[] = [];
+  const speakCalls: unknown[] = [];
   let conversation = "default";
   let selected = { provider: "fake", model: "fake-1" };
   let released = false;
@@ -51,6 +53,26 @@ export function installFakeApi(options: Options = {}): FakeApi {
     const url = String(input);
     const method = init?.method ?? "GET";
 
+    if (url === "/api/voice") {
+      return json({
+        available: true,
+        stt: "fake-stt",
+        tts: "fake-tts",
+        voice: "en_US-lessac-medium",
+        speed: 1,
+        reason: "",
+      });
+    }
+    if (url === "/api/voice/speak" && method === "POST") {
+      speakCalls.push(JSON.parse(String(init?.body ?? "{}")));
+      return new Response(new Blob(["RIFF-fake"], { type: "audio/wav" }), {
+        status: 200,
+        headers: { "Content-Type": "audio/wav" },
+      });
+    }
+    if (url === "/api/voice/transcribe" && method === "POST") {
+      return json({ text: "spoken question", language: "en", duration_s: 1, ms: 12 });
+    }
     if (url === "/health") {
       return json({ status: "ok", provider: selected.provider, model: selected.model });
     }
@@ -173,6 +195,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
   return {
     stopCalls,
     settingsPuts,
+    speakCalls,
     restore: () => {
       globalThis.fetch = original;
     },

@@ -512,3 +512,63 @@ fieldset label {
     transition: none;
   }
 }
+
+/* --- voice --------------------------------------------------------------- */
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 16px 0;
+}
+
+.voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button.ptt {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+}
+
+button.ptt.listening {
+  background: var(--danger);
+  color: #2a0b0b;
+  border-color: var(--danger);
+}
+
+.mic-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.mic-live::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: mic-pulse 1s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-live::before {
+    animation: none;
+  }
+}

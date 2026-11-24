@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { api } from "../api/client";
+import { loadVoiceStatus, speak } from "../api/speech";
+import type { VoiceStatus } from "../api/speech";
 import { streamChat } from "../api/stream";
 import type { Conversation, Message, SettingsSnapshot } from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
+import { VoiceControls } from "./VoiceControls";
 
 const DEFAULT_CONVERSATION = "default";
 
@@ -29,7 +32,12 @@ export function ChatView({ onModelChanged }: Props) {
   const [status, setStatus] = useState("Ready");
   const [error, setError] = useState("");
   const [threadsOpen, setThreadsOpen] = useState(false);
+  const [voice, setVoice] = useState<VoiceStatus | null>(null);
+  const [speakReplies, setSpeakReplies] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const speechUrl = useRef<string | null>(null);
 
   const loadConversations = useCallback(async () => {
     const body = await api<{ conversations: Conversation[] }>("/api/conversations");
@@ -57,10 +65,74 @@ export function ChatView({ onModelChanged }: Props) {
 
   useEffect(() => () => abort.current?.abort(), []);
 
+  useEffect(() => {
+    // The microphone stays disabled with a reason when the server has no engines.
+    void loadVoiceStatus()
+      .then(setVoice)
+      .catch(() => setVoice(null));
+  }, []);
+
+  // Speaking is queued so sentences play in order, and a generation number makes
+  // Stop abandon whatever was already fetching instead of playing it late.
+  const speechGeneration = useRef(0);
+  const speechChain = useRef<Promise<void>>(Promise.resolve());
+
+  const stopSpeaking = useCallback(() => {
+    speechGeneration.current += 1;
+    speechChain.current = Promise.resolve();
+    audio.current?.pause();
+    audio.current = null;
+    if (speechUrl.current) {
+      URL.revokeObjectURL(speechUrl.current);
+      speechUrl.current = null;
+    }
+    setSpeaking(false);
+  }, []);
+
+  const play = useCallback(async (text: string) => {
+    const generation = speechGeneration.current;
+    try {
+      const blob = await speak(text);
+      // Stop may have been pressed while the audio was being made.
+      if (generation !== speechGeneration.current) return;
+      const url = URL.createObjectURL(blob);
+      speechUrl.current = url;
+      const element = new Audio(url);
+      element.onended = () => {
+        URL.revokeObjectURL(url);
+        if (audio.current === element) {
+          audio.current = null;
+          speechUrl.current = null;
+          setSpeaking(false);
+        }
+      };
+      audio.current = element;
+      setSpeaking(true);
+      await element.play();
+    } catch (problem) {
+      if (generation === speechGeneration.current) {
+        setSpeaking(false);
+        setError(problem instanceof Error ? problem.message : "the reply could not be spoken");
+      }
+    }
+  }, []);
+
+  const queueSpeech = useCallback(
+    (text: string) => {
+      if (text.trim() === "") return;
+      setSpeaking(true);
+      speechChain.current = speechChain.current.then(() => play(text)).catch(() => undefined);
+    },
+    [play],
+  );
+
+  useEffect(() => () => stopSpeaking(), [stopSpeaking]);
+
   async function send(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
+    stopSpeaking();
     setBusy(true);
     setError("");
     setStreaming("");
@@ -80,6 +152,8 @@ export function ChatView({ onModelChanged }: Props) {
     ]);
     const controller = new AbortController();
     abort.current = controller;
+    let answer = "";
+    let spokenUpTo = 0;
     try {
       await streamChat(
         { message: text, conversation_id: activeId },
@@ -87,8 +161,19 @@ export function ChatView({ onModelChanged }: Props) {
           onEvent: (chunk) => {
             if (chunk.run_id) setRunId(chunk.run_id);
             if (chunk.delta) {
+              answer += chunk.delta;
               setStreaming((previous) => previous + chunk.delta);
               setStatus("Streaming…");
+              // Start speaking as soon as a sentence exists, instead of after the
+              // whole reply: that is the difference between 3 s and 7 s to voice.
+              if (speakReplies && spokenUpTo === 0) {
+                const found = /[.!?](\s|$)/.exec(answer);
+                if (found?.index !== undefined) {
+                  const end = found.index + 1;
+                  spokenUpTo = end;
+                  queueSpeech(answer.slice(0, end));
+                }
+              }
             }
             if (chunk.stopped) setStatus("Stopped · only what you saw was saved");
             if (chunk.done) setStatus(`Saved · ${chunk.model ?? ""}`.trim());
@@ -97,6 +182,10 @@ export function ChatView({ onModelChanged }: Props) {
         },
         controller.signal,
       );
+      if (speakReplies) {
+        const rest = answer.slice(spokenUpTo).trim();
+        if (rest !== "") queueSpeech(rest);
+      }
     } catch (problem) {
       if (!controller.signal.aborted) {
         setError(problem instanceof Error ? problem.message : "the reply failed");
@@ -223,6 +312,37 @@ export function ChatView({ onModelChanged }: Props) {
         </div>
 
         <ApprovalPanel pending={[]} />
+
+        <div className="voice-row">
+          <VoiceControls
+            status={voice}
+            disabled={busy}
+            onTranscript={(text) =>
+              setDraft((current) =>
+                current.trim() === "" ? text : `${current.trim()} ${text}`,
+              )
+            }
+          />
+          <button
+            type="button"
+            className="secondary small"
+            aria-pressed={speakReplies}
+            disabled={!voice?.available}
+            onClick={() => {
+              setSpeakReplies((on) => {
+                if (on) stopSpeaking();
+                return !on;
+              });
+            }}
+          >
+            Speak replies
+          </button>
+          {speaking ? (
+            <button type="button" className="secondary small" onClick={stopSpeaking}>
+              Stop speaking
+            </button>
+          ) : null}
+        </div>
 
         <form className="composer" onSubmit={send}>
           <label className="sr-only" htmlFor="message">
