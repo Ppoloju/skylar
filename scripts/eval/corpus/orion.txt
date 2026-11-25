@@ -1,0 +1,2 @@
+The Orion project launches in March. Ada leads the Orion project and owns the
+launch checklist. The first release covers calendar sync and reminders.

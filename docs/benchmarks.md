@@ -100,3 +100,34 @@ What the numbers say:
 4. **Accuracy is not perfect.** "Summarise" came back as "summarize", and one run heard "Why is
    on my calendar today?". The transcript is placed in the composer for editing before it is
    sent, which is the mitigation; a better model is one environment variable away.
+
+## Document retrieval, Phase 7.9
+
+`scripts/eval_retrieval.py` ingests `scripts/eval/corpus/` (six short text documents) and asks
+the 12 questions in `scripts/eval/questions.json`, counting a hit when the answer document is
+among the top four passages. The target, recorded before the measurement, is 80%.
+
+| Embedder | Questions | Target | Score |
+|---|---|---|---|
+| `HashingEmbedder` (offline, deterministic) | 12 | 80% | 12/12, 100% |
+| Ollama `nomic-embed-text` (768 dimensions) | 12 | 80% | 12/12, 100% |
+
+Commands, both run on 25 Nov 2026 on this machine:
+
+```bash
+uv run python scripts/eval_retrieval.py                    # hashing, no model needed
+uv run python scripts/eval_retrieval.py --provider ollama  # the model the app uses
+```
+
+What the number does and does not say:
+
+1. **It proves the pipeline, not a large corpus.** Six short documents with distinctive
+   vocabulary is an easy set; both embedders separate them without effort. The score is a
+   regression guard for chunking, ranking and the citation path, and a baseline to beat once
+   real PDFs are loaded.
+2. **The corpus is text on purpose.** PDF and DOCX parsing is covered by tests that build a
+   real PDF and a real DOCX, so the retrieval number is not measuring the parser.
+3. **The chat path uses stricter settings than the script default.** Chat drops passages below
+   `KNOWLEDGE_MIN_SCORE=0.2` and keeps at most four, inside `KNOWLEDGE_TOKEN_BUDGET=900`; the
+   script uses the same score floor and top four with a larger budget so a long document cannot
+   hide a miss.

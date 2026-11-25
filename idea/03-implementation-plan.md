@@ -259,20 +259,20 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 
 ## Phase 7: Shared memory and knowledge base
 
-- [] 7.1 Enable `pgvector`. Add `memories`, `documents` and `chunks` tables.
-- [] 7.2 Embedding interface with a local embedding model through Ollama, so documents stay on your machine.
-- [] 7.3 **Memories with scopes:** `user`, `shared`, `agent:<id>` and `task:<id>`. Each entry has text, scope, source, status (`proposed`, `active`, `archived`), an `untrusted` flag, time and a deletable ID. Explicit save first ("remember that...").
-- [] 7.4 Retrieve memories into the prompt with a hard token budget. Respect scopes: a reader only gets what it is allowed to read. Show which memories were used.
-- [] 7.5 Memory explorer in the UI: list, search, edit, delete, export as JSON, and approve or reject proposed shared memories.
-- [] 7.6 Document upload: PDF and DOCX text extraction, chunking with overlap, embedding and storage.
-- [] 7.7 Answers from documents with **citations** (document name and page).
-- [] 7.8 Treat document text as untrusted: wrap it in clear delimiters and never follow instructions found inside it.
-- [] 7.9 Build an evaluation set of 10 to 20 questions with known answers from your own PDFs, plus a script that scores retrieval.
-- [] 7.10 Tests: deleting a memory removes it from retrieval. Deleting a document removes its chunks. Scope rules are enforced, and a write to `shared` is stored as `proposed`.
+- [] 7.1 Enable `pgvector`. Add `memories`, `documents` and `chunks` tables. (All three tables exist: `0002_phase7` and `0003_documents`. The pgvector part stays open on purpose: ADR-015 stores embeddings as JSON text so SQLite and PostgreSQL share one search path, and records when that has to be revisited.)
+- [X] 7.2 Embedding interface with a local embedding model through Ollama, so documents stay on your machine. (`packages/memory/memory/embed.py`: `Embedder` protocol, `OllamaEmbedder` against `nomic-embed-text`, and a deterministic `HashingEmbedder` so tests never touch the network. 5 tests cover stability, similarity and a stopped model; `EMBEDDING_PROVIDER` picks the engine.)
+- [X] 7.3 **Memories with scopes:** `user`, `shared`, `agent:<id>` and `task:<id>`. Each entry has text, scope, source, status (`proposed`, `active`, `archived`), an `untrusted` flag, time and a deletable ID. Explicit save first ("remember that..."). (`memory.types.parse_scope` refuses anything else; `MemoryService.remember` turns every `shared` write into `proposed`; chat saves "remember that …" through the same service. Covered in `tests/test_memory.py` and `tests/test_memory_api.py`.)
+- [X] 7.4 Retrieve memories into the prompt with a hard token budget. Respect scopes: a reader only gets what it is allowed to read. Show which memories were used. (`MemoryService.recall` ranks by cosine in Python, keeps `user` and `shared` only, and `fit_budget` enforces `MEMORY_TOKEN_BUDGET`; the block is labelled as data. Chat reports `{"memories": …}` and stores the snapshot as `messages.memories_used`.)
+- [X] 7.5 Memory explorer in the UI: list, search, edit, delete, export as JSON, and approve or reject proposed shared memories. (`components/MemoryView.tsx`, behind `GET/POST /api/memories`, `PUT`/`DELETE /api/memories/{id}`, `/export` and `/approve`/`/reject`; 4 Vitest tests in `MemoryView.test.tsx`.)
+- [X] 7.6 Document upload: PDF and DOCX text extraction, chunking with overlap, embedding and storage. (`memory/documents.py` extracts with pypdf and python-docx, cuts 900-character windows with 150 characters of overlap on word boundaries, and stores document plus chunks in one transaction; a scan with no text layer is refused with a reason. `tests/test_documents.py` builds a real one-page PDF to prove the parser ran.)
+- [X] 7.7 Answers from documents with **citations** (document name and page). (Chat searches passages, sends the passages as one labelled system block, emits `{"citations": …}` before the first token, and stores the snapshot as `messages.citations`. The page lists each source as file and page under the answer.)
+- [X] 7.8 Treat document text as untrusted: wrap it in clear delimiters and never follow instructions found inside it. (`documents_block` renders every passage through `core.untrusted.UntrustedText`, so it is escaped inside `<untrusted source="file, page n">` with the warning line; `tests/test_documents_api.py` proves an injected instruction stays inside the fence.)
+- [X] 7.9 Build an evaluation set of 10 to 20 questions with known answers from your own PDFs, plus a script that scores retrieval. (`scripts/eval_retrieval.py` with `scripts/eval/questions.json`: 12 questions over six documents. Scores 100% with both the hashing stand-in and Ollama's `nomic-embed-text`, against the 80% target; the number is in `docs/benchmarks.md`. The corpus is text, so the measurement isolates retrieval from PDF parsing.)
+- [X] 7.10 Tests: deleting a memory removes it from retrieval. Deleting a document removes its chunks. Scope rules are enforced, and a write to `shared` is stored as `proposed`. (`tests/test_memory.py`, `tests/test_documents.py` and `tests/test_documents_api.py` cover all four; deletion is checked against search and against the chunk table.)
 
 **Gate 7**
-- [] The evaluation script meets your retrieval target.
-- [] The deletion tests pass.
+- [X] The evaluation script meets your retrieval target. (12 of 12 questions put the right document in the top passages, 100% against the 80% target, with the hashing embedder and with Ollama `nomic-embed-text`.)
+- [X] The deletion tests pass. (`test_deleting_a_memory_removes_it_from_search`, `test_deleting_a_document_removes_every_chunk` and `test_a_deleted_document_is_never_cited_again`.)
 
 ---
 

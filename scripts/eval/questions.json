@@ -1,0 +1,65 @@
+{
+  "target": 0.8,
+  "questions": [
+    {
+      "question": "When does the Orion project launch?",
+      "document": "orion.txt",
+      "answer": "March"
+    },
+    {
+      "question": "Who leads the Orion project and its launch checklist?",
+      "document": "orion.txt",
+      "answer": "Ada"
+    },
+    {
+      "question": "When is the tax deadline, and who is the accountant?",
+      "document": "finances.txt",
+      "answer": "15 April; Priya"
+    },
+    {
+      "question": "Where do the tax receipts live?",
+      "document": "finances.txt",
+      "answer": "The blue folder in the study"
+    },
+    {
+      "question": "Who services the boiler every October?",
+      "document": "home.txt",
+      "answer": "Marco the plumber"
+    },
+    {
+      "question": "Where is the wifi password written?",
+      "document": "home.txt",
+      "answer": "On a card in the kitchen drawer"
+    },
+    {
+      "question": "Which flight goes to the Lisbon trip and where is the hotel?",
+      "document": "travel.txt",
+      "answer": "TP1234; Alfama"
+    },
+    {
+      "question": "Which terminal does the Lisbon flight leave from?",
+      "document": "travel.txt",
+      "answer": "Terminal two"
+    },
+    {
+      "question": "What food must be avoided because of the peanut allergy?",
+      "document": "health.txt",
+      "answer": "Satay and pesto"
+    },
+    {
+      "question": "When does Doctor Chen review the allergy appointment?",
+      "document": "health.txt",
+      "answer": "The second Tuesday of each month"
+    },
+    {
+      "question": "Who supervises the thesis about urban bees?",
+      "document": "study.txt",
+      "answer": "Doctor Okafor"
+    },
+    {
+      "question": "What is the deadline for the thesis draft?",
+      "document": "study.txt",
+      "answer": "June"
+    }
+  ]
+}

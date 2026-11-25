@@ -178,6 +178,17 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 | `VOICE_DIR` | `voices/` | Where Piper voice files are downloaded (git-ignored) |
 | `SPEECH_SPEED` | `1.0` | Default speaking speed, 0.5 to 2.0 |
 | `PIPER_BINARY` | `piper` | The Piper program the resident worker and the fallback CLI call |
+| `MEMORY_ENABLED` | `1` | `0` stops memory from being saved or recalled in chat |
+| `EMBEDDING_PROVIDER` | `ollama` | `hashing` is the offline stand-in used by the tests |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | The local embedding model; 768 dimensions |
+| `MEMORY_TOKEN_BUDGET` | `600` | Hard cap on the memory block in a prompt |
+| `MEMORY_MAX_ITEMS` | `6` | Most memories recalled for one question |
+| `MEMORY_MIN_SCORE` | `0.15` | Cosine score below which a memory is treated as unrelated |
+| `KNOWLEDGE_ENABLED` | `1` | `0` stops document passages from being searched or cited |
+| `KNOWLEDGE_TOKEN_BUDGET` | `900` | Hard cap on the document block in a prompt |
+| `KNOWLEDGE_MAX_ITEMS` | `4` | Most passages cited for one question |
+| `KNOWLEDGE_MIN_SCORE` | `0.2` | Cosine score below which a passage is not cited |
+| `MAX_DOCUMENT_BYTES` | `20971520` | Upload cap for `/api/documents`, separate from the JSON body cap |
 | `POSTGRES_PASSWORD` | local-only value | Password for the database container |
 
 ## Project Structure
