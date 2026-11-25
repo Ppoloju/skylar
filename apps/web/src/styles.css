@@ -539,6 +539,7 @@ fieldset label {
   .topbar nav {
     order: 3;
     flex-basis: 100%;
+    flex-wrap: wrap;
   }
 
   .chat-layout {
