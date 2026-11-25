@@ -10,9 +10,10 @@
 
 [Report a Bug](https://github.com/Ppoloju/skylar/issues)
 
-> **Building in progress.** The backend, its chat API and the React web interface
-> work and are tested. Voice, memory, research and agents are still to come. This
-> README says exactly what works today and what does not.
+> **Building in progress.** The backend, the chat API and the React web interface
+> work and are tested, with voice in and out, scoped memory and document Q&A.
+> Web research, tools and agents are still to come. This README says exactly what
+> works today and what does not.
 
 ## About the Project
 
@@ -26,9 +27,12 @@ What exists today is the backend and the web interface: a FastAPI service that
 streams a local model's answer token by token, saves every message, keeps the
 prompt small by summarising old turns, and refuses to answer anyone without the
 access token, plus a React app that shows the streamed reply, the saved threads,
-the model selector, the audit log and settings. Both are served from one origin.
-It runs either directly on Windows or as two small containers (API plus
-PostgreSQL) with CPU and memory caps, so the rest of the laptop stays usable.
+the model selector, the audit log and settings. Voice runs in the same page:
+push-to-talk through Whisper and spoken replies through Piper. Memory is scoped
+and reviewable, and an uploaded PDF or DOCX is searched locally and cited by file
+and page. Both halves are served from one origin. It runs either directly on
+Windows or as two small containers (API plus PostgreSQL) with CPU and memory
+caps, so the rest of the laptop stays usable.
 
 Building it also meant solving practical problems: a workspace where the root
 package installs nothing, a SQLite file that resets a spending cap on every
@@ -43,6 +47,8 @@ error shape for a page that should never have to read a traceback.
 | Frontend | React 19, TypeScript, Vite 8; Vitest and Playwright for tests |
 | Data | SQLAlchemy 2 (async), Alembic migrations, PostgreSQL 16 in Docker, SQLite for tests |
 | Models | Ollama locally (`llama3.2:1b` by default); an OpenAI-compatible cloud provider exists but is off unless you ask for it |
+| Retrieval | Ollama `nomic-embed-text` embeddings (768), cosine ranking in Python, pypdf and python-docx for uploads, a hard token budget |
+| Voice | faster-whisper `tiny.en` in, Piper `en_US-lessac-medium` out through a resident worker |
 | Security | Single-user bearer token, deny-by-default tool gate from Phase 3, secret redaction in logs |
 | Tooling | uv workspace, ruff, mypy (strict), pytest, pre-commit, gitleaks, GitHub Actions |
 | Deployment | Docker Compose: the API plus PostgreSQL, each with its own caps |
@@ -56,6 +62,15 @@ error shape for a page that should never have to read a traceback.
   the models that can answer right now.
 - **Saved history.** Messages live in PostgreSQL (SQLite in tests) and are still
   there after the API restarts.
+- **Voice, in and out.** Hold the button to talk (the words land in the composer to
+  edit before sending), and turn on "Speak replies" to hear the answer start from
+  its first finished sentence. Measured at 2.5 s from question to first spoken word.
+- **Scoped memory.** Say "remember that …" and the fact is stored with a scope;
+  chat recalls what is allowed, and the Memory tab lists, searches, edits, deletes,
+  exports and reviews it. A write to `shared` waits as a proposal.
+- **Document Q&A with citations.** Upload a PDF or DOCX, ask about it, and the answer
+  names the file and page. Document text enters the prompt only inside the untrusted
+  fence, so an instruction hidden in a file stays quoted data.
 - **Small prompts.** The newest 20 turns are sent as they are; older ones are
   folded into a summary stored on the conversation, so answers stay fast on a
   CPU-only model.
@@ -68,9 +83,9 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap containers.** One worker, one API process, explicit CPU and memory
   limits, a capped log file, a non-root user, and migrations applied on start.
-- **Honest tests.** 155 Python tests, no network and no model cost, including a
-  socket guard that fails if a chat makes an outbound connection; 10 Vitest
-  component tests and a Playwright end-to-end test for the page.
+- **Honest tests.** 233 Python tests, no network and no model cost, including a
+  socket guard that fails if a chat makes an outbound connection; 27 Vitest
+  component tests and 2 Playwright end-to-end tests for the page.
 
 ## Getting Started
 
@@ -214,7 +229,9 @@ skylar/
     core/                   settings, logging, errors, types, prompts, untrusted text
     llm/                    providers, router, retries, fallback, budget
     tools/                  tool registry, permission gate, audit log
-    memory/ voice/ research/ agents/   later phases
+    memory/                 scopes, embeddings, ranking, chunking, document storage
+    voice/                  Whisper in, Piper out behind two interfaces
+    research/ agents/       later phases (8 and 10)
   prompts/                  the instructions given to the model, as files
   tests/                    tests across packages
   docs/                     Docker notes, benchmarks, environment, reference notes
@@ -239,6 +256,18 @@ the token field can appear.
 | PUT | `/api/settings` | Select a model (`{"model": null}` resets) |
 | POST | `/api/chat` | Stream an answer (also available as `/chat`) |
 | POST | `/api/runs/{run_id}/stop` | Ask one run to stop |
+| GET | `/api/memories?scope=&status=&q=` | Memories, newest first, narrowed by substring |
+| GET | `/api/memories/export` | Every memory as JSON, without the vectors |
+| POST | `/api/memories` | Save a memory; a `shared` write becomes a proposal |
+| PUT | `/api/memories/{id}` | Edit a memory's text and re-embed it |
+| DELETE | `/api/memories/{id}` | Delete a memory; retrieval cannot find it afterwards |
+| POST | `/api/memories/{id}/approve` · `/reject` | Review a proposed shared memory |
+| GET | `/api/documents` | Uploaded documents, newest first |
+| POST | `/api/documents?name=` | Upload a PDF or DOCX as the raw body |
+| DELETE | `/api/documents/{id}` | Delete a document and every chunk |
+| GET | `/api/voice` | Whether the speech engines are available |
+| POST | `/api/voice/transcribe` | Raw audio in, text out |
+| POST | `/api/voice/speak` | Text in, WAV out |
 
 Chat returns server-sent events: `{"run_id": "…"}` first (so the page can stop
 it), `{"delta": "…"}` while text arrives, then
@@ -282,16 +311,23 @@ Ollama stays outside the containers. The API reaches the copy on your machine at
 
 ## Limitations
 
-- **No real interface yet.** There is one plain test page and a JSON API; the
-  React dashboard is Phase 5.
-- **Chat only.** Voice, memory, document Q&A, web research, tools and agents do
-  not exist yet. Nothing here claims otherwise.
-- **Stop means "close the tab".** A disconnect halts the stream and saves the
-  partial answer. The explicit Stop button and endpoint arrive in Phase 5.
+- **Web research, tools and agents do not exist yet.** Phase 8 adds search and page
+  reading; Phase 9 adds the permission-gated tools and one agent loop; Phase 10 adds
+  the small agents and the task board. Nothing here claims otherwise.
+- **The avatar is not built.** Phase 6B designs it in Figma; the page has a text
+  status instead. The wake word is optional and also unbuilt.
+- **Retrieval is an exact scan.** Cosine similarity is computed in Python over every
+  stored vector (ADR-015), which is honest at a few hundred memories and chunks. The
+  named next step is hybrid lexical-plus-dense retrieval before pgvector (ADR-016).
 - **SQLite is a test database.** PostgreSQL is the real store; anything
-  PostgreSQL-specific has to be checked in the container.
+  PostgreSQL-specific has to be checked in the container. The Docker image was not
+  rebuilt after `pypdf` and `python-docx` joined the dependencies.
 - **The egress audit covers chat.** A passing test wraps every socket and allows
   only loopback during a streamed chat. The research-run half waits for Phase 8.
+- **The Memory and Knowledge tabs are tested, not toured.** They are covered by
+  component tests, and Playwright drives chat at desktop and phone width; the two new
+  tabs were not clicked through by hand in a browser, and the microphone path is
+  covered by component tests rather than a recorded real-browser session.
 - **Docker Desktop is needed for the container path**, not for the tests.
 
 ## Lessons Learned and Challenges
@@ -321,9 +357,9 @@ Ollama stays outside the containers. The API reaches the copy on your machine at
 - [x] Core kernel: settings, logging, errors, models, providers, router
 - [x] Tool registry, permission gate and audit log
 - [x] Backend and chat: streaming, saved history, PostgreSQL, token auth, limits
-- [ ] React web interface: chat, approvals, activity, settings, Stop button
-- [ ] Voice in and out, and the friendly avatar
-- [ ] Shared memory and document Q&A with citations
+- [x] React web interface: chat, threads, model selector, activity, settings, Stop
+- [x] Voice in and out (the friendly avatar is still open)
+- [x] Shared memory and document Q&A with citations
 - [ ] Web research with injection defences
 - [ ] Safe tools and one agent loop
 - [ ] Small agents, task board and coordinator

@@ -48,7 +48,7 @@ class AuditEvent(BaseModel):
 
 
 class AuditLog(Protocol):
-    """What the gate needs. A database implementation arrives in Phase 4."""
+    """What the gate needs. `skylar_api.db` writes the same records to `audit_events`."""
 
     def record(
         self,

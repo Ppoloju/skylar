@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | Author | Sole author |
-| Stage | Foundation built: Phases 1, 2, 2B and 3 done, Phase 4 next |
+| Stage | Phases 1 to 7 built and tested (chat, web interface, voice, memory, documents); Phase 8 next |
 | First goal | A tested prototype: chat, voice and a friendly avatar, shared memory, document Q&A, cited web research, approval-gated tools, small agents |
-| Docs version | 0.12 |
-| Last updated | 21 November 2026 |
+| Docs version | 0.26 |
+| Last updated | 25 November 2026 |
 
 ---
 
@@ -69,7 +69,7 @@ Change `[]` to `[X]` only after the task's own verification succeeds. Every phas
 | **RAG** | Retrieval-augmented generation: find relevant text first, then answer with sources |
 | **ADR** | Architecture Decision Record: a short note explaining why a choice was made |
 | **Gate** | A checklist at the end of a phase that must be complete before moving on |
-| **Reference** | The read-only Paperclip repository used for ideas, never as a dependency |
+| **Reference** | The read-only Paperclip and OpenJarvis repositories, studied for ideas and never used as dependencies (ADR-002, ADR-016) |
 | **Task board** | The shared list of tasks that agents check out one at a time |
 | **Shared memory** | Memories grouped by scope (`user`, `shared`, `agent`, `task`) with rules for who can read and write |
 | **AGENTS.md / SKILL.md** | Text files that define an agent and a reusable instruction pack |

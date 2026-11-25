@@ -31,9 +31,9 @@ clean:
 	uv run python scripts/tasks.py clean
 
 up:
-	@test -f docker-compose.yml || { echo "docker-compose.yml arrives in Phase 4"; exit 1; }
+	@test -f docker-compose.yml || { echo "docker-compose.yml is missing"; exit 1; }
 	docker compose up -d
 
 down:
-	@test -f docker-compose.yml || { echo "docker-compose.yml arrives in Phase 4"; exit 1; }
+	@test -f docker-compose.yml || { echo "docker-compose.yml is missing"; exit 1; }
 	docker compose down

@@ -1,7 +1,21 @@
-# Reference notes: Paperclip
+# Reference notes: Paperclip and OpenJarvis
 
-Phase 2 deliverable. What a mature agent orchestrator does, what SKYLAR will do instead,
-and what we deliberately skip. Paperclip stays a **reference only** (ADR-002).
+Started as the Phase 2 deliverable and extended on 25 Nov 2026, when a second reference
+was added. Two repositories are studied for two different questions, and both stay
+**references only** (ADR-002, ADR-016):
+
+- **Part 1 — Paperclip (MIT):** how a mature agent *orchestrator* coordinates many
+  agents — tasks, heartbeats, approvals, budgets, activity log, skills.
+- **Part 2 — OpenJarvis (Apache-2.0):** how a local-first personal assistant is
+  *layered* — inference engines, retrieval and context injection, tools and sandboxing,
+  security scanners, traces and evaluation.
+
+---
+
+# Part 1 — Paperclip (MIT)
+
+What a mature agent orchestrator does, what SKYLAR will do instead,
+and what we deliberately skip.
 
 | | |
 |---|---|
@@ -11,8 +25,9 @@ and what we deliberately skip. Paperclip stays a **reference only** (ADR-002).
 | Licence | MIT — keep the notice with anything copied |
 | Files read | `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, `doc/heartbeat-internals.md`, `packages/db/src/schema/{agents,issues,approvals,budget_policies,activity_log,agent_instruction_revisions}.ts`, `packages/shared/src/constants.ts`, `skills/paperclip/SKILL.md`, `rules/*.mdc` |
 
-`reference/paperclip-master` is an unpacked source archive with no `.git`, so it has no
-recordable provenance. Study `reference/paperclip`; re-clone with
+`reference/paperclip-master` was an unpacked source archive with no `.git`, so it had no
+recordable provenance. It was deleted on 25 Nov 2026 — its file list was identical to the
+clone, which is the copy to study. Re-clone with
 `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip`.
 
 ## What Paperclip is
@@ -192,3 +207,216 @@ interface later, if local retrieval proves weak.
   "block unpriced usage".
 - No code changes were required; `reference/` stays excluded from lint, types, tests,
   secret scanning, CI and editor search.
+
+---
+
+# Part 2 — OpenJarvis (Apache-2.0)
+
+| | |
+|---|---|
+| Repository | `https://github.com/open-jarvis/OpenJarvis` |
+| Paper | `https://arxiv.org/abs/2605.17172`, *OpenJarvis: Personal AI, On Personal Devices* |
+| Local copy | `reference/OpenJarvis-main` — unpacked source archive, no `.git`, obtained 25 Nov 2026, commit unknown |
+| Licence | Apache-2.0 — keep the notice with anything copied |
+| Files read | `README.md`, `CHANGELOG.md`, `pyproject.toml`, `docs/architecture/{overview,memory,security,query-flow}.md` |
+
+## What OpenJarvis is
+
+A Python framework (3.11+) for **local-first personal AI**, from Stanford's Hazy Research
+and Scaling Intelligence Lab, shipped as a CLI (`jarvis`), a FastAPI server with an
+OpenAI-compatible `/v1/chat/completions`, a React front end, a Rust extension and desktop
+packaging. Its architecture is five primitives: **Intelligence** (model catalog),
+**Engine** (inference backends), **Agentic logic** (agents), **Memory** (retrieval) and
+**Learning** (traces and routing).
+
+Its argument is the same one SKYLAR makes, stated with measurements: local models already
+handle most single-turn chat and reasoning queries, so the missing piece is the software
+stack, not the model. Its evaluation harness treats energy, FLOPs, latency and dollar cost
+as first-class alongside accuracy.
+
+Where it differs from SKYLAR is *scope*. OpenJarvis is a research platform and a general
+framework: nine agent types, five memory backends, seven inference backends, channels,
+schedulers, a learning loop. SKYLAR is one user's assistant with four small agents. So,
+as with Paperclip, the value is in the shapes, not the code.
+
+## Concept by concept
+
+### 1. Engine abstraction
+
+**OpenJarvis:** every backend implements `InferenceEngine` with `generate()`, `stream()`,
+`list_models()` and `health()`, plus `discover_engines()` / `get_engine()` that probe all
+registered backends and fall back to any healthy one.
+
+**SKYLAR:** `llm.providers.LLMProvider` already has `complete()` and `stream()` with
+normalised usage, and `llm.router` handles timeout, retry, fallback and budget.
+
+**Take:** `health()` as a first-class method. Today `/api/models` and `/health` ask Ollama
+for `/api/tags` in the route; a provider-level health check would put that knowledge where
+the transport lives and make a second backend cheap to add.
+
+**Skip:** six backends, runtime engine discovery, hardware recommendation.
+
+### 2. Decorator registries
+
+**OpenJarvis:** `RegistryBase[T]` plus typed registries (`EngineRegistry`,
+`MemoryRegistry`, `AgentRegistry`, `ToolRegistry`, `ChannelRegistry`, …); a component
+becomes discoverable by decorating the class with `@XRegistry.register("name")`.
+
+**SKYLAR:** explicit constructors in `create_app`, and `tools.registry` for tools, which
+already refuses duplicates and unknown names.
+
+**Take:** nothing yet. A registry earns its indirection when the *set* is configured by a
+string at runtime. That is exactly Phase 10, where `agents/*/AGENTS.md` files are loaded
+by name — that loader is the registry SKYLAR actually needs, and it can stay a plain
+dictionary keyed by the agent name.
+
+**Skip:** generic registry base classes for engines and memory backends.
+
+### 3. Memory and retrieval
+
+**OpenJarvis:** five backends behind one `MemoryBackend` ABC (`store`, `retrieve`,
+`delete`, `clear`): SQLite **FTS5** (the zero-dependency default), FAISS dense vectors,
+BM25, ColBERTv2 and a **hybrid** that fuses sparse and dense with Reciprocal Rank Fusion
+(`RRF(d) = Σ wᵢ / (k + rankᵢ(d))`, `k` default 60, over-fetch `top_k × 3`). Chunking is
+paragraph-aware at 512 tokens with 64 of overlap. Context injection filters by
+`min_score`, caps at `max_context_tokens`, and tags each passage `[Source: path]`.
+
+**SKYLAR:** embeddings as JSON text with cosine computed in Python (ADR-015), 900-character
+chunks with 150 of overlap and page numbers, a hard token budget, and a stored citation
+snapshot per answer.
+
+**Take — this is the answer to ADR-015's open question.** When the corpus outgrows a
+linear scan, the next step is **hybrid retrieval, not pgvector**: SQLite's FTS5 gives
+lexical matching for names, codes and rare terms that cosine misses, dense vectors give
+meaning, and RRF fuses them without a new database or an index service. pgvector stays the
+option for when a single PostgreSQL corpus is large enough to need HNSW. That is cheaper
+and testable on the SQLite path SKYLAR already uses.
+
+**Also take:** the explicit `min_score` + `max_tokens` pair as the two knobs of retrieval
+— SKYLAR already has both (`MEMORY_MIN_SCORE`, `KNOWLEDGE_TOKEN_BUDGET`), which confirms
+the shape.
+
+**Skip:** FAISS, ColBERT, BM25 as separate backends. **Keep our divergence:** OpenJarvis
+prepends retrieved text to a system message as-is; SKYLAR renders every passage through
+`UntrustedText`, so a document cannot become an instruction. On this point SKYLAR is the
+stronger design and should not be simplified towards the reference.
+
+### 4. Agents
+
+**OpenJarvis:** `BaseAgent` / `ToolUsingAgent` (`accepts_tools = True`), nine
+implementations (simple, orchestrator, ReAct, CodeAct, RLM, OpenHands, Claude Code,
+operative, monitor), a `max_turns` ceiling, and `context_from_memory` to inject memory
+before the loop.
+
+**SKYLAR:** one hand-written loop (ADR-004), then three small agents with `AGENTS.md`
+files, a task board and scoped memory (Phase 10).
+
+**Take:** the `AgentResult(content, tool_results, turns)` shape and the `max_turns` name
+for the `runs` table — steps and turns per run are what make a budget stop explainable.
+
+**Skip:** the agent zoo, ReAct/CodeAct variants, recursive-LM and REPL agents.
+
+### 5. Sandbox and file policy
+
+**OpenJarvis:** `SandboxedAgent` runs any agent inside Docker or Podman with a
+`MountAllowlist` and `validate_mounts()`; a separate `is_sensitive_file()` policy blocks
+`.env`, keys and credential paths before a read, and the memory ingest path filters the
+same patterns so secrets are never indexed.
+
+**SKYLAR:** Phase 9 plans a workspace-only file policy and a command allow-list, behind
+the permission gate.
+
+**Take — a Phase 9 task.** A **sensitive-file deny list** (`*.pem`, `*.key`, `.env*`,
+`id_rsa`, `.ssh/`, browser profile folders, `*.kdbx`) checked *before* the permission gate,
+so an approved read of a workspace path still cannot return a secret. Two functions, one
+test file, and it closes a hole the gate alone leaves open: the gate approves an action,
+not a path.
+
+**Skip:** container sandboxing for the prototype. It becomes relevant only if Phase 9 ever
+executes generated code, which it does not.
+
+### 6. Security scanning
+
+**OpenJarvis:** `BaseScanner` (`scan`, `redact`) with `SecretScanner` and `PIIScanner`,
+composed by a `GuardrailsEngine` that wraps any engine, in one of three modes — **WARN**,
+**REDACT**, **BLOCK** — and an `AuditLogger` writing findings to SQLite. Its own docs are
+honest about the limit: on a stream, output is scanned only after it has been delivered,
+so BLOCK cannot prevent a token already shown.
+
+**SKYLAR:** a deny-by-default permission gate, an audit log with explicit
+`suggested / approved / denied / attempted / completed / failed` states, and secret
+redaction in logs.
+
+**Take:** the WARN/REDACT/BLOCK vocabulary for a later outbound scan (PII or secrets in an
+answer). **Take the warning too:** if that scan is ever added to a stream, it must run
+incrementally or buffer, because post-hoc scanning is a report, not a guard.
+
+**Skip for the prototype:** scanners around the engine. The gate and the untrusted fence
+address the prototype's threats.
+
+### 7. Telemetry and traces
+
+**OpenJarvis:** every inference publishes `INFERENCE_START/END` and a `TelemetryRecord`
+(tokens, latency, **ttft**, cost, energy, power, engine, agent), stored in SQLite; a
+`TraceCollector` builds a `Trace` of every step and a `TraceAnalyzer` learns which
+model/agent/tool combination wins per query type.
+
+**SKYLAR:** `docs/benchmarks.md` for measurements, and a `runs` table planned in Phase 10.
+
+**Take:** store **ttft** and **turns** on each run beside tokens and cost. Time to first
+token is the number that decides whether a model is usable on this CPU, and it is one
+column.
+
+**Skip:** energy and power measurement, the trace store, learned routing. Those belong to
+a research platform, not a personal assistant.
+
+### 8. Skills
+
+**OpenJarvis:** `SKILL.md` packs following the **agentskills.io** open standard, installed
+from public repositories (`jarvis skill install hermes:arxiv`) and discovered from a
+catalog.
+
+**SKYLAR:** the same file shape per ADR-006 — one folder per skill with `name` and
+`description` front matter, loaded per agent.
+
+**Take:** follow the agentskills.io front matter so a pack written for one tool works in
+the other. **Skip:** catalogs, marketplaces and skill optimisation runs.
+
+### 9. Server surface
+
+**OpenJarvis:** a FastAPI server exposing an **OpenAI-compatible** `/v1/chat/completions`
+and `/v1/models`, so any OpenAI client can use the local stack.
+
+**SKYLAR:** its own `/api/chat` SSE contract, which the React page speaks.
+
+**Take as future scope (P1, not prototype):** an OpenAI-compatible facade in front of the
+same router would let other tools — an editor, a CLI, a chat client — use SKYLAR's local
+model, memory and knowledge base without a second integration. It is a route mapping, not
+a rewrite, because the router is already the single place a model is chosen.
+
+**Skip:** the OpenAI-compatible route for the prototype; the page is the only client.
+
+### 10. Channels, scheduler, learning
+
+**OpenJarvis:** WhatsApp through a bundled Node bridge, cron/interval scheduling with
+persisted run logs, a daemon, and a learning loop (heuristic → learned → SFT/GRPO routing).
+
+**SKYLAR:** messaging is P2, scheduling is P1 (a timer that wakes agents), and learning
+is out of scope. The scheduler's *shape* — persisted task, next-run time, run log — is
+worth remembering for P1.
+
+**Skip:** all three for now.
+
+## What the second reference changed in the plan
+
+- **ADR-016** records OpenJarvis as a second read-only reference: Paperclip for
+  orchestration, OpenJarvis for the local-first stack. Apache-2.0, study only.
+- **ADR-015's successor is hybrid retrieval**, not pgvector: FTS5 lexical + dense cosine
+  fused with RRF, on the database SKYLAR already uses. Recorded in ADR-016's consequence
+  and in Phase 7's note, so the deferred task has a named next step.
+- **Phase 9 gains a sensitive-file deny list** in 9.2, ahead of the permission gate.
+- **Phase 10's `runs` table records ttft and turns**, not only tokens and cost.
+- **Backlog additions:** an OpenAI-compatible endpoint; an outbound PII/secret scan with
+  WARN/REDACT/BLOCK, run incrementally if it ever meets a stream.
+- **No code was copied**, and `reference/` stays excluded from lint, types, tests, secret
+  scanning, CI and editor search.

@@ -128,7 +128,9 @@ Note: the licence is MIT. The gitleaks hook runs the prebuilt binary through `sc
 
 Goal: learn how a mature agent orchestrator is organised, then design SKYLAR's own smaller version. Paperclip is Node.js and TypeScript, so it stays a **reference only**.
 
-- [X] 2.1 From WSL: `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip-master`. (Cloned as `reference/paperclip`. The existing `paperclip-master/` is an archive with no git metadata, so its commit cannot be recorded.)
+> **Second reference added 25 Nov 2026 (ADR-016).** OpenJarvis — a local-first personal-assistant framework from Stanford — is studied in the addendum below for the parts Paperclip does not cover: inference engines, retrieval, sandboxing, security scanners and traces. Paperclip remains the orchestration reference.
+
+- [X] 2.1 From WSL: `git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip-master`. (Cloned as `reference/paperclip`. The old `paperclip-master/` was an archive with no git metadata; it was deleted on 25 Nov 2026 because its file list was identical to the clone and it could not be pinned to a commit.)
 - [X] 2.2 Write the commit you studied into `reference/README.md` (`git -C reference/paperclip rev-parse HEAD`). (`414abc2dbf2eda2e09064be6fbf2233b097f411e`)
 - [X] 2.3 Exclude `reference/` from ruff, mypy, pytest, gitleaks, CI and VS Code search. (ruff `extend-exclude`, mypy `exclude`, `.pre-commit-config.yaml` `exclude`, `.vscode/settings.json`; tests only read `tests/`.)
 - [X] 2.4 Read in this order: `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, then `doc/` and `docs/`, then `server/` and `packages/` for tasks, heartbeats, approvals and budgets. Also look at how it defines agents and skills (`AGENTS.md` and `SKILL.md` files).
@@ -152,6 +154,20 @@ Goal: learn how a mature agent orchestrator is organised, then design SKYLAR's o
 - [X] `git status` shows nothing from `reference/`, and `make lint` and `make test` still pass with it present. (Verified with the `uv run` equivalents; `make` is unavailable on this machine.)
 
 Finding: **ADR-006 was partly wrong** — Paperclip stores agent instructions as append-only database revisions, and its `AGENTS.md` is a contributor file. The `SKILL.md` format is real and adopted. Notes in `docs/reference-notes.md`.
+
+### Phase 2 addendum: second reference (OpenJarvis)
+
+Goal: check the parts Paperclip does not model — how a local-first assistant runs models, retrieves documents and guards tools — against a working Python framework, before Phase 8 adds research and Phase 9 adds tools.
+
+- [X] 2A.1 Obtain the source read-only and record its provenance. (`reference/OpenJarvis-main`, Apache-2.0, unpacked archive with no `.git` obtained 25 Nov 2026, so the commit is unknown and is recorded as such in `reference/README.md`.)
+- [X] 2A.2 Read `README.md`, `CHANGELOG.md` and `docs/architecture/{overview,memory,security,query-flow}.md`. (Its five primitives: Intelligence, Engine, Agentic logic, Memory, Learning.)
+- [X] 2A.3 Write part 2 of `docs/reference-notes.md`: what it does, what SKYLAR does, what to take and what to skip, for engines, registries, memory, agents, sandboxing, security, traces, skills and the server surface.
+- [X] 2A.4 Record the consequences: ADR-016, the sensitive-file deny list in 9.2, ttft and turns in 10.6, hybrid retrieval as ADR-015's named successor, and two backlog items.
+- [X] 2A.5 Keep `reference/` excluded from lint, types, tests, secret scanning, CI and editor search; copy no code.
+
+**Gate 2A**
+- [X] `docs/reference-notes.md` covers both references, and every idea taken has a task number it lands in. (ADR-016 and the "What the second reference changed in the plan" list in part 2.)
+- [X] `git status` shows nothing from `reference/`. (The folder is ignored wholesale; only `docs/reference-notes.md` and `reference/README.md` are edited, and the latter is local.)
 
 ---
 
@@ -259,7 +275,7 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 
 ## Phase 7: Shared memory and knowledge base
 
-- [] 7.1 Enable `pgvector`. Add `memories`, `documents` and `chunks` tables. (All three tables exist: `0002_phase7` and `0003_documents`. The pgvector part stays open on purpose: ADR-015 stores embeddings as JSON text so SQLite and PostgreSQL share one search path, and records when that has to be revisited.)
+- [] 7.1 Enable `pgvector`. Add `memories`, `documents` and `chunks` tables. (All three tables exist: `0002_phase7` and `0003_documents`. The pgvector part stays open on purpose: ADR-015 stores embeddings as JSON text so SQLite and PostgreSQL share one search path, and records when that has to be revisited. **Named next step (ADR-016):** hybrid retrieval — SQLite FTS5 lexical plus dense cosine, fused with Reciprocal Rank Fusion — before pgvector, as OpenJarvis does.)
 - [X] 7.2 Embedding interface with a local embedding model through Ollama, so documents stay on your machine. (`packages/memory/memory/embed.py`: `Embedder` protocol, `OllamaEmbedder` against `nomic-embed-text`, and a deterministic `HashingEmbedder` so tests never touch the network. 5 tests cover stability, similarity and a stopped model; `EMBEDDING_PROVIDER` picks the engine.)
 - [X] 7.3 **Memories with scopes:** `user`, `shared`, `agent:<id>` and `task:<id>`. Each entry has text, scope, source, status (`proposed`, `active`, `archived`), an `untrusted` flag, time and a deletable ID. Explicit save first ("remember that..."). (`memory.types.parse_scope` refuses anything else; `MemoryService.remember` turns every `shared` write into `proposed`; chat saves "remember that …" through the same service. Covered in `tests/test_memory.py` and `tests/test_memory_api.py`.)
 - [X] 7.4 Retrieve memories into the prompt with a hard token budget. Respect scopes: a reader only gets what it is allowed to read. Show which memories were used. (`MemoryService.recall` ranks by cosine in Python, keeps `user` and `shared` only, and `fit_budget` enforces `MEMORY_TOKEN_BUDGET`; the block is labelled as data. Chat reports `{"memories": …}` and stores the snapshot as `messages.memories_used`.)
@@ -277,6 +293,8 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 ---
 
 ## Phase 8: Web research
+
+> **Reference:** OpenJarvis's `deep_research` preset is the closest working example of this phase — multi-hop search over web and local documents with citations, and its context-injection shape (`min_score`, `max_context_tokens`, `[Source: …]` tags) is already what SKYLAR's memory block does. What it does not have is SKYLAR's untrusted fence, so it is a shape to compare against, not a pipeline to copy. Notes in `docs/reference-notes.md` part 2.
 
 - [] 8.1 `SearchProvider` interface with **SearXNG** (self-hosted, free) as the default and DuckDuckGo as a fallback. Optional: Tavily's free tier.
 - [] 8.2 Page fetcher with timeout, size limit, domain block list and HTML-to-text extraction.
@@ -297,7 +315,7 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 Start with **one** agent. Multi-agent coordination comes in Phase 10.
 
 - [] 9.1 Agent loop: the model proposes a tool call, the gate decides, approval is requested if needed, the tool runs, the result returns to the model. Repeat up to a maximum number of steps.
-- [] 9.2 Tools: `read_file`, `list_directory`, `create_file`, `open_url`, `run_command`. File tools work only inside a configured **workspace folder** and reject path tricks such as `../`.
+- [] 9.2 Tools: `read_file`, `list_directory`, `create_file`, `open_url`, `run_command`. File tools work only inside a configured **workspace folder** and reject path tricks such as `../`. A **sensitive-file deny list** (`*.pem`, `*.key`, `.env*`, `id_rsa`, `.ssh/`, browser profiles) is checked before the permission gate, so an approved read still cannot return a secret — taken from OpenJarvis's `is_sensitive_file()` (ADR-016).
 - [] 9.3 `run_command`: allow-list of commands only, no shell interpolation, timeout, capped output.
 - [] 9.4 Connect approvals to the UI end to end. An unanswered approval expires as denied.
 - [] 9.5 Implement **Ask** and **Assist** modes. (Autonomous mode is not in the prototype.)
@@ -319,7 +337,7 @@ SKYLAR core stays the front door. It hands work to small agents that each do one
 - [] 10.3 Agent registry: load `agents/*/AGENTS.md`, validate them, and refuse to start on an unknown tool, scope or field.
 - [] 10.4 Task board: a `tasks` table and API with atomic checkout (database lock), so only one run works on a task.
 - [] 10.5 Agent runner on top of the Phase 9 loop. An agent may only call tools in its own list and read memory scopes in its own `memory.read`. The permission gate still applies.
-- [] 10.6 `runs` table: agent, task, status, steps, tokens, cost, tools used, memory read and written, errors.
+- [] 10.6 `runs` table: agent, task, status, steps, tokens, cost, time to first token, tools used, memory read and written, errors. (ttft and turns are taken from OpenJarvis's telemetry record — ADR-016 — because they are what make a slow model or a stopped run explainable.)
 - [] 10.7 Shared memory rules: agents write directly only to `agent:<id>` and `task:<id>`. Writes to `shared` become `proposed`. Writes to `user` need your approval. Web and document memories are marked `untrusted`.
 - [] 10.8 Budgets and limits: stop at the step, run or daily limit, record the reason and notify the user. Limit concurrent runs (start at 2).
 - [] 10.9 Coordinator in SKYLAR core: create a task, route it to one agent (simple rules first, then model-based) and return the result with sources. Delegation depth limit 2, only to agents in `can_delegate_to`.
