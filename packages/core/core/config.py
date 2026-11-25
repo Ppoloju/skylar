@@ -76,6 +76,11 @@ ENV_NAMES: dict[str, str] = {
     "memory_token_budget": "MEMORY_TOKEN_BUDGET",
     "memory_max_items": "MEMORY_MAX_ITEMS",
     "memory_min_score": "MEMORY_MIN_SCORE",
+    "knowledge_enabled": "KNOWLEDGE_ENABLED",
+    "knowledge_token_budget": "KNOWLEDGE_TOKEN_BUDGET",
+    "knowledge_max_items": "KNOWLEDGE_MAX_ITEMS",
+    "knowledge_min_score": "KNOWLEDGE_MIN_SCORE",
+    "max_document_bytes": "MAX_DOCUMENT_BYTES",
     "allow_unauthenticated": "SKYLAR_ALLOW_UNAUTHENTICATED",
     "searxng_url": "SEARXNG_URL",
     "access_token": "SKYLAR_ACCESS_TOKEN",
@@ -215,6 +220,13 @@ class Settings(BaseModel):
     memory_token_budget: int = Field(default=600, ge=0, le=4000)
     memory_max_items: int = Field(default=6, ge=0, le=50)
     memory_min_score: float = Field(default=0.15, ge=-1, le=1)
+    # Phase 7 documents: a passage is cited only above the score, and the whole
+    # block stays inside the budget so a big PDF cannot crowd out the question.
+    knowledge_enabled: bool = True
+    knowledge_token_budget: int = Field(default=900, ge=0, le=6000)
+    knowledge_max_items: int = Field(default=4, ge=0, le=20)
+    knowledge_min_score: float = Field(default=0.2, ge=-1, le=1)
+    max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
     # A token is required; this switch exists so a developer can opt out on purpose.
     allow_unauthenticated: bool = False
     # Secrets, so that printing or logging the settings object cannot leak them.
@@ -313,6 +325,11 @@ class Settings(BaseModel):
             "memory_token_budget": _value(source, "MEMORY_TOKEN_BUDGET", "600"),
             "memory_max_items": _value(source, "MEMORY_MAX_ITEMS", "6"),
             "memory_min_score": _value(source, "MEMORY_MIN_SCORE", "0.15"),
+            "knowledge_enabled": _value(source, "KNOWLEDGE_ENABLED", "1"),
+            "knowledge_token_budget": _value(source, "KNOWLEDGE_TOKEN_BUDGET", "900"),
+            "knowledge_max_items": _value(source, "KNOWLEDGE_MAX_ITEMS", "4"),
+            "knowledge_min_score": _value(source, "KNOWLEDGE_MIN_SCORE", "0.2"),
+            "max_document_bytes": _value(source, "MAX_DOCUMENT_BYTES", str(20 * 1024 * 1024)),
             "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),

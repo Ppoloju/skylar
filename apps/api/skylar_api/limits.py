@@ -73,21 +73,40 @@ class _BodyTooLarge(Exception):
 
 
 class BodySizeLimit:
-    """Reject a body larger than `max_bytes` with 413, before the model sees it."""
+    """Reject a body larger than its allowance with 413, before the model sees it.
 
-    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+    JSON bodies get `max_bytes`. A few routes carry a file instead, and each gets
+    its own, larger allowance by path prefix, so a PDF upload does not quietly
+    raise the limit for every other request.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_bytes: int,
+        path_limits: dict[str, int] | None = None,
+    ) -> None:
         self.app = app
         self.max_bytes = max_bytes
+        self.path_limits = path_limits or {}
+
+    def _allowance(self, path: str) -> int:
+        return next(
+            (limit for prefix, limit in self.path_limits.items() if path.startswith(prefix)),
+            self.max_bytes,
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
+        allowance = self._allowance(scope.get("path", ""))
         headers = {key.lower(): value for key, value in scope.get("headers", [])}
         declared = headers.get(b"content-length", b"")
-        if declared.isdigit() and int(declared) > self.max_bytes:
-            await self._reject(send)
+        if declared.isdigit() and int(declared) > allowance:
+            await self._reject(send, allowance)
             return
 
         received = 0
@@ -97,20 +116,20 @@ class BodySizeLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > allowance:
                     raise _BodyTooLarge
             return message
 
         try:
             await self.app(scope, limited_receive, send)
         except _BodyTooLarge:
-            await self._reject(send)
+            await self._reject(send, allowance)
 
-    async def _reject(self, send: Send) -> None:
+    async def _reject(self, send: Send, allowance: int) -> None:
         payload: dict[str, Any] = {
             "error": {
                 "code": "too_large",
-                "message": f"request body is larger than {self.max_bytes} bytes",
+                "message": f"request body is larger than {allowance} bytes",
                 "request_id": "-",
             }
         }

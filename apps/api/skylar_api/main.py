@@ -45,12 +45,16 @@ from core.types import Message
 from llm import LLMProvider, Route, Router, build_router
 from memory import (
     STATUSES,
+    Chunk,
+    DocumentError,
+    DocumentService,
     Embedder,
     HashingEmbedder,
     MemoryEntry,
     MemoryService,
     OllamaEmbedder,
     block_for_prompt,
+    documents_block,
     explicit_memory,
     parse_scope,
 )
@@ -209,6 +213,7 @@ async def save_answer(
     *,
     stopped: bool,
     memories_used: list[dict[str, Any]] | None = None,
+    citations: list[dict[str, Any]] | None = None,
 ) -> int:
     """Write a reply even if the request that produced it is being cancelled.
 
@@ -224,6 +229,7 @@ async def save_answer(
             model,
             stopped=stopped,
             memories_used=memories_used,
+            citations=citations,
         )
     )
 
@@ -266,6 +272,7 @@ def create_app(
         else OllamaEmbedder(settings.ollama_url, settings.embedding_model)
     )
     memories = MemoryService(db, embeddings)
+    documents = DocumentService(db, embeddings)
 
     # Voice is optional: a missing voice file or Piper disables it with a reason
     # the page can show, rather than stopping an otherwise working assistant.
@@ -303,7 +310,12 @@ def create_app(
 
     # Added innermost first: CORS wraps the size check, so even a 413 can be read
     # by the allowed front-end origin.
-    app.add_middleware(BodySizeLimit, max_bytes=settings.max_request_bytes)
+    app.add_middleware(
+        BodySizeLimit,
+        max_bytes=settings.max_request_bytes,
+        # A PDF is a file, not JSON; only the upload route gets the larger cap.
+        path_limits={"/api/documents": settings.max_document_bytes},
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -327,6 +339,7 @@ def create_app(
     app.state.provider = engine
     app.state.voice = speech
     app.state.memories = memories
+    app.state.documents = documents
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -486,6 +499,45 @@ def create_app(
         """Archive a proposal. The row stays, so the decision is auditable."""
         return await review(memory_id, approve=False)
 
+    # --- documents (Phase 7.6) -----------------------------------------------
+
+    @api.get("/api/documents")
+    async def documents_list() -> dict[str, Any]:
+        """What has been uploaded, newest first, without any chunk text."""
+        rows = await documents.documents()
+        return {"documents": [row.to_dict() for row in rows], "count": len(rows)}
+
+    @api.post("/api/documents", dependencies=[Depends(chat_limit)])
+    async def documents_upload(
+        raw: Request,
+        name: Annotated[str, Query(min_length=1, max_length=200)],
+    ) -> dict[str, Any]:
+        """Store one PDF or DOCX. The body is the file, so nothing needs multipart.
+
+        Extraction happens here: only pages and chunks are stored, never the
+        original bytes, and a scan with no text layer is refused with a reason.
+        """
+        body = await raw.body()
+        if not body:
+            raise APIError(400, "invalid_request", "send the file in the request body")
+        try:
+            stored = await documents.ingest(name, body)
+        except DocumentError as error:
+            raise APIError(400, "invalid_request", str(error)) from error
+        log.info(
+            "document stored",
+            extra={"document_id": stored.id, "kind": stored.kind, "chunks": stored.chunks},
+        )
+        return {"document": stored.to_dict()}
+
+    @api.delete("/api/documents/{document_id}")
+    async def documents_delete(document_id: str) -> dict[str, Any]:
+        """Delete a document and every chunk; an answer can no longer cite it."""
+        if not await documents.forget(document_id):
+            raise APIError(404, "not_found", "no document with that id")
+        log.info("document deleted", extra={"document_id": document_id})
+        return {"deleted": True, "id": document_id}
+
     def settings_snapshot() -> dict[str, Any]:
         """What the settings view shows; secrets are never included."""
         provider, model = _answering(engine)
@@ -636,13 +688,27 @@ def create_app(
                 )
             except Exception:
                 log.warning("memory recall failed; answering without it", exc_info=True)
-        memory_block = block_for_prompt(recalled)
-        if memory_block:
-            # After the system prompt, before the conversation: it is context, not a turn.
-            history.insert(1, Message(role="system", content=memory_block))
+        cited: list[Chunk] = []
+        if settings.knowledge_enabled and settings.knowledge_token_budget > 0:
+            try:
+                cited = await documents.search(
+                    request.message,
+                    limit=settings.knowledge_max_items,
+                    min_score=settings.knowledge_min_score,
+                    token_budget=settings.knowledge_token_budget,
+                )
+            except Exception:
+                log.warning("document search failed; answering without it", exc_info=True)
+
+        # Context blocks go after the system prompt and before the conversation,
+        # in a fixed order, so the prompt reads the same way every turn.
+        blocks = [block for block in (block_for_prompt(recalled), documents_block(cited)) if block]
+        for offset, block in enumerate(blocks, start=1):
+            history.insert(offset, Message(role="system", content=block))
         memories_used = [
             {"id": entry.id, "scope": entry.scope, "text": entry.text} for entry in recalled
         ]
+        citations = [chunk.citation() for chunk in cited]
 
         run_id = uuid4().hex
         stopping = runs.open(run_id)
@@ -661,6 +727,8 @@ def create_app(
                 yield _event({"run_id": run_id})
                 if memories_used:
                     yield _event({"memories": memories_used})
+                if citations:
+                    yield _event({"citations": citations})
                 if saved_memory is not None:
                     yield _event({"memory_saved": saved_memory.to_dict()})
                 async for delta in stream:
@@ -678,6 +746,7 @@ def create_app(
                     model,
                     stopped=stopped,
                     memories_used=memories_used,
+                    citations=citations,
                 )
                 saved = True
                 if stopped:
@@ -696,6 +765,7 @@ def create_app(
                         model,
                         stopped=True,
                         memories_used=memories_used,
+                        citations=citations,
                     )
                 raise
             except Exception as error:  # reported to the page; the run must not hang
@@ -709,6 +779,7 @@ def create_app(
                         model,
                         stopped=False,
                         memories_used=memories_used,
+                        citations=citations,
                     )
                     saved = True
                 yield _event({"error": detail})
