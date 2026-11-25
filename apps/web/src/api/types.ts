@@ -73,6 +73,28 @@ export interface ChatEvent {
   error?: string;
 }
 
+export interface MemoryEntry {
+  id: string;
+  scope: string;
+  text: string;
+  source: string;
+  status: "proposed" | "active" | "archived";
+  untrusted: boolean;
+  supersedes_id: string | null;
+  created_at: string;
+  expires_at: string;
+  score: number | null;
+}
+
+export interface MemoryList {
+  memories: MemoryEntry[];
+  count: number;
+}
+
+export type MemoryCreateRequest = NonNullable<
+  paths["/api/memories"]["post"]["requestBody"]
+>["content"]["application/json"];
+
 export interface PendingApproval {
   id: string;
   tool: string;

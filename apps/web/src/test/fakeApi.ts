@@ -1,12 +1,13 @@
 import { vi } from "vitest";
 
-import type { AuditEvent, Message } from "../api/types";
+import type { AuditEvent, MemoryEntry, Message } from "../api/types";
 
 interface Options {
   reply?: string;
   /** Hold the stream after the first token until Stop is called. */
   hold?: boolean;
   audit?: AuditEvent[];
+  memories?: MemoryEntry[];
 }
 
 export interface FakeApi {
@@ -36,6 +37,8 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const stoppedMessages: Message[] = [];
   const stopCalls: string[] = [];
   const settingsPuts: unknown[] = [];
+  const memories: MemoryEntry[] = options.memories ? [...options.memories] : [];
+  let memorySeq = memories.length;
   const speakCalls: unknown[] = [];
   let conversation = "default";
   let selected = { provider: "fake", model: "fake-1" };
@@ -125,6 +128,66 @@ export function installFakeApi(options: Options = {}): FakeApi {
     }
     if (url.startsWith("/api/audit")) {
       return json({ events: options.audit ?? [] });
+    }
+    if (url === "/api/memories/export" && method === "GET") {
+      return json({ version: 1, count: memories.length, memories });
+    }
+    if (url.startsWith("/api/memories")) {
+      const parsed = new URL(url, "http://localhost");
+      const path = parsed.pathname;
+      if (path === "/api/memories" && method === "GET") {
+        const status = parsed.searchParams.get("status");
+        const query = parsed.searchParams.get("q")?.toLowerCase() ?? "";
+        const rows = memories.filter(
+          (memory) =>
+            (!status || memory.status === status) &&
+            (!query || memory.text.toLowerCase().includes(query)),
+        );
+        return json({ memories: rows, count: rows.length });
+      }
+      if (path === "/api/memories" && method === "POST") {
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          text: string;
+          scope?: string;
+        };
+        memorySeq += 1;
+        const memory: MemoryEntry = {
+          id: `m${memorySeq}`,
+          scope: body.scope ?? "user",
+          text: body.text,
+          source: "user",
+          status: body.scope === "shared" ? "proposed" : "active",
+          untrusted: false,
+          supersedes_id: null,
+          created_at: "",
+          expires_at: "",
+          score: null,
+        };
+        memories.unshift(memory);
+        return json({ memory });
+      }
+      const match = path.match(/^\/api\/memories\/([^/]+)(?:\/(approve|reject))?$/);
+      if (match) {
+        const [, id, decision] = match;
+        const index = memories.findIndex((memory) => memory.id === id);
+        if (index < 0) return new Response("not found", { status: 404 });
+        if (method === "DELETE") {
+          memories.splice(index, 1);
+          return json({ deleted: true, id });
+        }
+        if (method === "PUT") {
+          const body = JSON.parse(String(init?.body ?? "{}")) as { text: string };
+          memories[index] = { ...memories[index], text: body.text };
+          return json({ memory: memories[index] });
+        }
+        if (method === "POST" && decision) {
+          memories[index] = {
+            ...memories[index],
+            status: decision === "approve" ? "active" : "archived",
+          };
+          return json({ memory: memories[index] });
+        }
+      }
     }
     if (url.startsWith("/api/runs/") && url.endsWith("/stop") && method === "POST") {
       const runId = url.slice("/api/runs/".length, -"/stop".length);

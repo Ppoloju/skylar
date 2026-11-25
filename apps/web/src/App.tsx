@@ -4,13 +4,15 @@ import { api, clearSkip, clearToken, getToken, onUnauthorized, skippedAuthentica
 import type { Health } from "./api/types";
 import { ActivityView } from "./components/ActivityView";
 import { ChatView } from "./components/ChatView";
+import { MemoryView } from "./components/MemoryView";
 import { SettingsView } from "./components/SettingsView";
 import { TokenGate } from "./components/TokenGate";
 
-type View = "chat" | "activity" | "settings";
+type View = "chat" | "memory" | "activity" | "settings";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "chat", label: "Chat" },
+  { id: "memory", label: "Memory" },
   { id: "activity", label: "Activity" },
   { id: "settings", label: "Settings" },
 ];
@@ -74,6 +76,7 @@ export default function App() {
 
       <main className="workspace">
         {view === "chat" ? <ChatView onModelChanged={() => void loadHealth()} /> : null}
+        {view === "memory" ? <MemoryView /> : null}
         {view === "activity" ? <ActivityView /> : null}
         {view === "settings" ? (
           <SettingsView onModelChanged={() => void loadHealth()} />

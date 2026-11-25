@@ -443,8 +443,45 @@ th {
 }
 
 .pill.completed,
-.pill.approved {
+.pill.approved,
+.pill.active {
   color: #9be3b4;
+}
+
+.pill.proposed {
+  color: #f0c674;
+}
+
+.pill.archived {
+  color: var(--muted);
+}
+
+.memory-add {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+
+.memory-add input {
+  flex: 1;
+}
+
+.memory-add input,
+.memory-filters input {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.memory-filters {
+  margin: 8px 0 4px;
+}
+
+.memory-filters input {
+  flex: 1;
 }
 
 fieldset {
