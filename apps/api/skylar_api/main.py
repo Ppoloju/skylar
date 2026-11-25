@@ -43,6 +43,17 @@ from core.logging import (
 from core.prompts import load_prompt
 from core.types import Message
 from llm import LLMProvider, Route, Router, build_router
+from memory import (
+    STATUSES,
+    Embedder,
+    HashingEmbedder,
+    MemoryEntry,
+    MemoryService,
+    OllamaEmbedder,
+    block_for_prompt,
+    explicit_memory,
+    parse_scope,
+)
 from skylar_api import __version__
 from skylar_api.context import build_context
 from skylar_api.db import Database
@@ -76,6 +87,23 @@ class SpeakRequest(BaseModel):
 
     text: str = Field(min_length=1, max_length=4000)
     speed: float | None = Field(default=None, gt=0, le=2)
+
+
+class MemoryCreate(BaseModel):
+    """A memory the user saves on purpose; `shared` becomes a proposal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    scope: str = Field(default="user", max_length=64)
+
+
+class MemoryUpdate(BaseModel):
+    """Editing the text re-embeds it, so search follows the correction."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
 
 
 class SettingsUpdate(BaseModel):
@@ -180,6 +208,7 @@ async def save_answer(
     model: str,
     *,
     stopped: bool,
+    memories_used: list[dict[str, Any]] | None = None,
 ) -> int:
     """Write a reply even if the request that produced it is being cancelled.
 
@@ -188,7 +217,14 @@ async def save_answer(
     finishes on its own before the cancellation is re-raised.
     """
     return await asyncio.shield(
-        db.add_message(conversation_id, "assistant", "".join(parts), model, stopped=stopped)
+        db.add_message(
+            conversation_id,
+            "assistant",
+            "".join(parts),
+            model,
+            stopped=stopped,
+            memories_used=memories_used,
+        )
     )
 
 
@@ -196,9 +232,11 @@ def create_app(
     settings: Settings | None = None,
     provider: LLMProvider | None = None,
     voice: VoiceEngines | None = None,
+    embedder: Embedder | None = None,
 ) -> FastAPI:
-    """Build the app. Tests pass a `FakeProvider` and fake voice engines; the real
-    app reads the environment and builds the local speech engines."""
+    """Build the app. Tests pass a `FakeProvider`, fake voice engines and the
+    offline embedder; the real app reads the environment and builds the local
+    speech and embedding engines."""
     settings = settings or Settings.from_env()
     token = settings.access_token.get_secret_value()
     if not token and not settings.allow_unauthenticated:
@@ -219,6 +257,15 @@ def create_app(
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     runs = RunRegistry()
+
+    # Memory is local: the embedding model is the Ollama one already installed.
+    # Tests pass the hashing embedder, so nothing reaches the network.
+    embeddings = embedder or (
+        HashingEmbedder()
+        if settings.embedding_provider == "hashing"
+        else OllamaEmbedder(settings.ollama_url, settings.embedding_model)
+    )
+    memories = MemoryService(db, embeddings)
 
     # Voice is optional: a missing voice file or Piper disables it with a reason
     # the page can show, rather than stopping an otherwise working assistant.
@@ -279,6 +326,7 @@ def create_app(
     app.state.db = db
     app.state.provider = engine
     app.state.voice = speech
+    app.state.memories = memories
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -350,6 +398,93 @@ def create_app(
     async def audit(limit: Annotated[int, Query(ge=1, le=500)] = 100) -> dict[str, Any]:
         """The stored tool log, newest first, for the activity view."""
         return {"events": await db.audit_events(limit=limit)}
+
+    # --- memory (Phase 7) ----------------------------------------------------
+
+    def memory_scope(raw: str | None) -> str | None:
+        """The scope filter, or a 400 naming the forms that exist."""
+        if raw is None or not raw.strip():
+            return None
+        try:
+            return parse_scope(raw)
+        except ValueError as error:
+            raise APIError(400, "invalid_request", str(error)) from error
+
+    @api.get("/api/memories")
+    async def memories_list(
+        scope: Annotated[str | None, Query(max_length=64)] = None,
+        status: Annotated[str | None, Query(max_length=16)] = None,
+        q: Annotated[str | None, Query(max_length=200)] = None,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 200,
+    ) -> dict[str, Any]:
+        """The explorer's list: newest first, narrowed by a plain-text substring.
+
+        Chat recall is semantic; this view stays predictable so a search for a
+        word the user remembers always finds the row containing it.
+        """
+        if status is not None and status not in STATUSES:
+            raise APIError(400, "invalid_request", "status must be proposed, active or archived")
+        rows = await db.list_memories(
+            scope=memory_scope(scope), status=status, contains=q, limit=limit
+        )
+        return {"memories": [row.to_dict() for row in rows], "count": len(rows)}
+
+    @api.get("/api/memories/export")
+    async def memories_export() -> dict[str, Any]:
+        """Everything, as JSON the user can keep or move to another machine."""
+        return await memories.export()
+
+    @api.post("/api/memories")
+    async def memories_create(body: MemoryCreate) -> dict[str, Any]:
+        """Save a memory on purpose. A `shared` write lands in the review queue."""
+        try:
+            entry = await memories.remember(body.text, scope=body.scope, source="user")
+        except ValueError as error:
+            raise APIError(400, "invalid_request", str(error)) from error
+        log.info(
+            "memory saved",
+            extra={"memory_id": entry.id, "scope": entry.scope, "status": entry.status},
+        )
+        return {"memory": entry.to_dict()}
+
+    @api.put("/api/memories/{memory_id}")
+    async def memories_update(memory_id: str, body: MemoryUpdate) -> dict[str, Any]:
+        """Edit the text and re-embed it; status changes go through review."""
+        try:
+            entry = await memories.edit(memory_id, body.text)
+        except ValueError as error:
+            raise APIError(400, "invalid_request", str(error)) from error
+        if entry is None:
+            raise APIError(404, "not_found", "no memory with that id")
+        return {"memory": entry.to_dict()}
+
+    @api.delete("/api/memories/{memory_id}")
+    async def memories_delete(memory_id: str) -> dict[str, Any]:
+        """Delete a memory and its embedding; retrieval cannot find it afterwards."""
+        if not await memories.forget(memory_id):
+            raise APIError(404, "not_found", "no memory with that id")
+        log.info("memory deleted", extra={"memory_id": memory_id})
+        return {"deleted": True, "id": memory_id}
+
+    async def review(memory_id: str, *, approve: bool) -> dict[str, Any]:
+        entry = await memories.review(memory_id, approve=approve)
+        if entry is None:
+            raise APIError(404, "not_found", "no proposed memory with that id")
+        log.info(
+            "memory reviewed",
+            extra={"memory_id": entry.id, "status": entry.status, "approved": approve},
+        )
+        return {"memory": entry.to_dict()}
+
+    @api.post("/api/memories/{memory_id}/approve")
+    async def memories_approve(memory_id: str) -> dict[str, Any]:
+        """Accept a proposed memory so every reader may use it."""
+        return await review(memory_id, approve=True)
+
+    @api.post("/api/memories/{memory_id}/reject")
+    async def memories_reject(memory_id: str) -> dict[str, Any]:
+        """Archive a proposal. The row stays, so the decision is auditable."""
+        return await review(memory_id, approve=False)
 
     def settings_snapshot() -> dict[str, Any]:
         """What the settings view shows; secrets are never included."""
@@ -467,6 +602,16 @@ def create_app(
         whatever has already fallen out of it.
         """
         conversation = request.conversation_id
+        # "Remember that ..." is the user's own instruction, so it is saved before
+        # the model answers and survives even a failed or stopped run.
+        saved_memory: MemoryEntry | None = None
+        fact = explicit_memory(request.message)
+        if settings.memory_enabled and fact:
+            try:
+                saved_memory = await memories.remember(fact, scope="user", source="user")
+            except ValueError as error:  # too long, or nothing but whitespace
+                log.warning("could not save a memory: %s", error)
+
         await db.add_message(conversation, "user", request.message)
         history: list[Message] = await build_context(
             db,
@@ -476,6 +621,29 @@ def create_app(
             window=settings.context_window,
             max_chars=settings.context_max_chars,
         )
+
+        # Recall happens before the first token, so a failed embedding model must
+        # never turn into a failed reply: it degrades to answering without memory.
+        recalled: list[MemoryEntry] = []
+        if settings.memory_enabled and settings.memory_token_budget > 0:
+            try:
+                recalled = await memories.recall(
+                    request.message,
+                    scopes=("user", "shared"),
+                    token_budget=settings.memory_token_budget,
+                    limit=settings.memory_max_items,
+                    min_score=settings.memory_min_score,
+                )
+            except Exception:
+                log.warning("memory recall failed; answering without it", exc_info=True)
+        memory_block = block_for_prompt(recalled)
+        if memory_block:
+            # After the system prompt, before the conversation: it is context, not a turn.
+            history.insert(1, Message(role="system", content=memory_block))
+        memories_used = [
+            {"id": entry.id, "scope": entry.scope, "text": entry.text} for entry in recalled
+        ]
+
         run_id = uuid4().hex
         stopping = runs.open(run_id)
         spent_before = getattr(engine, "spent_usd", 0.0)
@@ -491,6 +659,10 @@ def create_app(
             try:
                 # The page needs the handle before the first token reaches it.
                 yield _event({"run_id": run_id})
+                if memories_used:
+                    yield _event({"memories": memories_used})
+                if saved_memory is not None:
+                    yield _event({"memory_saved": saved_memory.to_dict()})
                 async for delta in stream:
                     # A stop request or a closed tab ends the run before this token
                     # is shown or saved.
@@ -499,7 +671,14 @@ def create_app(
                         break
                     parts.append(delta)
                     yield _event({"delta": delta})
-                message_id = await save_answer(db, conversation, parts, model, stopped=stopped)
+                message_id = await save_answer(
+                    db,
+                    conversation,
+                    parts,
+                    model,
+                    stopped=stopped,
+                    memories_used=memories_used,
+                )
                 saved = True
                 if stopped:
                     log.info("chat stopped", extra={"run_id": run_id})
@@ -510,13 +689,27 @@ def create_app(
                 # The client went away and the whole request was cancelled. Save
                 # what was produced, shielded, then let the cancellation through.
                 if not saved and parts:
-                    await save_answer(db, conversation, parts, model, stopped=True)
+                    await save_answer(
+                        db,
+                        conversation,
+                        parts,
+                        model,
+                        stopped=True,
+                        memories_used=memories_used,
+                    )
                 raise
             except Exception as error:  # reported to the page; the run must not hang
                 log.exception("chat failed", extra={"provider": engine.name})
                 detail = f"{type(error).__name__}: {error}"
                 if not saved and parts:
-                    await save_answer(db, conversation, parts, model, stopped=False)
+                    await save_answer(
+                        db,
+                        conversation,
+                        parts,
+                        model,
+                        stopped=False,
+                        memories_used=memories_used,
+                    )
                     saved = True
                 yield _event({"error": detail})
             finally:

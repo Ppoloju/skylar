@@ -20,6 +20,8 @@ def settings_factory(tmp_path: Path) -> Callable[..., Settings]:
             "model": "fake-1",
             "database_url": f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
             "access_token": "test-token",
+            # Memory tests must not need Ollama: same interface, no network.
+            "embedding_provider": "hashing",
             # High limits by default; the tests that check limits lower them.
             "rate_limit_per_minute": 1000,
             "chat_rate_limit_per_minute": 1000,

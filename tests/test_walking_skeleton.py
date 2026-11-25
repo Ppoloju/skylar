@@ -21,6 +21,7 @@ def _settings(tmp_path: Path) -> Settings:
         model="fake-1",
         database_url=f"sqlite+aiosqlite:///{(tmp_path / 'skylar.db').as_posix()}",
         access_token=TOKEN,
+        embedding_provider="hashing",
     )
 
 
