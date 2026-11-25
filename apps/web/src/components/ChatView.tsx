@@ -5,12 +5,30 @@ import { api } from "../api/client";
 import { loadVoiceStatus, speak } from "../api/speech";
 import type { VoiceStatus } from "../api/speech";
 import { streamChat } from "../api/stream";
-import type { Conversation, Message, SettingsSnapshot } from "../api/types";
+import type { Citation, Conversation, Message, SettingsSnapshot } from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
 import { VoiceControls } from "./VoiceControls";
 
 const DEFAULT_CONVERSATION = "default";
+
+function Sources({ citations }: { citations: Citation[] }) {
+  return (
+    <div className="sources">
+      <span className="muted small">Sources</span>
+      <ul>
+        {citations.map((citation, index) => (
+          <li key={`${citation.document_id}-${index}`}>
+            <span className="mono">{citation.document}</span>
+            {citation.page === null ? null : (
+              <span className="muted small">, page {citation.page}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 interface Props {
   onModelChanged: () => void;
@@ -35,6 +53,7 @@ export function ChatView({ onModelChanged }: Props) {
   const [voice, setVoice] = useState<VoiceStatus | null>(null);
   const [speakReplies, setSpeakReplies] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [citations, setCitations] = useState<Citation[]>([]);
   const abort = useRef<AbortController | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const speechUrl = useRef<string | null>(null);
@@ -136,6 +155,7 @@ export function ChatView({ onModelChanged }: Props) {
     setBusy(true);
     setError("");
     setStreaming("");
+    setCitations([]);
     setDraft("");
     setStatus("Thinking…");
     setMessages((previous) => [
@@ -160,6 +180,7 @@ export function ChatView({ onModelChanged }: Props) {
         {
           onEvent: (chunk) => {
             if (chunk.run_id) setRunId(chunk.run_id);
+            if (chunk.citations) setCitations(chunk.citations);
             if (chunk.delta) {
               answer += chunk.delta;
               setStreaming((previous) => previous + chunk.delta);
@@ -195,6 +216,7 @@ export function ChatView({ onModelChanged }: Props) {
       abort.current = null;
       setRunId(null);
       setStreaming("");
+      setCitations([]);
       setBusy(false);
       // The server is the source of truth once a run ends.
       await loadMessages(activeId).catch(() => undefined);
@@ -296,12 +318,16 @@ export function ChatView({ onModelChanged }: Props) {
               className={`msg ${message.role}`}
             >
               <p>{message.content}</p>
+              {message.citations && message.citations.length > 0 ? (
+                <Sources citations={message.citations} />
+              ) : null}
               {message.stopped ? <span className="muted small">stopped</span> : null}
             </article>
           ))}
           {busy ? (
             <article className="msg assistant streaming">
               {streaming === "" ? <span className="muted">…</span> : streaming}
+              {citations.length > 0 ? <Sources citations={citations} /> : null}
             </article>
           ) : null}
           {error ? (

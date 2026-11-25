@@ -34,6 +34,22 @@ describe("ChatView", () => {
     expect(screen.getByText("hello there")).toBeInTheDocument();
   });
 
+  it("shows the documents an answer cited", async () => {
+    api = installFakeApi({
+      citations: [
+        { document_id: "d1", document: "orion.pdf", page: 3, text: "Orion launches in March." },
+      ],
+    });
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.type(screen.getByLabelText("Message"), "when does Orion launch?");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect((await screen.findAllByText("orion.pdf")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(", page 3").length).toBeGreaterThan(0);
+  });
+
   it("stops a run and keeps only what was shown", async () => {
     api = installFakeApi({ reply: "one two three four five six seven eight", hold: true });
     const user = userEvent.setup();

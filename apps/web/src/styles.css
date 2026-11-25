@@ -484,6 +484,37 @@ th {
   flex: 1;
 }
 
+.knowledge-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 8px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.knowledge-upload input {
+  color: var(--text);
+}
+
+.sources {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.sources ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.sources li {
+  margin: 2px 0;
+}
+
 fieldset {
   border: 0;
   padding: 0;

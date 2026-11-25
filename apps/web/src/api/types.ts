@@ -12,6 +12,19 @@ export type SettingsUpdate = NonNullable<
   paths["/api/settings"]["put"]["requestBody"]
 >["content"]["application/json"];
 
+export interface MemoryUsed {
+  id: string;
+  scope: string;
+  text: string;
+}
+
+export interface Citation {
+  document_id: string;
+  document: string;
+  page: number | null;
+  text: string;
+}
+
 export interface Message {
   id: number;
   conversation_id: string;
@@ -19,6 +32,8 @@ export interface Message {
   content: string;
   model: string;
   stopped: boolean;
+  memories_used?: MemoryUsed[];
+  citations?: Citation[];
   created_at: string;
 }
 
@@ -70,7 +85,24 @@ export interface ChatEvent {
   stopped?: boolean;
   message_id?: number;
   model?: string;
+  memories?: MemoryUsed[];
+  citations?: Citation[];
   error?: string;
+}
+
+export interface KnowledgeDocument {
+  id: string;
+  name: string;
+  kind: string;
+  size: number;
+  pages: number;
+  chunks: number;
+  created_at: string;
+}
+
+export interface DocumentList {
+  documents: KnowledgeDocument[];
+  count: number;
 }
 
 export interface MemoryEntry {

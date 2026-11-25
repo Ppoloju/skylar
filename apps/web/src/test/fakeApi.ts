@@ -1,6 +1,12 @@
 import { vi } from "vitest";
 
-import type { AuditEvent, MemoryEntry, Message } from "../api/types";
+import type {
+  AuditEvent,
+  Citation,
+  KnowledgeDocument,
+  MemoryEntry,
+  Message,
+} from "../api/types";
 
 interface Options {
   reply?: string;
@@ -8,6 +14,8 @@ interface Options {
   hold?: boolean;
   audit?: AuditEvent[];
   memories?: MemoryEntry[];
+  documents?: KnowledgeDocument[];
+  citations?: Citation[];
 }
 
 export interface FakeApi {
@@ -39,6 +47,8 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const settingsPuts: unknown[] = [];
   const memories: MemoryEntry[] = options.memories ? [...options.memories] : [];
   let memorySeq = memories.length;
+  const documents: KnowledgeDocument[] = options.documents ? [...options.documents] : [];
+  let documentSeq = documents.length;
   const speakCalls: unknown[] = [];
   let conversation = "default";
   let selected = { provider: "fake", model: "fake-1" };
@@ -128,6 +138,34 @@ export function installFakeApi(options: Options = {}): FakeApi {
     }
     if (url.startsWith("/api/audit")) {
       return json({ events: options.audit ?? [] });
+    }
+    if (url.startsWith("/api/documents")) {
+      const parsed = new URL(url, "http://localhost");
+      const path = parsed.pathname;
+      if (path === "/api/documents" && method === "GET") {
+        return json({ documents, count: documents.length });
+      }
+      if (path === "/api/documents" && method === "POST") {
+        documentSeq += 1;
+        const document: KnowledgeDocument = {
+          id: `d${documentSeq}`,
+          name: parsed.searchParams.get("name") ?? "upload.pdf",
+          kind: "pdf",
+          size: 1024,
+          pages: 1,
+          chunks: 1,
+          created_at: "2026-11-25T10:00:00+00:00",
+        };
+        documents.unshift(document);
+        return json({ document });
+      }
+      const match = path.match(/^\/api\/documents\/([^/]+)$/);
+      if (match && method === "DELETE") {
+        const index = documents.findIndex((document) => document.id === match[1]);
+        if (index < 0) return new Response("not found", { status: 404 });
+        documents.splice(index, 1);
+        return json({ deleted: true, id: match[1] });
+      }
     }
     if (url === "/api/memories/export" && method === "GET") {
       return json({ version: 1, count: memories.length, memories });
@@ -222,6 +260,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
       });
       const send = (event: object) => push(event);
       send({ run_id: "run-1" });
+      if (options.citations) send({ citations: options.citations });
       void (async () => {
         const words = reply.split(" ").map((word, index, all) =>
           index === all.length - 1 ? word : `${word} `,
@@ -242,6 +281,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
           content: shown.trimEnd(),
           model: "fake-1",
           stopped,
+          citations: options.citations ?? [],
           created_at: "",
         });
         send(stopped ? { stopped: true, message_id: 2 } : { done: true, message_id: 2, model: "fake-1" });
