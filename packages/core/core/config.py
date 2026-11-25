@@ -70,6 +70,12 @@ ENV_NAMES: dict[str, str] = {
     "piper_voice": "PIPER_VOICE",
     "voice_dir": "VOICE_DIR",
     "speech_speed": "SPEECH_SPEED",
+    "memory_enabled": "MEMORY_ENABLED",
+    "embedding_model": "EMBEDDING_MODEL",
+    "embedding_provider": "EMBEDDING_PROVIDER",
+    "memory_token_budget": "MEMORY_TOKEN_BUDGET",
+    "memory_max_items": "MEMORY_MAX_ITEMS",
+    "memory_min_score": "MEMORY_MIN_SCORE",
     "allow_unauthenticated": "SKYLAR_ALLOW_UNAUTHENTICATED",
     "searxng_url": "SEARXNG_URL",
     "access_token": "SKYLAR_ACCESS_TOKEN",
@@ -200,6 +206,15 @@ class Settings(BaseModel):
     piper_voice: str = "en_US-lessac-medium"
     voice_dir: Path = Field(default_factory=_default_voices)
     speech_speed: float = Field(default=1.0, gt=0, le=2)
+    # Phase 7: memory is recalled into the prompt, always inside a fixed budget.
+    memory_enabled: bool = True
+    # `nomic-embed-text` is already pulled, so documents and memories stay local.
+    embedding_model: str = "nomic-embed-text"
+    # `hashing` is the offline stand-in: same interface, no model, no network.
+    embedding_provider: Literal["ollama", "hashing"] = "ollama"
+    memory_token_budget: int = Field(default=600, ge=0, le=4000)
+    memory_max_items: int = Field(default=6, ge=0, le=50)
+    memory_min_score: float = Field(default=0.15, ge=-1, le=1)
     # A token is required; this switch exists so a developer can opt out on purpose.
     allow_unauthenticated: bool = False
     # Secrets, so that printing or logging the settings object cannot leak them.
@@ -292,6 +307,12 @@ class Settings(BaseModel):
             "piper_voice": _value(source, "PIPER_VOICE", "en_US-lessac-medium"),
             "voice_dir": _value(source, "VOICE_DIR", str(_default_voices())),
             "speech_speed": _value(source, "SPEECH_SPEED", "1"),
+            "memory_enabled": _value(source, "MEMORY_ENABLED", "1"),
+            "embedding_model": _value(source, "EMBEDDING_MODEL", "nomic-embed-text"),
+            "embedding_provider": _value(source, "EMBEDDING_PROVIDER", "ollama"),
+            "memory_token_budget": _value(source, "MEMORY_TOKEN_BUDGET", "600"),
+            "memory_max_items": _value(source, "MEMORY_MAX_ITEMS", "6"),
+            "memory_min_score": _value(source, "MEMORY_MIN_SCORE", "0.15"),
             "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),

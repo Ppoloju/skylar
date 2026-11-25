@@ -17,7 +17,14 @@ from datetime import UTC, datetime
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-__all__ = ["AuditEventRow", "Base", "ConversationRow", "MessageRow", "SettingRow"]
+__all__ = [
+    "AuditEventRow",
+    "Base",
+    "ConversationRow",
+    "MemoryRow",
+    "MessageRow",
+    "SettingRow",
+]
 
 
 def _utcnow() -> datetime:
@@ -53,9 +60,40 @@ class MessageRow(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     model: Mapped[str] = mapped_column(String(128), default="")
     stopped: Mapped[bool] = mapped_column(Boolean, default=False)
+    # A snapshot of the memories this answer was given, as a JSON list of
+    # {id, text}. Editing a memory later must not rewrite what a reply rested on.
+    memories_used: Mapped[str] = mapped_column(Text, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     __table_args__ = (Index("ix_messages_conversation_id_id", "conversation_id", "id"),)
+
+
+class MemoryRow(Base):
+    """One scoped memory (Phase 7).
+
+    `embedding` is a JSON array of floats rather than a vector column, so SQLite
+    and PostgreSQL take the same path (ADR-015). `status` is `proposed` for a
+    shared write waiting for review, `active` once it may be retrieved, and
+    `archived` when it was rejected or replaced.
+    """
+
+    __tablename__ = "memories"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(64), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(String(200), default="user")
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    untrusted: Mapped[bool] = mapped_column(Boolean, default=False)
+    supersedes_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    embedding: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_memories_scope", "scope"),
+        Index("ix_memories_status", "status"),
+    )
 
 
 class SettingRow(Base):

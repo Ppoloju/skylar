@@ -20,7 +20,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from core.types import Message
-from skylar_api.models import AuditEventRow, Base, ConversationRow, MessageRow, SettingRow
+from memory import ACTIVE, MemoryEntry
+from skylar_api.models import (
+    AuditEventRow,
+    Base,
+    ConversationRow,
+    MemoryRow,
+    MessageRow,
+    SettingRow,
+)
 
 __all__ = ["Database"]
 
@@ -44,8 +52,42 @@ def _as_dict(row: MessageRow) -> dict[str, Any]:
         "content": row.content,
         "model": row.model,
         "stopped": row.stopped,
+        "memories_used": _json_list(row.memories_used),
         "created_at": row.created_at.isoformat() if row.created_at else "",
     }
+
+
+def _as_memory(row: MemoryRow) -> MemoryEntry:
+    return MemoryEntry(
+        id=row.id,
+        scope=row.scope,
+        text=row.text,
+        source=row.source,
+        status=row.status,
+        untrusted=row.untrusted,
+        supersedes_id=row.supersedes_id,
+        created_at=row.created_at,
+        expires_at=row.expires_at,
+    )
+
+
+def _vector(raw: str) -> list[float]:
+    """An embedding back from its JSON column; an unreadable one is simply empty."""
+    try:
+        data = json.loads(raw) if raw else []
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [float(value) for value in data]
+
+
+def _json_list(raw: str) -> list[Any]:
+    try:
+        data = json.loads(raw) if raw else []
+    except ValueError:
+        return []
+    return data if isinstance(data, list) else []
 
 
 class Database:
@@ -91,6 +133,7 @@ class Database:
         model: str = "",
         *,
         stopped: bool = False,
+        memories_used: list[dict[str, Any]] | None = None,
     ) -> int:
         """Save one message and return its id."""
         await self.get_or_create_conversation(conversation_id)
@@ -101,6 +144,7 @@ class Database:
                 content=content,
                 model=model[:128],
                 stopped=stopped,
+                memories_used=json.dumps(memories_used or []),
             )
             session.add(row)
             await session.commit()
@@ -170,6 +214,111 @@ class Database:
             }
             for row in rows
         ]
+
+    # --- scoped memory (Phase 7) ---------------------------------------------
+    #
+    # These methods are the `MemoryRepository` the memory package talks to: the
+    # package decides what may be written and read, this object owns the SQL.
+
+    async def insert_memory(
+        self,
+        *,
+        scope: str,
+        text: str,
+        source: str,
+        status: str,
+        untrusted: bool,
+        supersedes_id: str | None,
+        embedding: Sequence[float],
+    ) -> MemoryEntry:
+        row = MemoryRow(
+            id=uuid4().hex,
+            scope=scope,
+            text=text,
+            source=source,
+            status=status,
+            untrusted=untrusted,
+            supersedes_id=supersedes_id,
+            embedding=json.dumps([round(float(value), 6) for value in embedding]),
+        )
+        async with self.sessions() as session:
+            session.add(row)
+            await session.commit()
+            await session.refresh(row)
+            return _as_memory(row)
+
+    async def list_memories(
+        self,
+        *,
+        scope: str | None = None,
+        status: str | None = None,
+        contains: str | None = None,
+        limit: int = 200,
+    ) -> list[MemoryEntry]:
+        """Newest first, optionally narrowed by scope, status or a substring."""
+        statement = select(MemoryRow)
+        if scope:
+            statement = statement.where(MemoryRow.scope == scope)
+        if status:
+            statement = statement.where(MemoryRow.status == status)
+        if contains and contains.strip():
+            statement = statement.where(MemoryRow.text.ilike(f"%{contains.strip()}%"))
+        statement = statement.order_by(MemoryRow.created_at.desc(), MemoryRow.id.desc()).limit(
+            max(1, min(limit, 10_000))
+        )
+        async with self.sessions() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_as_memory(row) for row in rows]
+
+    async def get_memory(self, memory_id: str) -> MemoryEntry | None:
+        async with self.sessions() as session:
+            row = await session.get(MemoryRow, memory_id)
+            return None if row is None else _as_memory(row)
+
+    async def update_memory(
+        self,
+        memory_id: str,
+        *,
+        text: str | None = None,
+        status: str | None = None,
+        embedding: Sequence[float] | None = None,
+    ) -> MemoryEntry | None:
+        async with self.sessions() as session:
+            row = await session.get(MemoryRow, memory_id)
+            if row is None:
+                return None
+            if text is not None:
+                row.text = text
+            if status is not None:
+                row.status = status
+            if embedding is not None:
+                row.embedding = json.dumps([round(float(value), 6) for value in embedding])
+            await session.commit()
+            await session.refresh(row)
+            return _as_memory(row)
+
+    async def delete_memory(self, memory_id: str) -> bool:
+        """Delete the row, embedding and all; retrieval cannot find it afterwards."""
+        async with self.sessions() as session:
+            row = await session.get(MemoryRow, memory_id)
+            if row is None:
+                return False
+            await session.delete(row)
+            await session.commit()
+            return True
+
+    async def memory_vectors(
+        self, *, scopes: Sequence[str], status: str = ACTIVE
+    ) -> list[tuple[MemoryEntry, list[float]]]:
+        """Every readable entry with its vector, for ranking in the service."""
+        if not scopes:
+            return []
+        statement = select(MemoryRow).where(
+            MemoryRow.scope.in_(list(scopes)), MemoryRow.status == status
+        )
+        async with self.sessions() as session:
+            rows = (await session.scalars(statement)).all()
+        return [(_as_memory(row), _vector(row.embedding)) for row in rows]
 
     # --- settings and spend --------------------------------------------------
 

@@ -1526,6 +1526,7 @@ dependencies = [
     { name = "httpx" },
     { name = "skylar-core" },
     { name = "skylar-llm" },
+    { name = "skylar-memory" },
     { name = "skylar-voice" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "uvicorn" },
@@ -1540,6 +1541,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "skylar-core", editable = "packages/core" },
     { name = "skylar-llm", editable = "packages/llm" },
+    { name = "skylar-memory", editable = "packages/memory" },
     { name = "skylar-voice", editable = "packages/voice" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
     { name = "uvicorn", specifier = ">=0.30" },
@@ -1577,6 +1579,16 @@ requires-dist = [
 name = "skylar-memory"
 version = "0.0.0"
 source = { editable = "packages/memory" }
+dependencies = [
+    { name = "httpx" },
+    { name = "skylar-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "skylar-core", editable = "packages/core" },
+]
 
 [[package]]
 name = "skylar-research"
