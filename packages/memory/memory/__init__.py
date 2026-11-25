@@ -1,13 +1,30 @@
-"""SKYLAR memory: scoped memories, embeddings and retrieval.
+"""SKYLAR memory: scoped memories, documents, embeddings and retrieval.
 
-Phase 7 builds this in two halves. This half is memory: scopes, the review rule
-for shared writes, semantic recall with a hard prompt budget, and the edit and
-delete paths the plan requires. Documents and cited answers (7.6 to 7.9) follow.
+Phase 7 has two halves here. Memory is scoped entries with the review rule for
+shared writes and semantic recall inside a hard prompt budget. Documents are
+PDF and DOCX uploads, extracted into pages, cut into overlapping chunks and
+searched to produce cited passages. Document text reaches a prompt only through
+`core.untrusted.UntrustedText`, fenced and labelled as data.
 
 The rules live here; the SQL lives in `skylar_api.db`, which implements
-`MemoryRepository`. See ``idea/07-agents-and-shared-memory.md``.
+`MemoryRepository` and `DocumentRepository`. See
+``idea/07-agents-and-shared-memory.md``.
 """
 
+from memory.documents import (
+    CHUNK_CHARS,
+    CHUNK_OVERLAP,
+    MAX_UPLOAD_BYTES,
+    Chunk,
+    Document,
+    DocumentError,
+    DocumentRepository,
+    DocumentService,
+    Page,
+    chunk_pages,
+    documents_block,
+    extract_pages,
+)
 from memory.embed import (
     EMBEDDING_DIM,
     Embedder,
@@ -30,9 +47,17 @@ from memory.types import (
 __all__ = [
     "ACTIVE",
     "ARCHIVED",
+    "CHUNK_CHARS",
+    "CHUNK_OVERLAP",
     "EMBEDDING_DIM",
+    "MAX_UPLOAD_BYTES",
     "PROPOSED",
     "STATUSES",
+    "Chunk",
+    "Document",
+    "DocumentError",
+    "DocumentRepository",
+    "DocumentService",
     "Embedder",
     "EmbeddingError",
     "HashingEmbedder",
@@ -40,9 +65,13 @@ __all__ = [
     "MemoryRepository",
     "MemoryService",
     "OllamaEmbedder",
+    "Page",
     "block_for_prompt",
+    "chunk_pages",
     "cosine",
+    "documents_block",
     "explicit_memory",
+    "extract_pages",
     "fit_budget",
     "parse_scope",
     "rank",

@@ -20,11 +20,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from core.types import Message
-from memory import ACTIVE, MemoryEntry
+from memory import ACTIVE, Chunk, Document, MemoryEntry
 from skylar_api.models import (
     AuditEventRow,
     Base,
+    ChunkRow,
     ConversationRow,
+    DocumentRow,
     MemoryRow,
     MessageRow,
     SettingRow,
@@ -53,6 +55,7 @@ def _as_dict(row: MessageRow) -> dict[str, Any]:
         "model": row.model,
         "stopped": row.stopped,
         "memories_used": _json_list(row.memories_used),
+        "citations": _json_list(row.citations),
         "created_at": row.created_at.isoformat() if row.created_at else "",
     }
 
@@ -68,6 +71,28 @@ def _as_memory(row: MemoryRow) -> MemoryEntry:
         supersedes_id=row.supersedes_id,
         created_at=row.created_at,
         expires_at=row.expires_at,
+    )
+
+
+def _as_document(row: DocumentRow) -> Document:
+    return Document(
+        id=row.id,
+        name=row.name,
+        kind=row.kind,
+        size=row.size,
+        pages=row.pages,
+        chunks=row.chunks,
+        created_at=row.created_at,
+    )
+
+
+def _as_chunk(row: ChunkRow, document: str) -> Chunk:
+    return Chunk(
+        document_id=row.document_id,
+        document=document,
+        page=row.page,
+        index=row.chunk_index,
+        text=row.text,
     )
 
 
@@ -134,6 +159,7 @@ class Database:
         *,
         stopped: bool = False,
         memories_used: list[dict[str, Any]] | None = None,
+        citations: list[dict[str, Any]] | None = None,
     ) -> int:
         """Save one message and return its id."""
         await self.get_or_create_conversation(conversation_id)
@@ -145,6 +171,7 @@ class Database:
                 model=model[:128],
                 stopped=stopped,
                 memories_used=json.dumps(memories_used or []),
+                citations=json.dumps(citations or []),
             )
             session.add(row)
             await session.commit()
@@ -319,6 +346,83 @@ class Database:
         async with self.sessions() as session:
             rows = (await session.scalars(statement)).all()
         return [(_as_memory(row), _vector(row.embedding)) for row in rows]
+
+    # --- documents and chunks (Phase 7.6) ------------------------------------
+
+    async def insert_document(
+        self,
+        *,
+        name: str,
+        kind: str,
+        sha256: str,
+        size: int,
+        pages: int,
+        chunks: Sequence[tuple[int | None, str, Sequence[float]]],
+    ) -> Document:
+        """Store the upload and its chunks in one transaction.
+
+        One transaction matters: a document with no chunks would look imported
+        but answer nothing, and half a document is worse than none of it.
+        """
+        document_id = uuid4().hex
+        row = DocumentRow(
+            id=document_id,
+            name=name,
+            kind=kind,
+            sha256=sha256,
+            size=size,
+            pages=pages,
+            chunks=len(chunks),
+        )
+        async with self.sessions() as session:
+            session.add(row)
+            for index, (page, text, embedding) in enumerate(chunks):
+                session.add(
+                    ChunkRow(
+                        id=uuid4().hex,
+                        document_id=document_id,
+                        chunk_index=index,
+                        page=page,
+                        text=text,
+                        embedding=json.dumps([round(float(value), 6) for value in embedding]),
+                    )
+                )
+            await session.commit()
+            await session.refresh(row)
+            return _as_document(row)
+
+    async def list_documents(self) -> list[Document]:
+        """Newest first, without loading any chunk text."""
+        statement = select(DocumentRow).order_by(
+            DocumentRow.created_at.desc(), DocumentRow.id.desc()
+        )
+        async with self.sessions() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_as_document(row) for row in rows]
+
+    async def delete_document(self, document_id: str) -> bool:
+        """Delete the document and every chunk, so nothing of it can be cited."""
+        async with self.sessions() as session:
+            row = await session.get(DocumentRow, document_id)
+            if row is None:
+                return False
+            chunks = (
+                await session.scalars(select(ChunkRow).where(ChunkRow.document_id == document_id))
+            ).all()
+            for chunk in chunks:
+                await session.delete(chunk)
+            await session.delete(row)
+            await session.commit()
+            return True
+
+    async def chunk_vectors(self) -> list[tuple[Chunk, list[float]]]:
+        """Every chunk with its vector and its document's name, for ranking."""
+        statement = select(ChunkRow, DocumentRow.name).join(
+            DocumentRow, ChunkRow.document_id == DocumentRow.id
+        )
+        async with self.sessions() as session:
+            rows = (await session.execute(statement)).all()
+        return [(_as_chunk(chunk, name), _vector(chunk.embedding)) for chunk, name in rows]
 
     # --- settings and spend --------------------------------------------------
 

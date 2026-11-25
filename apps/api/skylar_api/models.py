@@ -20,7 +20,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 __all__ = [
     "AuditEventRow",
     "Base",
+    "ChunkRow",
     "ConversationRow",
+    "DocumentRow",
     "MemoryRow",
     "MessageRow",
     "SettingRow",
@@ -63,6 +65,9 @@ class MessageRow(Base):
     # A snapshot of the memories this answer was given, as a JSON list of
     # {id, text}. Editing a memory later must not rewrite what a reply rested on.
     memories_used: Mapped[str] = mapped_column(Text, default="[]")
+    # The passages a document answer cited, as a JSON list of
+    # {document_id, document, page, text}; same snapshot rule as memories.
+    citations: Mapped[str] = mapped_column(Text, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     __table_args__ = (Index("ix_messages_conversation_id_id", "conversation_id", "id"),)
@@ -94,6 +99,42 @@ class MemoryRow(Base):
         Index("ix_memories_scope", "scope"),
         Index("ix_memories_status", "status"),
     )
+
+
+class DocumentRow(Base):
+    """One uploaded PDF or DOCX (Phase 7.6).
+
+    The file itself is not kept: extraction happens on upload, and only the
+    chunks are stored, which is all retrieval needs and enough to delete later.
+    """
+
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    pages: Mapped[int] = mapped_column(Integer, default=0)
+    chunks: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ChunkRow(Base):
+    """One passage of a document, with its page and its embedding (ADR-015)."""
+
+    __tablename__ = "chunks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    document_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[str] = mapped_column(Text, default="[]")
+
+    __table_args__ = (Index("ix_chunks_document_id", "document_id"),)
 
 
 class SettingRow(Base):
