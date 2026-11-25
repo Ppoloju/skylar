@@ -13,7 +13,9 @@ COPY apps/web ./
 RUN npm run build
 
 
-FROM python:3.12-alpine AS builder
+# Debian slim, not Alpine: faster-whisper needs ctranslate2, which publishes
+# manylinux (glibc) wheels only — there is no musllinux build to install on Alpine.
+FROM python:3.12-slim AS builder
 
 # Bytecode is compiled once here, and files are copied rather than hard-linked
 # across the cache mount. uv never downloads another Python.
@@ -39,7 +41,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --all-packages
 
 
-FROM python:3.12-alpine AS runtime
+FROM python:3.12-slim AS runtime
 
 ARG SKYLAR_BUILD_SHA=dev
 ENV SKYLAR_BUILD_SHA=${SKYLAR_BUILD_SHA} \
@@ -49,15 +51,18 @@ ENV SKYLAR_BUILD_SHA=${SKYLAR_BUILD_SHA} \
 
 WORKDIR /app
 
-# The python:3.12-alpine tag still pins zlib 1.3.2-r1, which Docker Scout rates
-# critical (CVE-2026-4738); this refreshes every package to the patched build in
-# the same Alpine repository.
-RUN apk upgrade --no-cache
+# Keep the base's packages at their patched builds, then add the one shared
+# library ctranslate2 and onnxruntime need for their OpenMP runtime; Debian slim
+# does not guarantee it. The apt lists are removed so they do not bloat the image.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Fixed UID/GID: the Kubernetes securityContext names the same number, and a
 # numeric user needs no /etc/passwd lookup inside a read-only root filesystem.
-RUN addgroup -S -g 10001 skylar \
-    && adduser -S -D -H -u 10001 -G skylar skylar
+RUN groupadd -g 10001 skylar \
+    && useradd -u 10001 -g skylar -M -s /usr/sbin/nologin skylar
 
 COPY --from=builder --chown=10001:10001 /app /app
 # One origin: the API serves the built page at `/` (ADR-012).
