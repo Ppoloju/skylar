@@ -29,6 +29,7 @@ dev = [
     "skylar-research",
     "skylar-tools",
     "skylar-voice",
+    "skylar-presence",
 ]
 
 [tool.uv.sources]
@@ -40,6 +41,7 @@ skylar-memory = { workspace = true }
 skylar-research = { workspace = true }
 skylar-tools = { workspace = true }
 skylar-voice = { workspace = true }
+skylar-presence = { workspace = true }
 
 # --- Quality tools ---------------------------------------------------------
 
@@ -52,7 +54,7 @@ extend-exclude = ["reference"]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents", "skylar_api"]
+known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents", "presence", "skylar_api"]
 
 [tool.mypy]
 python_version = "3.12"

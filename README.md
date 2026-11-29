@@ -157,7 +157,7 @@ Every Python command runs from `backend/`; every npm command runs from `frontend
 | `uv run python scripts/tasks.py run` (in `backend`) | Migrate, then serve on `127.0.0.1:8000` |
 | `uv run python scripts/tasks.py bench` (in `backend`) | Measure the local models again |
 | `uv run python scripts/tasks.py clean` (in `backend`) | Remove tool caches |
-| `npm test` (in `frontend`) | Vitest component tests |
+| `uv run python scripts/tasks.py companion` (in `backend`) | Open the small floating Sky sprite on the desktop |
 | `npm run e2e` (in `frontend`) | Playwright test against a fake-provider API |
 | `npm run build` (in `frontend`) | Type-check and build the page into `frontend/dist` |
 | `npm run api:types` (in `frontend`) | Regenerate the types from the exported OpenAPI schema |
@@ -165,6 +165,17 @@ Every Python command runs from `backend/`; every npm command runs from `frontend
 
 The same commands work in cmd, PowerShell, Git Bash and WSL. `make` only forwards
 to the runner, from `backend/`.
+
+## Desktop companion
+
+`uv run python scripts/tasks.py companion` opens a little borderless sprite that
+floats over the desktop instead of sitting in a browser tab. No title bar, no
+taskbar button, a transparent background — you drag it anywhere with the mouse,
+its mouth moves with the speech and its status words stay in sync with the chat
+page. It is drawn in code tonight; Phase 6B will replace the drawing with the
+Figma art, and the words underneath it come from the same mood names the page
+uses. It is optional, off by default, and it only works on a desktop that can
+open a window (not a headless server).
 
 ## Configuration
 
@@ -302,7 +313,9 @@ large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model do
   reading; Phase 9 adds the permission-gated tools and one agent loop; Phase 10 adds
   the small agents and the task board. Nothing here claims otherwise.
 - **The avatar is not built.** Phase 6B designs it in Figma; the page has a text
-  status instead. The wake word is optional and also unbuilt.
+  status instead. A small desktop companion (the floating sprite) is a separate
+  script — it is drawn in code tonight, off by default, and it is not the Figma
+  avatar. The wake word is optional and also unbuilt.
 - **Retrieval is a hybrid scan.** BM25 over the words and cosine over the vectors are
   fused with Reciprocal Rank Fusion in Python, over every scoped row (ADR-015, ADR-016).
   That is honest at a few hundred memories and chunks; an FTS5 index is the next step

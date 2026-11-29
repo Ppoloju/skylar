@@ -14,6 +14,7 @@ members = [
     "skylar-core",
     "skylar-llm",
     "skylar-memory",
+    "skylar-presence",
     "skylar-research",
     "skylar-tools",
     "skylar-voice",
@@ -1616,6 +1617,7 @@ dev = [
     { name = "skylar-core" },
     { name = "skylar-llm" },
     { name = "skylar-memory" },
+    { name = "skylar-presence" },
     { name = "skylar-research" },
     { name = "skylar-tools" },
     { name = "skylar-voice" },
@@ -1636,6 +1638,7 @@ dev = [
     { name = "skylar-core", editable = "packages/core" },
     { name = "skylar-llm", editable = "packages/llm" },
     { name = "skylar-memory", editable = "packages/memory" },
+    { name = "skylar-presence", editable = "packages/presence" },
     { name = "skylar-research", editable = "packages/research" },
     { name = "skylar-tools", editable = "packages/tools" },
     { name = "skylar-voice", editable = "packages/voice" },
@@ -1725,6 +1728,11 @@ requires-dist = [
     { name = "python-docx", specifier = ">=1.1" },
     { name = "skylar-core", editable = "packages/core" },
 ]
+
+[[package]]
+name = "skylar-presence"
+version = "0.0.0"
+source = { editable = "packages/presence" }
 
 [[package]]
 name = "skylar-research"

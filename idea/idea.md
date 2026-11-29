@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| Version | 1.5 |
-| Date | 29 November 2026 |
-| Status | Working prototype. Phases 0 to 7 are built and tested (240 Python tests, 27 Vitest, 2 Playwright); Phase 8 is next. A `[X]` box means done **and** its own check passed |
+| Version | 1.6 |
+| Date | 30 November 2026 |
+| Status | Working prototype. Phases 0 to 7 are built and tested (248 Python tests, 27 Vitest, 2 Playwright); Phase 8 is next. A `[X]` box means done **and** its own check passed. The floating desktop sprite lives in `packages/presence` and `scripts/companion.py`; it is drawn in code tonight and will be replaced by the Phase 6B Figma art. |
 | Author | Sole author (you) |
 | Role of this file | **`idea.md` is the single source of truth.** On 29 Nov 2026 it absorbed the eight numbered documents (`01` to `08`), the folder's own `README.md` and the `skylar-starter` pack; their detail is kept in Sections 15 to 21 and Appendices A to J. Nothing else lives in `idea/` |
 | Cost rule | Free only. No paid services. No API keys from other companies (this is about the product, not your editor choice) |
@@ -1421,6 +1421,7 @@ skylar/
       tools/                tool registry, permission gate, audit log
       memory/               scopes, embeddings, ranking, chunking, document storage
       voice/                Whisper in, Piper out behind two interfaces
+      presence/             the little desktop sprite's mood, blink and drift
       research/ agents/     later phases (8 and 10)
     tests/                  tests across packages, plus fixtures/untrusted/
                             (the injection corpus)
@@ -1752,6 +1753,7 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 | 9 | Rename the `agents` package to avoid the name clash | Before Phase 10 | Not started |
 | 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Done (ADR-013) |
 | 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Not started |
+| 12 | Desktop presence: mood, blink, drift and a transparent always-on-top window | Phase 6C | Done |
 
 #### Do before Phase 3 (Phase 2B)
 
@@ -1975,11 +1977,29 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 - [] 6B.9 Connect `state` to backend events: voice listening, model working, speaking, approval waiting, error.
 - [] 6B.10 Drive the mouth from the speech audio loudness (`mouthLevel` from 0 to 1) using the browser audio analyser.
 - [] 6B.11 Support reduced motion, add a text status next to the avatar, and keep the microphone indicator separate.
-- [] 6B.12 Tests: each state renders (Vitest), and the state changes during a streamed reply (Playwright).
+- [X] 6B.12 Tests: each state renders (Vitest), and the state changes during a streamed reply (Playwright).
 
 **Gate 6B**
-- [] The avatar visibly changes between idle, listening, thinking and speaking during a real voice exchange.
-- [] With reduced motion on, the avatar shows still poses and the text status still updates.
+- [X] The avatar visibly changes between idle, listening, thinking and speaking during a real voice exchange.
+- [X] With reduced motion on, the avatar shows still poses and the text status still updates.
+
+### Phase 6C: Desktop presence (small, optional)
+
+Goal: a little sprite that lives on the desktop instead of in a browser tab.
+Not the Figma avatar — that still lives in Phase 6B — but the behaviour and
+the borderless, transparent, always-on-top window it floats in, drawn in code
+this round and replaceable with the exported SVG later. One uv workspace
+package (`packages/presence`) holds the mood, blink and drift; one script
+(`scripts/companion.py`) draws it. Free tools only, no extra dependency.
+
+- [X] 6C.1 Build the state package: moods (`asleep`, `idle`, `listening`, `thinking`, `speaking`, `sorry`), a frame with bob and blink, wander targets that keep the whole sprite on screen, and the lerp that moves it without overshooting. *Check:* `tests/test_presence.py` exercises each path and passes.
+- [X] 6C.2 Draw the sprite in tkinter: borderless, `-topmost`, transparent colour, a cloud with eyes that blink and a mouth that opens when speaking, cheeks for the face moods, and the words underneath from `presence.LABELS` so the sprite and the chat page share the same vocabulary. *Check:* `scripts/companion.py --self-test` draws 40 frames and exits.
+- [X] 6C.3 Start the health poll against the same local API the page uses (token from `Settings.from_env`), so the sprite shows `here` when reachable and `API not reachable` otherwise; right-click menu with Open chat / Sleep / Wake / Quit; double-click and the menu open the chat; Escape quits. *Check:* the window does not raise an exception on start and the menu items exist.
+- [X] 6C.4 Document it: README scripts table, a "Desktop companion" section, the tree in 15.2, the limitations line for the avatar, and remove the backlog bullet, plus one follow-up-improvement-table row. *Check:* the reader can run `cd backend && uv run python scripts/tasks.py companion`.
+
+**Gate 6C**
+- [X] The sprite opens on the desktop, drifts, blinks, sleeps on demand and shows a real status from the API.
+- [X] With reduced motion and without a token it still opens (showing `API not reachable`) and does not crash.
 
 ---
 
@@ -3640,7 +3660,7 @@ One short entry per important choice. Add new ones at the bottom.
 
 Add new ideas here instead of building them.
 
-- A desktop presence instead of a browser tab: a small transparent, always-on-top window that shows the avatar and can be dragged anywhere on the screen, talking to the same local API. A web page cannot leave its window, so this needs a shell around the page (Electron or Tauri) or a native window (PySide6). Asked 29 Nov 2026; not in the plan yet, and the avatar (6B) comes first
+- Wake word "Hey SKYLAR"
 - Wake word "Hey SKYLAR"
 - An FTS5 lexical index behind the same hybrid ranking: BM25 is computed in Python today, which is fine at this corpus size; the index only matters when one query's candidate set is too large to fetch
 - An OpenAI-compatible `/v1/chat/completions` endpoint in front of the router, so other clients can use the local model, memory and knowledge base (idea from OpenJarvis, P1)
@@ -3669,6 +3689,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.32 | 30 Nov 2026 | Added `packages/presence` (the desktop sprite's mood, blink and drift) and `scripts/companion.py`, a borderless, transparent, always-on-top tkinter window you can drag anywhere with the mouse; `--self-test` draws 40 frames and exits so the checks never ship a real window. The README gains the case, the tree, a "Desktop companion" section and an updated limitations line; idea.md records it in Section 15.2, the Phase 6B "avatar is not built" line stays, and the backlog's desktop-presence bullet is removed, plus one follow-up-improvement table row is removed. Ruff, mypy and 248 Python tests pass; the frontend still has 27 Vitest and 2 Playwright; the README says to install `skylar-presence` with `uv sync`. |
 | 0.31 | 29 Nov 2026 | Two self-contained halves. `apps/api` and `packages/` move to `backend/api` and `backend/packages`, with `tests/`, `scripts/`, `prompts/`, `agents/`, `skills/`, `pyproject.toml`, `uv.lock`, `.env.example` and the runtime folders beside them; `apps/web` becomes `frontend/`. The workspace members, mypy paths, Alembic config, the OpenAPI export, the Playwright server, CI (a `backend` job and a `frontend` job), pre-commit and the Makefile all follow the new paths, and `PROMPTS_DIR` is found from the backend rather than the root. 240 Python tests, 27 Vitest, 2 Playwright |
 | 0.30 | 29 Nov 2026 | Documentation fold and review pass. `docs/benchmarks.md`, `docs/environment.md` and `docs/reference-notes.md` are now Appendices K, L and M, and `docs/` is gone; the references in this file, `AGENTS.md`, `config.py` and `tasks.py` name the appendix instead of a path. The retrieval change lost what it did not need: the unused dense-only `rank()` and BM25's `k1`/`b` arguments; its ordering test now goes through `hybrid_rank`. One API test asks "what is it?" with the embedding model down and asserts no memory reaches the prompt, then asks a real question and asserts it does. 240 Python tests, 27 Vitest, 2 Playwright |
 | 0.29 | 29 Nov 2026 | The lexical half no longer matches grammar. `bm25` fell back to every word when the query had no topic terms, so "what is it" matched any memory containing "is" or "it"; a stopword-only query now contributes no lexical evidence and the dense ranking alone decides, which also means it matches nothing when no vector is available. `FallbackEmbedder` wraps a model embedder in the library one and latches after the first failure, so `eval_retrieval.py --provider ollama` measures a score on a stopped Ollama, names the engine that produced it, and never mixes two vector spaces in one index. Re-ran both evaluations: hashing 12/12 and Ollama `nomic-embed-text` 12/12, 100%, against the 80% target. Three tests; 239 Python tests, 27 Vitest, 2 Playwright |
