@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "docker": {
-      "command": "docker",
-      "args": ["mcp", "gateway", "run"]
-    }
-  }
-}
