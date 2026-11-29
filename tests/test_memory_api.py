@@ -18,6 +18,7 @@ from support import AUTH, prepare_database
 from core.config import Settings
 from core.types import Message
 from llm import LLMProvider
+from memory import Embedder, EmbeddingError
 from skylar_api.main import create_app
 
 
@@ -38,9 +39,25 @@ class CapturingProvider(LLMProvider):
         yield "noted"
 
 
-def _client(settings: Settings, provider: LLMProvider | None = None) -> TestClient:
+class DownEmbedder:
+    """An embedding model that is down, so retrieval has words and nothing else."""
+
+    name = "down"
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        raise EmbeddingError("the embedding model is not running")
+
+
+def _client(
+    settings: Settings,
+    provider: LLMProvider | None = None,
+    embedder: Embedder | None = None,
+) -> TestClient:
     asyncio.run(prepare_database(settings.db_url))
-    return TestClient(create_app(settings, provider=provider or CapturingProvider()), headers=AUTH)
+    return TestClient(
+        create_app(settings, provider=provider or CapturingProvider(), embedder=embedder),
+        headers=AUTH,
+    )
 
 
 def _events(body: str) -> list[dict[str, Any]]:
@@ -183,6 +200,23 @@ def test_chat_recalls_a_memory_and_records_which_one_answered(settings_factory: 
     # The snapshot is stored with the answer, so history shows what it rested on.
     saved = client.get("/api/messages").json()["messages"][-1]
     assert [row["text"] for row in saved["memories_used"]] == ["the user prefers green tea"]
+
+
+def test_a_stopword_only_question_recalls_nothing(settings_factory: Any) -> None:
+    # "what is it" shares only grammar with this memory. With the model down there
+    # is no meaning to fall back on, so nothing may reach the prompt.
+    provider = CapturingProvider()
+    client = _client(settings_factory(), provider, embedder=DownEmbedder())
+    client.post("/api/memories", json={"text": "the user's laptop is a ThinkPad"})
+
+    client.post("/api/chat", json={"message": "what is it?"})
+
+    assert "ThinkPad" not in _prompt_text(provider, 0)
+    assert client.get("/api/messages").json()["messages"][-1]["memories_used"] == []
+
+    # A question with a subject still finds the same memory by its words alone.
+    client.post("/api/chat", json={"message": "which laptop does the user have?"})
+    assert "ThinkPad" in _prompt_text(provider, 1)
 
 
 def test_a_deleted_memory_never_reaches_a_later_prompt(settings_factory: Any) -> None:
