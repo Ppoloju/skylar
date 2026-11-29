@@ -4,28 +4,28 @@
 .PHONY: setup test lint typecheck format check run bench clean
 
 setup:
-	uv run python scripts/tasks.py setup
+	cd backend && uv run python scripts/tasks.py setup
 
 test:
-	uv run python scripts/tasks.py test
+	cd backend && uv run python scripts/tasks.py test
 
 lint:
-	uv run python scripts/tasks.py lint
+	cd backend && uv run python scripts/tasks.py lint
 
 typecheck:
-	uv run python scripts/tasks.py typecheck
+	cd backend && uv run python scripts/tasks.py typecheck
 
 format:
-	uv run python scripts/tasks.py format
+	cd backend && uv run python scripts/tasks.py format
 
 check:
-	uv run python scripts/tasks.py check
+	cd backend && uv run python scripts/tasks.py check
 
 run:
-	uv run python scripts/tasks.py run
+	cd backend && uv run python scripts/tasks.py run
 
 bench:
-	uv run python scripts/tasks.py bench
+	cd backend && uv run python scripts/tasks.py bench
 
 clean:
-	uv run python scripts/tasks.py clean
+	cd backend && uv run python scripts/tasks.py clean

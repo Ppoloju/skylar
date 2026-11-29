@@ -6,8 +6,11 @@ on:
   pull_request:
 
 jobs:
-  quality:
+  backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       # Pinned to commit SHAs, not floating tags: a moved tag cannot change CI.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -19,7 +22,8 @@ jobs:
 
       - run: uv sync --frozen
       - name: Secret scan
-        run: bash scripts/gitleaks.sh git --redact --verbose
+        working-directory: .
+        run: bash backend/scripts/gitleaks.sh git --redact --verbose
       - name: Lint
         run: uv run ruff check .
       - name: Format check
@@ -31,8 +35,11 @@ jobs:
       - name: Coverage gate
         run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=80
 
-  web:
+  frontend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -45,33 +52,30 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
 
       - run: uv sync --frozen
+        working-directory: backend
 
       - name: Install web dependencies
-        working-directory: apps/web
         run: npm ci
 
       # Generated types are checked in; if the API schema moved, this fails.
       - name: API types are current
+        working-directory: .
         run: |
-          uv run python scripts/export_openapi.py
-          cd apps/web && npm run api:types
-          cd ../.. && git diff --exit-code -- apps/web/openapi.json apps/web/src/api/schema.d.ts
+          uv run --project backend python backend/scripts/export_openapi.py
+          cd frontend && npm run api:types
+          git diff --exit-code -- frontend/openapi.json frontend/src/api/schema.d.ts
 
       - name: Component tests
-        working-directory: apps/web
         run: npm test
 
       - name: Build
-        working-directory: apps/web
         run: npm run build
 
       - name: Install browser
-        working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end
-        working-directory: apps/web
         run: npm run e2e
