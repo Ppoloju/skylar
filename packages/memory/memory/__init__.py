@@ -8,7 +8,7 @@ searched to produce cited passages. Document text reaches a prompt only through
 
 The rules live here; the SQL lives in `skylar_api.db`, which implements
 `MemoryRepository` and `DocumentRepository`. See
-``idea/07-agents-and-shared-memory.md``.
+``idea/idea.md``.
 """
 
 from memory.documents import (
@@ -29,11 +29,12 @@ from memory.embed import (
     EMBEDDING_DIM,
     Embedder,
     EmbeddingError,
+    FallbackEmbedder,
     HashingEmbedder,
     OllamaEmbedder,
     cosine,
 )
-from memory.retrieval import block_for_prompt, fit_budget, rank
+from memory.retrieval import block_for_prompt, bm25, fit_budget, hybrid_order, hybrid_rank
 from memory.service import MemoryRepository, MemoryService, explicit_memory
 from memory.types import (
     ACTIVE,
@@ -60,6 +61,7 @@ __all__ = [
     "DocumentService",
     "Embedder",
     "EmbeddingError",
+    "FallbackEmbedder",
     "HashingEmbedder",
     "MemoryEntry",
     "MemoryRepository",
@@ -67,14 +69,16 @@ __all__ = [
     "OllamaEmbedder",
     "Page",
     "block_for_prompt",
+    "bm25",
     "chunk_pages",
     "cosine",
     "documents_block",
     "explicit_memory",
     "extract_pages",
     "fit_budget",
+    "hybrid_order",
+    "hybrid_rank",
     "parse_scope",
-    "rank",
 ]
 
 __version__ = "0.1.0"

@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from core.untrusted import UntrustedText
-from memory.embed import Embedder, EmbeddingError, cosine
-from memory.retrieval import estimate_tokens
+from memory.embed import Embedder, EmbeddingError
+from memory.retrieval import estimate_tokens, hybrid_order
 
 __all__ = [
     "CHUNK_CHARS",
@@ -319,28 +319,30 @@ class DocumentService:
         cleaned = query.strip()
         if not cleaned or limit <= 0 or token_budget <= 0:
             return []
+        candidates = await self.repository.chunk_vectors()
+        if not candidates:
+            return []
         try:
             vectors = await self.embedder.embed([cleaned])
         except EmbeddingError as error:
-            log.warning("document search is unavailable: %s", error)
-            return []
-        if not vectors:
-            return []
-        scored: list[Chunk] = []
-        for chunk, vector in await self.repository.chunk_vectors():
-            if not vector:
-                continue
-            score = cosine(vectors[0], vector)
-            if score >= min_score:
-                scored.append(replace(chunk, score=score))
-        scored.sort(key=lambda chunk: chunk.score or 0.0, reverse=True)
+            log.warning("document search is using words only: %s", error)
+            vectors = []
+        vector = vectors[0] if vectors else []
+        scored = hybrid_order(
+            candidates,
+            cleaned,
+            vector,
+            text_of=lambda chunk: chunk.text,
+            min_score=min_score,
+            limit=len(candidates),
+        )
         kept: list[Chunk] = []
         used = 0
-        for chunk in scored:
+        for chunk, score in scored:
             cost = estimate_tokens(chunk.text)
             if used + cost > token_budget:
                 break
-            kept.append(chunk)
+            kept.append(replace(chunk, score=score))
             used += cost
             if len(kept) >= limit:
                 break

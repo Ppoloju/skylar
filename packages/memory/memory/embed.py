@@ -4,12 +4,14 @@ Embeddings are what make "remember that..." searchable by meaning instead of by
 substring, and the plan keeps them local so documents never leave the machine.
 Ollama serves `nomic-embed-text` on the machine already; the hashing embedder is
 the same interface without a model, used by tests and as a fallback so a stopped
-Ollama degrades search instead of breaking chat.
+Ollama degrades search instead of breaking chat. `FallbackEmbedder` pairs the two
+for callers that want one continuous run, such as the retrieval evaluation.
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from collections.abc import Sequence
 from typing import Any, Protocol
@@ -20,10 +22,13 @@ __all__ = [
     "EMBEDDING_DIM",
     "Embedder",
     "EmbeddingError",
+    "FallbackEmbedder",
     "HashingEmbedder",
     "OllamaEmbedder",
     "cosine",
 ]
+
+log = logging.getLogger("skylar.memory")
 
 # One dimension for every embedder, because the column has one width. It is
 # `nomic-embed-text`'s size, so switching models does not need a migration.
@@ -44,6 +49,52 @@ class Embedder(Protocol):
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:  # pragma: no cover
         """One vector per input text."""
         ...
+
+
+class FallbackEmbedder:
+    """A model-backed embedder that degrades to a library one instead of failing.
+
+    Retrieval must keep answering when Ollama is stopped, and a caller such as the
+    retrieval evaluation should report one honest score rather than a traceback or
+    a silent words-only run. The first failure switches the whole run to
+    `fallback` and stays there: mixing two vector spaces inside one index would
+    make cosine scores meaningless. `degraded` and `reason` say what happened, so
+    the score can name the engine that actually produced it.
+    """
+
+    def __init__(self, primary: Embedder, fallback: Embedder | None = None) -> None:
+        self.primary = primary
+        self.fallback = fallback if fallback is not None else HashingEmbedder()
+        self._degraded = False
+        self._reason = ""
+
+    @property
+    def name(self) -> str:
+        """The embedder serving calls now, not the one that was asked for."""
+        return self.fallback.name if self._degraded else self.primary.name
+
+    @property
+    def degraded(self) -> bool:
+        return self._degraded
+
+    @property
+    def reason(self) -> str:
+        return self._reason
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if not self._degraded:
+            try:
+                return await self.primary.embed(texts)
+            except EmbeddingError as error:
+                self._degraded = True
+                self._reason = str(error)
+                log.warning(
+                    "the embedding model %r is unavailable, using %r: %s",
+                    self.primary.name,
+                    self.fallback.name,
+                    error,
+                )
+        return await self.fallback.embed(texts)
 
 
 class HashingEmbedder:

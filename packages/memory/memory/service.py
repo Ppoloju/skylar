@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from memory.embed import Embedder, EmbeddingError
-from memory.retrieval import fit_budget, rank
+from memory.retrieval import fit_budget, hybrid_rank
 from memory.types import ACTIVE, ARCHIVED, PROPOSED, SHARED, USER, MemoryEntry, parse_scope
 
 __all__ = [
@@ -146,16 +146,18 @@ class MemoryService:
         cleaned = query.strip()
         if not cleaned or not scopes:
             return []
+        candidates = await self.repository.memory_vectors(scopes=scopes, status=status)
+        if not candidates:
+            return []
         try:
             vectors = await self.embedder.embed([cleaned])
         except EmbeddingError as error:
-            log.warning("memory search is unavailable: %s", error)
-            return []
-        if not vectors:
-            return []
-        vector = vectors[0]
-        candidates = await self.repository.memory_vectors(scopes=scopes, status=status)
-        return rank(candidates, vector, min_score=min_score, limit=limit)
+            # Words still work when the embedding model is down; only the dense
+            # half of the hybrid ranking is lost, not retrieval itself.
+            log.warning("memory search is using words only: %s", error)
+            vectors = []
+        vector = vectors[0] if vectors else []
+        return hybrid_rank(candidates, cleaned, vector, min_score=min_score, limit=limit)
 
     async def recall(
         self,
