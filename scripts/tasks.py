@@ -132,7 +132,7 @@ TASKS: dict[str, str] = {
     "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
     "migrate": "apply the database migrations (alembic upgrade head)",
     "run": "migrate, then start the API on http://127.0.0.1:8000",
-    "bench": "measure local models (writes docs/benchmarks.md numbers)",
+    "bench": "measure local models (numbers recorded in idea.md Appendix L)",
     "clean": "remove tool caches",
 }
 
