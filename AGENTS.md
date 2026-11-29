@@ -22,9 +22,11 @@ The full list is in [`idea/idea.md`](idea/idea.md) (the single source of truth).
 
 ## Before you finish
 
-The four checks, in one command that works in cmd, PowerShell, Git Bash and WSL:
+The four checks, in one command that works in cmd, PowerShell, Git Bash and WSL.
+Run it from `backend/`, where the Python project lives:
 
 ```bash
+cd backend
 uv run python scripts/tasks.py check
 ```
 
@@ -33,10 +35,9 @@ It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must 
 ## Layout
 
 - `idea/idea.md` — the design, the plan and the status; the single source of truth for scope, and the home of the environment notes, the benchmarks and the Phase 2 reference study (appendices K, L and M).
-- `packages/` — Python workspace members (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents`).
-- `apps/` — `api` (FastAPI service) and `web` (React + TypeScript, served from the API's origin).
+- `backend/` — the Python service as its own uv workspace: `api/` (FastAPI and migrations), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents`), `tests/`, `scripts/`, `prompts/`, and the runtime folders `data/`, `workspace/`, `voices/`.
+- `frontend/` — the React + TypeScript page as its own npm project, served from the API's origin.
 - `modules/` — optional isolated sub-modules. `sentinelmind` is specified only; build order is in Section 15.10.
-- `agents/`, `skills/`, `prompts/` — markdown definitions loaded at runtime (Phases 3 and 10).
 
 ## Notes
 

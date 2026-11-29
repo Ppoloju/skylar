@@ -81,7 +81,7 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap to leave running.** One worker, one API process, per-client rate limits,
   and migrations applied at start.
-- **Honest tests.** 236 Python tests, no network and no model cost, including a
+- **Honest tests.** 240 Python tests, no network and no model cost, including a
   socket guard that fails if a chat makes an outbound connection; 27 Vitest
   component tests and 2 Playwright end-to-end tests for the page.
 
@@ -97,31 +97,36 @@ error shape for a page that should never have to read a traceback.
 
 ### Installation
 
-Clone the repository and install the Python workspace:
+The repository has two halves: `backend/` is the Python service and `frontend/`
+is the React page. Each one is self-contained, so either can become its own
+repository later.
+
+Clone, then install the backend:
 
 ```bash
 git clone https://github.com/Ppoloju/skylar.git
-cd skylar
+cd skylar/backend
 uv sync
 ```
 
 Install and build the web interface once:
 
 ```bash
-cd apps/web
+cd ../frontend
 npm ci
 npm run build
-cd ../..
+cd ..
 ```
 
 Create your settings file and put an access token in it:
 
 ```bash
+cd backend
 cp .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Paste that value after `SKYLAR_ACCESS_TOKEN=` in `.env`, then start the API:
+Paste that value after `SKYLAR_ACCESS_TOKEN=` in `backend/.env`, then start the API:
 
 ```bash
 uv run python scripts/tasks.py run
@@ -133,34 +138,37 @@ no database server. Without a built page it serves the small Phase 2B test page
 instead, so skipping the web build never breaks the API.
 
 For hot reload while working on the page, leave `tasks.py run` going and start
-`npm run dev` in `apps/web`; open <http://127.0.0.1:5173>. Vite proxies `/api`,
+`npm run dev` in `frontend/`; open <http://127.0.0.1:5173>. Vite proxies `/api`,
 `/health` and `/version` to the API, so there is still one origin.
 
 ## Scripts
 
+Every Python command runs from `backend/`; every npm command runs from `frontend/`.
+
 | Command | What it does |
 |---|---|
-| `uv sync` | Install the workspace and its tools |
-| `uv run python scripts/tasks.py check` | ruff, format check, mypy and pytest, all four |
-| `uv run python scripts/tasks.py test` | The test suite only |
-| `uv run python scripts/tasks.py lint` | ruff check and format check |
-| `uv run python scripts/tasks.py typecheck` | mypy in strict mode |
-| `uv run python scripts/tasks.py coverage` | Tests with the Gate 3 coverage floor |
-| `uv run python scripts/tasks.py migrate` | Apply the database migrations |
-| `uv run python scripts/tasks.py run` | Migrate, then serve on `127.0.0.1:8000` |
-| `uv run python scripts/tasks.py bench` | Measure the local models again |
-| `uv run python scripts/tasks.py clean` | Remove tool caches |
-| `npm test` (in `apps/web`) | Vitest component tests |
-| `npm run e2e` (in `apps/web`) | Playwright test against a fake-provider API |
-| `npm run build` (in `apps/web`) | Type-check and build the page into `apps/web/dist` |
-| `npm run api:types` (in `apps/web`) | Regenerate the types from the exported OpenAPI schema |
+| `uv sync` (in `backend`) | Install the workspace and its tools |
+| `uv run python scripts/tasks.py check` (in `backend`) | ruff, format check, mypy and pytest, all four |
+| `uv run python scripts/tasks.py test` (in `backend`) | The test suite only |
+| `uv run python scripts/tasks.py lint` (in `backend`) | ruff check and format check |
+| `uv run python scripts/tasks.py typecheck` (in `backend`) | mypy in strict mode |
+| `uv run python scripts/tasks.py coverage` (in `backend`) | Tests with the Gate 3 coverage floor |
+| `uv run python scripts/tasks.py migrate` (in `backend`) | Apply the database migrations |
+| `uv run python scripts/tasks.py run` (in `backend`) | Migrate, then serve on `127.0.0.1:8000` |
+| `uv run python scripts/tasks.py bench` (in `backend`) | Measure the local models again |
+| `uv run python scripts/tasks.py clean` (in `backend`) | Remove tool caches |
+| `npm test` (in `frontend`) | Vitest component tests |
+| `npm run e2e` (in `frontend`) | Playwright test against a fake-provider API |
+| `npm run build` (in `frontend`) | Type-check and build the page into `frontend/dist` |
+| `npm run api:types` (in `frontend`) | Regenerate the types from the exported OpenAPI schema |
+| `npm run api:export` (in `frontend`) | Write the API's schema to `frontend/openapi.json` |
 
 The same commands work in cmd, PowerShell, Git Bash and WSL. `make` only forwards
-to this runner.
+to the runner, from `backend/`.
 
 ## Configuration
 
-Copy `.env.example` to `.env`; blank values fall back to the defaults.
+Copy `backend/.env.example` to `backend/.env`; blank values fall back to the defaults.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -206,39 +214,41 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 
 ```text
 skylar/
-  apps/api/                 FastAPI service
-    skylar_api/
-      main.py               app factory, routes, streaming chat
-      runs.py               the live runs the Stop contract needs
-      db.py                 async SQLAlchemy engine and queries
-      models.py             conversations, messages, memories, documents,
+  backend/                  the Python service, its own uv workspace
+    api/                    FastAPI service
+      skylar_api/
+        main.py             app factory, routes, streaming chat
+        runs.py             the live runs the Stop contract needs
+        db.py               async SQLAlchemy engine and queries
+        models.py           conversations, messages, memories, documents,
                             chunks, settings, audit_events
-      context.py            sliding window and summary
-      limits.py             body cap and rate limiter
-      errors.py             the one JSON error shape
-      static/               the small test page
-    migrations/             Alembic environment and versions
-  apps/web/                 React + TypeScript page (Vite)
+        context.py          sliding window and summary
+        limits.py           body cap and rate limiter
+        errors.py           the one JSON error shape
+        static/             the small test page
+      migrations/           Alembic environment and versions
+    packages/               small pieces with one job each
+      core/                 settings, logging, errors, types, prompts, untrusted text
+      llm/                  providers, router, retries, fallback, budget
+      tools/                tool registry, permission gate, audit log
+      memory/               scopes, embeddings, ranking, chunking, document storage
+      voice/                Whisper in, Piper out behind two interfaces
+      research/ agents/     later phases (8 and 10)
+    tests/                  tests across packages, plus fixtures/untrusted/
+    scripts/                task runner, benchmarks, OpenAPI export, evaluation
+    prompts/                the instructions given to the model, as files
+    agents/ skills/         agent and skill definitions (Phase 10)
+    pyproject.toml uv.lock  the workspace and its lock
+    data/ workspace/ voices/ local state: the database, the file tools' folder,
+                            and the Piper voices (all git-ignored)
+  frontend/                 React + TypeScript page (Vite), its own npm project
     src/api/                typed client, SSE reader, generated schema
     src/components/         chat, voice, threads, selector, activity, settings,
                             approvals, memory, knowledge, token gate
     e2e/                    Playwright test
-  packages/                 small pieces with one job each
-    core/                   settings, logging, errors, types, prompts, untrusted text
-    llm/                    providers, router, retries, fallback, budget
-    tools/                  tool registry, permission gate, audit log
-    memory/                 scopes, embeddings, ranking, chunking, document storage
-    voice/                  Whisper in, Piper out behind two interfaces
-    research/ agents/       later phases (8 and 10)
+    openapi.json            the API schema the types are generated from
   modules/                  optional isolated sub-modules; sentinelmind is spec only
-  agents/ skills/           agent and skill definitions (Phase 10)
-  prompts/                  the instructions given to the model, as files
-  scripts/                  task runner, benchmarks, OpenAPI export, evaluation
-  tests/                    tests across packages
-  docs/                     benchmarks, environment, reference notes
   idea/                     idea.md, the single source of truth
-  data/ workspace/ voices/  local state: the database, the file tools' folder,
-                            and the Piper voices (all git-ignored)
 ```
 
 ## API

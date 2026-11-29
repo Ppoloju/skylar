@@ -12,7 +12,7 @@
 | Cost rule | Free only. No paid services. No API keys from other companies (this is about the product, not your editor choice) |
 | Deployment | None yet. One native process on Windows; no containers, no cluster (ADR-017) |
 | Coding tools | Freebuff, Cursor, VS Code, Devin, Antigravity (Section 19). Commits never carry a co-author |
-| Repository | **One monorepo** `skylar`: `apps/api` (FastAPI), `apps/web` (React + TypeScript), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents`), plus `agents/`, `skills/`, `prompts/`, `scripts/`, `tests/` (Section 15, Appendix D) |
+| Repository | **One monorepo** `skylar`: `backend/` (FastAPI service with `api/` and `packages/`, plus `tests/`, `scripts/`, `prompts/`) and `frontend/` (React + TypeScript), two self-contained halves (Section 15, Appendix D) |
 | Sub-modules | The master project has sub-modules under `modules/`. First one: **SentinelMind** (cybersecurity research), isolated and optional (Section 15.10, Appendix A). It is specified here but not implemented in the repository yet |
 | Machine | Windows laptop, 4 CPU cores, 15.87 GB RAM (4.34 GB free when measured). D: drive 706 GB, 699 GB free |
 
@@ -196,7 +196,7 @@ Your new requirements override earlier choices. This table is the summary.
 |---|---|---|
 | Voice | Push-to-talk first, wake word later | **Always-on**: wake by name, keep talking until a closing phrase |
 | Models | Local first, optional cloud | **Local only.** No cloud AI, no API keys |
-| Repositories | One monorepo, then two repos | **One monorepo** `skylar` (`apps/api`, `apps/web`, `packages/*`) that can be split later (Section 15) |
+| Repositories | One monorepo, then two repos | **One monorepo** `skylar` (`backend/`, `frontend/`) that splits into two repos without moving code again (Section 15) |
 | Deployment | Early (database in Docker) | **No containers.** One native process; PostgreSQL is reachable through `DATABASE_URL` only (ADR-017) |
 | Database | PostgreSQL + pgvector | **SQLite by default, PostgreSQL by URL** (ADR-010); pgvector deferred (ADR-015). Neo4j, Redis, Elasticsearch, MongoDB and Cassandra are adopted or tested later (Section 18) |
 | Memory | Vector search over documents | **Graph-first memory** (Graphify style). Vectors only over short node summaries |
@@ -1387,12 +1387,12 @@ A transparent, always-on-top window lets Sky live on your desktop. It needs a de
 
 You asked for a **single monorepo now** that can be **split into a frontend repo and a backend repo later**. One repo means one history, one set of rules for every coding tool, one place to run checks, and contract changes land in a single commit. It splits cleanly later if you obey these **six rules from day one**:
 
-1. **No imports across apps.** `apps/web` never imports Python from `apps/api`, and `apps/api` never imports TypeScript.
-2. **The API contract is generated, not hand-copied.** `apps/web/openapi.json` is exported from the API and the page generates its types from it; CI fails when the two drift.
-3. **Each app is self-contained:** its own dependency files (`pyproject.toml` and `uv.lock`, or `package.json` and `package-lock.json`), tests, linters, `.env.example`, and its own CI job.
-4. **Shared Python lives in `packages/`, never at the root.** The root only holds orchestration: scripts, docs, rules, CI, hooks.
-5. **Paths are relative to the app or the package**, never to the repo root.
-6. **One command runs everything:** `uv run python scripts/tasks.py check` from the root.
+1. **No imports across the two halves.** `frontend/` never imports Python from `backend/`, and `backend/` never imports TypeScript.
+2. **The API contract is generated, not hand-copied.** `frontend/openapi.json` is exported from the API and the page generates its types from it; CI fails when the two drift.
+3. **Each half is self-contained:** `backend/` has its own `pyproject.toml`, `uv.lock`, tests, linters and `.env.example`; `frontend/` has `package.json`, `package-lock.json` and its own tests.
+4. **Shared Python lives in `backend/packages/`.** The backend holds its own code, scripts and state; the repository root holds only what both halves share: `idea/`, `modules/`, the rules files, the `Makefile`, CI and hooks.
+5. **Paths are relative to the half or the package**, never to the repository root, so either half can become its own repository unchanged.
+6. **One command runs everything:** `cd backend && uv run python scripts/tasks.py check`.
 
 Optional sub-modules (such as SentinelMind) live in `modules/` and follow the same rules plus the module rules in Section 15.10.
 
@@ -1402,57 +1402,65 @@ This is the tree that exists today (`README.md` has the same one):
 
 ```text
 skylar/
-  apps/api/                 FastAPI service
-    skylar_api/
-      main.py               app factory, routes, streaming chat
-      runs.py               the live runs the Stop contract needs
-      db.py                 async SQLAlchemy engine and queries
-      models.py             conversations, messages, memories, documents,
+  backend/                  the Python service, its own uv workspace
+    api/                    FastAPI service
+      skylar_api/
+        main.py             app factory, routes, streaming chat
+        runs.py             the live runs the Stop contract needs
+        db.py               async SQLAlchemy engine and queries
+        models.py           conversations, messages, memories, documents,
                             chunks, settings, audit_events
-      context.py            sliding window and summary
-      limits.py             body cap and rate limiter
-      errors.py             the one JSON error shape
-      static/               the small test page
-    migrations/             Alembic environment and versions
-  apps/web/                 React + TypeScript page (Vite)
+        context.py          sliding window and summary
+        limits.py           body cap and rate limiter
+        errors.py           the one JSON error shape
+        static/             the small test page
+      migrations/           Alembic environment and versions
+    packages/               small pieces with one job each
+      core/                 settings, logging, errors, types, prompts, untrusted text
+      llm/                  providers, router, retries, fallback, budget
+      tools/                tool registry, permission gate, audit log
+      memory/               scopes, embeddings, ranking, chunking, document storage
+      voice/                Whisper in, Piper out behind two interfaces
+      research/ agents/     later phases (8 and 10)
+    tests/                  tests across packages, plus fixtures/untrusted/
+                            (the injection corpus)
+    scripts/                task runner, benchmarks, OpenAPI export, retrieval
+                            evaluation (scripts/eval/)
+    prompts/                the instructions given to the model, as files
+    agents/ skills/         agent and skill definitions (Phase 10)
+    pyproject.toml uv.lock  the workspace and its lock
+    .env.example            the names of every setting (the `.env` beside it is local)
+    data/ workspace/ voices/ local state: the database, the file tools' folder,
+                            and the Piper voices (all git-ignored)
+  frontend/                 React + TypeScript page (Vite), its own npm project
     src/api/                typed client, SSE reader, generated schema
     src/components/         chat, voice, threads, selector, activity, settings,
                             approvals, memory, knowledge, token gate
     e2e/                    Playwright test
-  packages/                 small pieces with one job each
-    core/                   settings, logging, errors, types, prompts, untrusted text
-    llm/                    providers, router, retries, fallback, budget
-    tools/                  tool registry, permission gate, audit log
-    memory/                 scopes, embeddings, ranking, chunking, document storage
-    voice/                  Whisper in, Piper out behind two interfaces
-    research/ agents/       later phases (8 and 10)
+    package.json            scripts, dependencies, and the lock beside it
+    openapi.json            the API schema the types are generated from
   modules/                  optional isolated sub-modules; sentinelmind is spec only
-  agents/ skills/           agent and skill definitions (Phase 10)
-  prompts/                  the instructions given to the model, as files
-  scripts/                  task runner, benchmarks, OpenAPI export, retrieval
-                            evaluation (scripts/eval/)
-  tests/                    tests across packages, plus fixtures/untrusted/
-                            (the injection corpus)
   idea/                     idea.md (this document, the only file in the folder)
-  data/ workspace/ voices/  local state: the database, the file tools' folder,
-                            and the Piper voices (all git-ignored)
   reference/                read-only clones (git-ignored)
+  Makefile  .github/  .pre-commit-config.yaml   shared entry points and checks
 ```
 
-### 15.3 `apps/api` and `packages`
+### 15.3 `backend/`
 
-The backend is one FastAPI process in `apps/api`; the reusable parts live in `packages/` and are each
-a small, separately tested package (Appendix D lists every component). Alembic migrations run at
-start-up, and `apps/api/skylar_api/main.py` also serves the built page from `apps/web/dist`, so the
-browser has one origin.
+The backend is one FastAPI process in `backend/api`; the reusable parts live in `backend/packages/`
+and are each a small, separately tested package (Appendix D lists every component). Alembic
+migrations run at start-up, and `backend/api/skylar_api/main.py` also serves the built page from
+`frontend/dist`, so the browser has one origin.
 
-Every task runs through `uv run python scripts/tasks.py check` (ruff, format check, mypy, pytest).
-There is no `make` here: the `Makefile` only forwards to that runner, because Windows has no `make`.
+Every task runs through `cd backend && uv run python scripts/tasks.py check` (ruff, format check,
+mypy, pytest). There is no `make` here: the `Makefile` only forwards to that runner, because Windows
+has no `make`. The backend keeps its own `.env`, `data/`, `workspace/` and `voices/`, so it carries
+its state with it if it becomes its own repository.
 
-### 15.4 `apps/web`
+### 15.4 `frontend/`
 
 ```
-apps/web/
+frontend/
   package.json  package-lock.json  vite.config.ts  tsconfig.json  openapi.json
   src/
     api/              typed client, SSE reader, schema generated from OpenAPI
@@ -1474,8 +1482,8 @@ Do this only when you want it. Both methods keep history.
 
 ```powershell
 git tag pre-split
-git subtree split --prefix=apps/api  -b split-backend
-git subtree split --prefix=apps/web -b split-frontend
+git subtree split --prefix=backend  -b split-backend
+git subtree split --prefix=frontend -b split-frontend
 # create two empty private repos, then:
 git push <backend-repo-url>  split-backend:main
 git push <frontend-repo-url> split-frontend:main
@@ -1486,15 +1494,15 @@ git push <frontend-repo-url> split-frontend:main
 ```powershell
 git clone D:\SKYLAR skylar-backend
 cd skylar-backend
-git filter-repo --path apps/api --path packages --path apps/web/openapi.json --path docs --path scripts `
-                --path-rename apps/api/:
+git filter-repo --path backend --path idea `
+                --path-rename backend/:
 ```
 
-(repeat for the frontend with `apps/web`).
+(repeat for the frontend with `--path frontend --path-rename frontend/:`).
 
 After the split:
 
-1. Copy `apps/web/openapi.json` into each repo (as `contracts/`) and keep the same `VERSION`.
+1. Copy `frontend/openapi.json` into each repo (as `contracts/`) and keep the same `VERSION`.
 2. Copy the rules files and hooks into each repo and run `sync_agent_rules.py` there.
 3. Move the CI job for each app into its repo. Keep the no-coauthor check in both.
 4. Run each repo's tests from a clean clone.
@@ -1681,8 +1689,8 @@ The `idea/skylar-starter/` folder was a scaffold, not an implementation. Its use
 | `knowledge.md` | A copy of `AGENTS.md` for Freebuff | Section 19.2 | Not generated in the repository yet |
 | `GEMINI.md` | A three-line pointer to `AGENTS.md` | Section 19.2 | Not created in the repository yet |
 | `SECURITY.md` | The short private-data note | Section 13.1 and Appendix F | Not created in the repository yet |
-| `README.md`, `apps/backend/README.md`, `apps/frontend/README.md` | The planned `apps/backend` and `apps/frontend` layout | Superseded by `apps/api` and `apps/web` in Sections 15.2 to 15.4 | The real apps exist |
-| `packages/contracts/` (`VERSION`, `openapi.yaml`) | A stub API contract shared by both apps | Section 15.1 rule 2 and Section 15.5: the contract is generated to `apps/web/openapi.json` | Implemented, in the generated form |
+| `README.md`, `apps/backend/README.md`, `apps/frontend/README.md` | One folder per half | Superseded twice: the apps became `apps/api` and `apps/web`, then `backend/` and `frontend/` (Sections 15.2 to 15.4) | The real halves exist |
+| `packages/contracts/` (`VERSION`, `openapi.yaml`) | A stub API contract shared by both apps | Section 15.1 rule 2 and Section 15.5: the contract is generated to `frontend/openapi.json` | Implemented, in the generated form |
 | `modules/README.md`, `modules/sentinelmind/` (`module.yaml`, `README.md`) | Module isolation rules and the SentinelMind manifest | Section 15.10 (verbatim) and Appendix A | Specified; not built |
 | `infra/README.md` | "Empty until containers (Docker, Compose, Kubernetes)" | Retired with every container file (ADR-017) | Not used |
 | `scripts/sync_agent_rules.py` | Generates the five rules files from `AGENTS.md` | Section 19.2, including the `--check` behaviour and the output list | Specified; not in the repository |
@@ -1747,7 +1755,7 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 
 #### Do before Phase 3 (Phase 2B)
 
-- [X] 2B.1 **Walking skeleton.** Thread one request all the way through: a page sends a message, FastAPI passes it to Ollama, tokens stream back, and the message is saved in one table. `FakeProvider` is the offline path. No tools, no memory, no research. *Check:* a real question streams into the page and the message survives a restart of the API. (Built in `apps/api` with `skylar_api`; `gemma3n:latest` streamed a real answer token by token, and messages 1 and 2 were still there after stopping and restarting uvicorn. Five tests cover the stream, the saved rows, the restart and the token check.)
+- [X] 2B.1 **Walking skeleton.** Thread one request all the way through: a page sends a message, FastAPI passes it to Ollama, tokens stream back, and the message is saved in one table. `FakeProvider` is the offline path. No tools, no memory, no research. *Check:* a real question streams into the page and the message survives a restart of the API. (Built in `backend/api` with `skylar_api`; `gemma3n:latest` streamed a real answer token by token, and messages 1 and 2 were still there after stopping and restarting uvicorn. Five tests cover the stream, the saved rows, the restart and the token check.)
 - [X] 2B.2 **Toolchain decision.** Pick native Windows or WSL 2 and record it as a new ADR (009). Replace the `make`-only workflow with a command that works in both shells. *Check:* the new runner passes lint, type checks and tests on this machine, and an ADR says which shell the project targets. (ADR-009: native Windows, Git Bash and PowerShell. `uv run python scripts/tasks.py check` ran ruff, format check, mypy and pytest green; `make` now only forwards to it.)
 - [X] 2B.3 **Line endings.** Add a `.gitattributes` that keeps `*.sh`, `Makefile` and Python files at LF. *Check:* a fresh clone has LF in `scripts/gitleaks.sh`, and `git status` is clean after checkout. (Verified with `git check-attr` and with a throwaway repository using this `.gitattributes` and `core.autocrlf=true`: `git ls-files --eol` shows `i/lf w/lf` before and after cloning. The same test on this repository needs its next commit.)
 - [X] 2B.4 **Supply-chain hygiene.** Verify the gitleaks download against a published SHA256 before running it, pin the exact `uv` version in CI, and pin action tags to commit hashes. *Check:* a corrupted download is refused, and the CI file contains no floating versions. (Hashes for the five supported assets come from the official 8.28.0 checksums file. A clean download printed "Checksum verified"; a copy with a wrong expected hash printed the mismatch and exited 1. CI pins `checkout@11d5960` (v4.4.0), `setup-uv@d4b2f3b` (v5.4.2) and uv `0.11.19`.)
@@ -1902,7 +1910,7 @@ Goal: the small building blocks every later module reuses. Keep each one tiny an
 
 - [X] 4.1 FastAPI app with `/health`, `/version` and structured error handlers. (`/version` reports version, build commit and Python; `skylar_api/errors.py` gives every failure the same `{"error": {"code", "message", "request_id"}}` shape and keeps internal paths in the log only. Tests cover the shape, the request id and a readable 400.)
 - [X] 4.2 PostgreSQL through `DATABASE_URL`, with SQLAlchemy and Alembic migrations. (One model set and one URL: `postgresql+asyncpg://…` when `DATABASE_URL` is set, a SQLite file otherwise. `alembic upgrade head` creates the tables. The check ran on 22 Nov 2026 against PostgreSQL 16 in a container, which has since been removed (ADR-017); `psql \dt` showed `alembic_version`, `audit_events`, `conversations`, `messages`, `settings`.)
-- [X] 4.3 Tables: `conversations`, `messages`, `settings`, `audit_events`. (`apps/api/skylar_api/models.py`; `messages.stopped` records a reply cut short, `conversations.summary`/`summary_through_id` hold the context summary, `settings` stores the month's spend and `audit_events` the Phase 3 log. `/api/conversations` lists threads.)
+- [X] 4.3 Tables: `conversations`, `messages`, `settings`, `audit_events`. (`backend/api/skylar_api/models.py`; `messages.stopped` records a reply cut short, `conversations.summary`/`summary_through_id` hold the context summary, `settings` stores the month's spend and `audit_events` the Phase 3 log. `/api/conversations` lists threads.)
 - [X] 4.4 `POST /chat` with streaming (server-sent events). Save every message. (`/api/chat` with `/chat` as a hidden alias; user and assistant rows are written, partial text is saved on failure, and a client disconnect stops the stream, saves the partial reply with `stopped` set and ends with `{"stopped": true}` as the contract says. The save is shielded, so a cancellation that lands mid-insert still writes the partial answer (`tests/test_stop.py`).)
 - [X] 4.5 Single-user token authentication on every route. Bind to `127.0.0.1` by default. (The API refuses to start with no `SKYLAR_ACCESS_TOKEN` unless `SKYLAR_ALLOW_UNAUTHENTICATED=1`; every data route returns 401 without it; `tasks.py run` binds only `127.0.0.1`.)
 - [X] 4.6 Restrict CORS to the frontend origin. Add request size and rate limits. (CORS is an explicit allowlist of the Vite and API origins; a 1 MB body cap answers 413 before the model; 120 requests/minute generally and 12/minute for chat answer 429 with `Retry-After`. Tests cover all three.)
@@ -1919,7 +1927,7 @@ Note: the Phase 4 egress-audit follow-up below is only half done. The chat half 
 
 ### Phase 5: Web interface
 
-- [X] 5.1 React + TypeScript with Vite. Generate API types from FastAPI's OpenAPI schema so both stay in sync. (`apps/web` on Vite 8 and React 19; `scripts/export_openapi.py` writes `apps/web/openapi.json`, `openapi-typescript` generates `src/api/schema.d.ts`, and the CI web job regenerates both and fails on a diff. Request bodies in `src/api/types.ts` come from the generated `paths`.)
+- [X] 5.1 React + TypeScript with Vite. Generate API types from FastAPI's OpenAPI schema so both stay in sync. (`frontend/` on Vite 8 and React 19; `scripts/export_openapi.py` writes `frontend/openapi.json`, `openapi-typescript` generates `src/api/schema.d.ts`, and the CI web job regenerates both and fails on a diff. Request bodies in `src/api/types.ts` come from the generated `paths`.)
 - [X] 5.2 Chat view with streaming text, conversation list and model selector. (`ChatView` reads the SSE stream with a chunk-boundary-safe parser, reloads the saved thread after each run, and offers only the models `/api/models` lists; `ModelSelector` writes through `PUT /api/settings`.)
 - [] 5.3 **Approval panel:** each pending request in plain language, with Approve and Deny. (`ApprovalPanel` exists with an honest empty state, but the approval endpoints are Phase 9 work, so nothing can be approved yet.)
 - [X] 5.4 Activity view reading the audit log. (`ActivityView` reads `/api/audit?limit=100`, newest first, with a refresh button and an empty state.)
@@ -1962,7 +1970,7 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 - [] 6B.4 Build the base character and a `Face` component set with variants for eyes, mouth, brows and cheeks.
 - [] 6B.5 Draw all 9 states (idle, listening, thinking, speaking, happy, curious, needs approval, error, sleeping) and the 5 mouth shapes.
 - [] 6B.6 Name layers exactly as the code will use them (for example `eyes/open`, `mouth/wide`).
-- [] 6B.7 Export SVG, clean it with SVGO, check the file size (about 100 KB or less) and commit it to `apps/web/src/assets/avatar/`.
+- [] 6B.7 Export SVG, clean it with SVGO, check the file size (about 100 KB or less) and commit it to `frontend/src/assets/avatar/`.
 - [] 6B.8 Build the `SkylarAvatar` React component with a `state` prop, blinking and a gentle idle float.
 - [] 6B.9 Connect `state` to backend events: voice listening, model working, speaking, approval waiting, error.
 - [] 6B.10 Drive the mouth from the speech audio loudness (`mouthLevel` from 0 to 1) using the browser audio analyser.
@@ -2207,7 +2215,7 @@ Run the lab stores one at a time, benchmark, record, stop.
 
 ### 18.5 Storage abstraction and security
 
-Store interfaces live in the package that needs them (`packages/memory` owns the retrieval repository today; new interfaces go in `packages/core` or their own package) and adapters live in `apps/api/skylar_api/`. Each adapter must pass the **same contract tests**, so any store can replace another.
+Store interfaces live in the package that needs them (`packages/memory` owns the retrieval repository today; new interfaces go in `packages/core` or their own package) and adapters live in `backend/api/skylar_api/`. Each adapter must pass the **same contract tests**, so any store can replace another.
 
 Security for every store:
 - Listen on `127.0.0.1` only. Authentication always on. **No default passwords.**
@@ -2349,13 +2357,13 @@ Read this first in every session. Keep reads and answers small and targeted.
 ## Project
 SKYLAR is a free, local, private, always-listening AI friend, guide and partner for one user on a
 Windows laptop (4 CPU cores, about 16 GB RAM, little free). One monorepo:
-- apps/api   (Python, FastAPI, streaming chat, voice API, migrations)
-- apps/web   (React + TypeScript, voice UI, avatar, approvals, dashboards)
+- backend/   (Python, FastAPI, streaming chat, voice API, migrations, packages)
+- frontend/  (React + TypeScript, voice UI, avatar, approvals, dashboards)
 - packages/  (core, llm, tools, memory, voice, research, agents: the shared code)
 - agents/  skills/  prompts/  (markdown definitions loaded at runtime)
 - modules/<name> (optional isolated sub-modules, for example sentinelmind: Python AI plus a Java platform)
 Apps, packages and modules must stay splittable: no imports across apps or modules. The API contract
-is generated to apps/web/openapi.json and checked for drift; a module talks to the core only through
+is generated to frontend/openapi.json and checked for drift; a module talks to the core only through
 its module.yaml and that contract.
 
 ## Source of truth
@@ -2393,7 +2401,7 @@ tools 19, time estimate 21.
 ## Environment
 Windows native (Git Bash and PowerShell). Python 3.12 with uv. Node 20 or newer. Ollama for local models.
 Every task is a subcommand of "uv run python scripts/tasks.py" (check, test, coverage, run); "make" only
-forwards to it. Frontend scripts are "npm run <script>" in apps/web.
+forwards to it. Frontend scripts are "npm run <script>" in frontend/.
 Keep models and data outside the repo (SKYLAR_HOME). Load one local model at a time.
 
 ## Code standards
@@ -2463,6 +2471,7 @@ commit message suggested (or made if asked) following the commit rules.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.7 | 29 Nov 2026 | Structure pass: the monorepo is two self-contained halves. `backend/` is the Python workspace (API, packages, tests, scripts, prompts, and its own `.env`, `data/`, `workspace/` and `voices/`); `frontend/` is the npm project. Sections 15.1 to 15.5, Appendix D and both trees describe that layout, and the split commands name the new folders, so either half can become its own repository without moving code. The root keeps only what both halves share |
 | 1.6 | 29 Nov 2026 | Documentation fold. `docs/benchmarks.md`, `docs/environment.md` and `docs/reference-notes.md` become Appendices K, L and M and the folder goes, so every number, tool version and reference study is read in this file; each old path now names the appendix. The retrieval change was reviewed for what it does not need: the dense-only `rank()` and BM25's untuned `k1`/`b` arguments are gone. A new API test asks "what is it?" with the embedding model down and proves nothing reaches the prompt, while a question with a subject still recalls the memory by its words |
 | 1.5 | 29 Nov 2026 | Repository-structure and Phase 7 pass. `modules/` now exists as the specified-only scaffold from Section 15.10 (`sentinelmind` manifest and folder READMEs), and the README and `AGENTS.md` trees match it. Hybrid retrieval is implemented (ADR-016): BM25 words plus dense cosine, fused with RRF behind the memory and document services, with a words-only fallback when the embedding model is down. 236 Python tests, 27 Vitest, 2 Playwright |
 | 1.4 | 29 Nov 2026 | Structure and honesty pass. The document is split into three parts with a reading guide; the vision, avatar and agent appendices keep only the detail that is not already in Sections 1, 12 and 14; and Sections 17 to 21 now use the plan's real phases (0 to 12, with 2B and 6B) instead of the old 0 to 16 numbering. The `skylar-starter/` pack is absorbed (Section 15.11 records every file and where it went) and deleted, so `idea/` holds only this file. The tree in 15.2 matches the repository, `idea.md` is the only document, and the header states what is built. 233 Python tests, 27 Vitest, 2 Playwright |
@@ -2971,19 +2980,18 @@ Written before streaming grows a Stop button, so Phases 5.6 and 9.4 implement th
 
 ```
 skylar/
-  apps/
-    api/              FastAPI backend
-    web/              React + TypeScript frontend
-  packages/
-    core/  llm/  memory/  tools/  voice/  research/  agents/
-  agents/             one folder per agent, each with an AGENTS.md
-  skills/             reusable SKILL.md instruction packs
-  prompts/            versioned prompt files
+  backend/            Python service (its own uv workspace)
+    api/              FastAPI app, static page and Alembic migrations
+    packages/         core/  llm/  memory/  tools/  voice/  research/  agents/
+    agents/           one folder per agent, each with an AGENTS.md
+    skills/           reusable SKILL.md instruction packs
+    prompts/          versioned prompt files
+    tests/  scripts/  pyproject.toml  uv.lock  .env.example
+  frontend/           React + TypeScript page (its own npm project)
   reference/          read-only Paperclip and OpenJarvis clones (git-ignored)
-  idea/               these documents
-  tests/
-  scripts/
-  pyproject.toml  Makefile  .env.example
+  idea/               this document
+  modules/            optional isolated sub-modules (Section 15.10)
+  Makefile  .github/  .pre-commit-config.yaml
 ```
 
 ### Using Paperclip as a reference
@@ -3409,7 +3417,7 @@ Tips:
 1. Export each layer group as **SVG** (outline text, keep ids).
 2. Run **SVGO** (free) to remove extra code. Figma SVG can be messy, so open the result and check it.
 3. Keep the whole avatar under about 100 KB.
-4. Save to `apps/web/src/assets/avatar/` and commit.
+4. Save to `frontend/src/assets/avatar/` and commit.
 
 ### How it runs in the app
 
@@ -3467,11 +3475,11 @@ Future scope, in priority order, is in Appendix E: the P0 remainder of the proto
 |---|---|---|---|
 | Development environment | 0 | In progress | Native Windows per ADR-009. All tools and versions are recorded in Appendix K; the WSL tasks (0.1 to 0.3, 0.7) and the container task (0.4) are retired rather than done. One gap stays open: VS Code lacks the Python, Pylance and Ruff extensions |
 | Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
-| Walking skeleton | 2B | Tested | `apps/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
+| Walking skeleton | 2B | Tested | `backend/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
 | Reference notes | 2 | Tested | Appendix M covers Paperclip's nine orchestration concepts against commit `414abc2` (part 1) and OpenJarvis's local-first stack against the archive obtained 25 Nov 2026 (part 2, ADR-016). The duplicate `paperclip-master` archive was deleted; the clone is the copy to cite |
 | Core kernel (config, logging, models, tools, audit) | 3 | Tested | 3.1 to 3.12 done: validated settings, JSON logs with redaction, errors and `Result`, domain models, providers and the router, the tool registry, the permission gate (single-use approvals, five-minute expiry), the audit log, versioned prompts and the untrusted-text renderer. Gate 3 is closed: 121 tests, 95.91 percent coverage of `core`, `llm` and `tools`, mypy clean. The Stop contract is in Appendix D. Phase 4 stores audit events and Phase 8 extends the injection corpus |
 | Backend and chat API | 4 | Tested | 4.1 to 4.8 done: `/version` and one error shape, PostgreSQL through `DATABASE_URL` with Alembic, the four tables, streaming chat with the disconnect/`stopped` contract, mandatory token auth, CORS allowlist plus body and rate limits, the sliding window with a stored summary, and 139 tests using `FakeProvider`. Gate 4 verified against PostgreSQL 16 (then running in a container, since removed), including a real `llama3.2:1b` answer streamed through the host's Ollama; a tokened request streamed, an untokened one returned 401, and history survived an API restart. A cancelled stream saves its partial answer through a shielded write (`tests/test_stop.py`). The egress audit covers chat only until Phase 8 adds research |
-| Web interface | 5 | Tested | 5.1, 5.2 and 5.4 to 5.8 are built in `apps/web` (Vite, React, TypeScript): streamed chat with saved threads, a provider-aware model selector, the audit view, settings, and Stop. Types are generated from OpenAPI and checked for drift in CI. Gate 5 closed on 23 Nov 2026: the `web` CI job passes (both jobs green in run 45122686096 at `7088efb`), and Stop was proven end to end against a slow model. 5.3 (approvals) waits for the Phase 9 endpoints, so the panel shows an honest empty state |
+| Web interface | 5 | Tested | 5.1, 5.2 and 5.4 to 5.8 are built in `frontend/` (Vite, React, TypeScript): streamed chat with saved threads, a provider-aware model selector, the audit view, settings, and Stop. Types are generated from OpenAPI and checked for drift in CI. Gate 5 closed on 23 Nov 2026: the `web` CI job passes (both jobs green in run 45122686096 at `7088efb`), and Stop was proven end to end against a slow model. 5.3 (approvals) waits for the Phase 9 endpoints, so the panel shows an honest empty state |
 | Voice (speech in and out) | 6 | Tested | 6.1 to 6.7 done; 6.8 (wake word) stays optional and unbuilt. `packages/voice` holds the two interfaces and the engines behind them: faster-whisper `tiny.en` at int8 on two threads in, and Piper `en_US-lessac-medium` out through a resident worker process. The API serves `/api/voice`, `/api/voice/transcribe` and `/api/voice/speak`; the page has push-to-talk with a microphone indicator, and a `Speak replies` toggle that starts speaking from the first finished sentence and can be interrupted. Gate 6 measured at 2500 and 2773 ms to the first spoken word, inside the 5 s target. Numbers in Appendix L |
 | Friendly avatar (Figma) | 6B | Not started | |
 | Shared memory and knowledge base | 7 | Tested | Scoped `memories` with `proposed`/`active`/`archived` and a review queue for shared writes, an Ollama embedding interface with an offline stand-in, hybrid BM25 plus cosine recall fused with Reciprocal Rank Fusion (ADR-016) inside a hard token budget, and chat recall with `memories_used` stored per answer. PDF and DOCX uploads are extracted, cut into overlapping chunks and cited by file and page; document text reaches the prompt only through `UntrustedText`, so an injected instruction stays quoted. The Memory and Knowledge tabs cover list, search, edit, delete, export, review and upload. Gate 7 is closed: 100% (12/12) on the evaluation set against the 80% target, and the deletion tests pass. 7.1's pgvector stays deferred by ADR-015 |
@@ -3482,7 +3490,7 @@ Future scope, in priority order, is in Appendix E: the P0 remainder of the proto
 
 ### Phase 5: the web interface
 
-The React app in `apps/web` is served from the same origin as the API when it is built (`apps/api/skylar_api/main.py` returns `apps/web/dist/index.html` at `/` and the build's files below it). Vite proxies `/api`, `/health` and `/version` to port 8000 during development, so the page never needs CORS in either mode. ADR-012 records the choice.
+The React app in `frontend/` is served from the same origin as the API when it is built (`backend/api/skylar_api/main.py` returns `frontend/dist/index.html` at `/` and the build's files below it). Vite proxies `/api`, `/health` and `/version` to port 8000 during development, so the page never needs CORS in either mode. ADR-012 records the choice.
 
 The API surface the page reads:
 
@@ -3511,9 +3519,9 @@ The Playwright test runs against a fake provider and a temporary SQLite file (`s
 
 Gate 5 evidence, 23 Nov 2026:
 
-- **The `web` CI job passes.** Run 45122686096 on `7088efb`: `quality` and `web` both succeeded, including `npm ci`, the OpenAPI drift check, the component tests, the build, the browser install and the Playwright run. The previous run failed because `apps/web/package-lock.json` was generated on Windows and omitted the `@emnapi` optional dependencies that Linux `npm ci` requires; regenerating the lock on Linux fixed it, and the whole job was replayed from a clean checkout beforehand.
+- **The `web` CI job passes.** Run 45122686096 on `7088efb`: `quality` and `web` both succeeded, including `npm ci`, the OpenAPI drift check, the component tests, the build, the browser install and the Playwright run. The previous run failed because `frontend/package-lock.json` was generated on Windows and omitted the `@emnapi` optional dependencies that Linux `npm ci` requires; regenerating the lock on Linux fixed it, and the whole job was replayed from a clean checkout beforehand.
 - **Stop halts a slow model.** `gemma3n:latest` (4.3 tokens per second, Appendix L) streamed 12 tokens through `POST /api/chat`; `POST /api/runs/{run_id}/stop` returned `stopped: true`, the stream closed with `{"stopped": true}` 0.35 s later, no token followed the request, and `/api/messages` returned the 47 characters produced so far with `stopped` set. The first attempt failed with `ollama did not answer within 60s`, because a cold 7.5 GB load takes about 48 s on this machine and the router applied its 60 s per-chunk timeout to the first token as well. That is now fixed (0.21): the first chunk gets `LLM_FIRST_TOKEN_TIMEOUT_S` (300 s by default) and the 60 s timeout applies only to the gaps between tokens after it.
-- **The built page comes from the API's origin.** With `apps/web/dist` present, `/` returns the built page (200, `<title>SKYLAR</title>`, hashed JS and CSS from `/assets`), and `/health` returns 200 with the token and 401 without one; `tests/test_web_page.py` holds that check.
+- **The built page comes from the API's origin.** With `frontend/dist` present, `/` returns the built page (200, `<title>SKYLAR</title>`, hashed JS and CSS from `/assets`), and `/health` returns 200 with the token and 401 without one; `tests/test_web_page.py` holds that check.
 
 Left for later phases: the research half of the egress audit in Phase 8. Approval endpoints are still Phase 9 work, so Phase 5.3 has no backend yet.
 
@@ -3583,7 +3591,7 @@ One short entry per important choice. Add new ones at the bottom.
 
 #### ADR-012: One origin, FastAPI serves the built React app
 - **Date:** 23 Nov 2026
-- **Decision:** The Vite build in `apps/web/dist` is served by the API at `/`, with the build's files served from the same router. Development and preview use Vite's proxy to `127.0.0.1:8000` instead. There is no separate frontend process and no client-side routing yet.
+- **Decision:** The Vite build in `frontend/dist` is served by the API at `/`, with the build's files served from the same router. Development and preview use Vite's proxy to `127.0.0.1:8000` instead. There is no separate frontend process and no client-side routing yet.
 - **Why:** One origin removes CORS from the security boundary, keeps the bearer token same-origin in production, and makes one start command serve one address. A second process would add a proxy and a second place for the origin to drift.
 - **Consequence:** A checkout without `npm run build` falls back to the small Phase 2B page rather than breaking; `npm run build` writes only `dist`, and that folder is what the API serves. Deep links other than `/` stay JSON 404s until the app actually has routes, so a typo in a fetch cannot look like a successful HTML response.
 
@@ -3614,7 +3622,7 @@ One short entry per important choice. Add new ones at the bottom.
 
 #### ADR-017: No containers — one native process
 - **Date:** 29 Nov 2026
-- **Decision:** Remove every container and cluster file: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `README-DOCKER.md`, the four `k8s/` manifests, `docs/docker.md`, `apps/api/entrypoint.sh`, the Uvicorn container log config, and the Docker entry in `.agents/mcp.json`. SKYLAR runs as one native process, started by `uv run python scripts/tasks.py run`, which applies the Alembic migrations and then serves the API. PostgreSQL stays supported: set `DATABASE_URL` and the same command uses it.
+- **Decision:** Remove every container and cluster file: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `README-DOCKER.md`, the four `k8s/` manifests, `docs/docker.md`, `apps/api/entrypoint.sh` (the path it had then), the Uvicorn container log config, and the Docker entry in `.agents/mcp.json`. SKYLAR runs as one native process, started by `uv run python scripts/tasks.py run`, which applies the Alembic migrations and then serves the API. PostgreSQL stays supported: set `DATABASE_URL` and the same command uses it.
 - **Why:** The Docker path was built for the Phase 4 check and then carried a whole second way to run the project — an image, a Compose file, Kubernetes manifests, a separate entrypoint and log config, and a set of limits to keep in sync with the settings. On a single-user laptop with Ollama already native, the container added moving parts without removing a dependency, and every code comment that mentioned it had to be maintained too. Removing it makes the repository match what actually runs.
 - **Consequence:** The image `skylar-api:local` is gone and must not be referenced again; a fresh install needs only Python, `uv`, Node and Ollama. Anything PostgreSQL-specific is now checked against a PostgreSQL the author runs, not against a Compose service, so ADR-010's URL rule stays and its container half is retired. `make up` and `make down` are gone with the Compose file; `make run` remains the one start command.
 
@@ -3632,6 +3640,7 @@ One short entry per important choice. Add new ones at the bottom.
 
 Add new ideas here instead of building them.
 
+- A desktop presence instead of a browser tab: a small transparent, always-on-top window that shows the avatar and can be dragged anywhere on the screen, talking to the same local API. A web page cannot leave its window, so this needs a shell around the page (Electron or Tauri) or a native window (PySide6). Asked 29 Nov 2026; not in the plan yet, and the avatar (6B) comes first
 - Wake word "Hey SKYLAR"
 - An FTS5 lexical index behind the same hybrid ranking: BM25 is computed in Python today, which is fine at this corpus size; the index only matters when one query's candidate set is too large to fetch
 - An OpenAI-compatible `/v1/chat/completions` endpoint in front of the router, so other clients can use the local model, memory and knowledge base (idea from OpenJarvis, P1)
@@ -3660,6 +3669,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.31 | 29 Nov 2026 | Two self-contained halves. `apps/api` and `packages/` move to `backend/api` and `backend/packages`, with `tests/`, `scripts/`, `prompts/`, `agents/`, `skills/`, `pyproject.toml`, `uv.lock`, `.env.example` and the runtime folders beside them; `apps/web` becomes `frontend/`. The workspace members, mypy paths, Alembic config, the OpenAPI export, the Playwright server, CI (a `backend` job and a `frontend` job), pre-commit and the Makefile all follow the new paths, and `PROMPTS_DIR` is found from the backend rather than the root. 240 Python tests, 27 Vitest, 2 Playwright |
 | 0.30 | 29 Nov 2026 | Documentation fold and review pass. `docs/benchmarks.md`, `docs/environment.md` and `docs/reference-notes.md` are now Appendices K, L and M, and `docs/` is gone; the references in this file, `AGENTS.md`, `config.py` and `tasks.py` name the appendix instead of a path. The retrieval change lost what it did not need: the unused dense-only `rank()` and BM25's `k1`/`b` arguments; its ordering test now goes through `hybrid_rank`. One API test asks "what is it?" with the embedding model down and asserts no memory reaches the prompt, then asks a real question and asserts it does. 240 Python tests, 27 Vitest, 2 Playwright |
 | 0.29 | 29 Nov 2026 | The lexical half no longer matches grammar. `bm25` fell back to every word when the query had no topic terms, so "what is it" matched any memory containing "is" or "it"; a stopword-only query now contributes no lexical evidence and the dense ranking alone decides, which also means it matches nothing when no vector is available. `FallbackEmbedder` wraps a model embedder in the library one and latches after the first failure, so `eval_retrieval.py --provider ollama` measures a score on a stopped Ollama, names the engine that produced it, and never mixes two vector spaces in one index. Re-ran both evaluations: hashing 12/12 and Ollama `nomic-embed-text` 12/12, 100%, against the 80% target. Three tests; 239 Python tests, 27 Vitest, 2 Playwright |
 | 0.28 | 29 Nov 2026 | Hybrid retrieval lands in `packages/memory` (ADR-016). `hybrid_order` builds a BM25 ranking and a dense cosine ranking over the same scoped rows and fuses them with Reciprocal Rank Fusion, then the existing token budget trims the result. Exact names and codes that pure cosine missed are found, an entry saved without a vector is recovered by its words, and both memory and document search keep working when the embedding model is down. Three tests cover the code path, the no-vector path and the unrelated case; the two "saved while the embedder is down" tests now assert recall instead of loss. `modules/` gains the specified-only SentinelMind scaffold (manifest plus folder READMEs), and the README and `AGENTS.md` trees follow. 236 Python tests, 27 Vitest, 2 Playwright |
@@ -3671,7 +3681,7 @@ Copy this block for each week.
 | 0.22 | 24 Nov 2026 | Phase 6 started. ADR-013 chooses Piper for speech out, run as a separate program so the GPL does not combine with SKYLAR's MIT code, and keeps Kokoro as the swap. `packages/voice` now defines the `SpeechToText` and `TextToSpeech` interfaces with the `Transcript` and `AudioClip` types they exchange, covered by 5 tests with fake engines. 163 Python tests |
 | 0.21 | 23 Nov 2026 | A cold model no longer times out the first message. The router applied its 60 s per-chunk timeout to the first token too, so the first turn on `gemma3n:latest` failed while the 7.5 GB model loaded (48 s observed). The first chunk now gets `LLM_FIRST_TOKEN_TIMEOUT_S` (300 s), the gap between later tokens keeps the strict 60 s, the error names the allowance that actually expired, and the Ollama transport read timeout was raised to outlast it. 158 Python tests |
 | 0.20 | 23 Nov 2026 | Gate 5 closed. The CI `web` job passes after the lockfile recorded the Linux-only optional dependencies (run 45122686096, both jobs green). Stop was proven end to end against `gemma3n:latest`: 12 tokens streamed, the stop accepted, the stream closed with `stopped` in 0.35 s with no later token and the partial 47 characters saved as stopped. The image was rebuilt with its Node stage and serves the built page from the API's origin. 5.3 (approvals) stays open for Phase 9. 155 Python tests, 10 Vitest, 2 Playwright |
-| 0.19 | 23 Nov 2026 | Phase 5 web interface built: a Vite + React + TypeScript app in `apps/web` with streamed chat, saved threads, a provider-aware model selector, Stop, the audit activity view and settings, served from the API's own origin (ADR-012). Types come from the OpenAPI schema with a CI drift check; 10 Vitest tests and a Playwright E2E against a fake-provider backend pass locally, and the Docker image builds the page in a Node stage. Approvals stay open until Phase 9, and Gate 5 waits for the CI run. 155 Python tests |
+| 0.19 | 23 Nov 2026 | Phase 5 web interface built: a Vite + React + TypeScript app in `frontend/` with streamed chat, saved threads, a provider-aware model selector, Stop, the audit activity view and settings, served from the API's own origin (ADR-012). Types come from the OpenAPI schema with a CI drift check; 10 Vitest tests and a Playwright E2E against a fake-provider backend pass locally, and the Docker image builds the page in a Node stage. Approvals stay open until Phase 9, and Gate 5 waits for the CI run. 155 Python tests |
 | 0.18 | 22 Nov 2026 | Review pass over the model selection: the startup reader no longer tries to parse a plain model name no version ever wrote, the reset helper returns nothing instead of a flag nobody read, and the duplicate `app.state.model` is gone — `/health`, `/api/settings`, the selector and each saved reply now all take their model from the route that would answer. 153 tests |
 | 0.17 | 22 Nov 2026 | `/health`, `/api/settings` and the selector's `selected` flag name the model that would actually answer, not the one last chosen: when the monthly cloud budget is spent or the mode is local-only, the router drops the cloud route, so the reported pair follows that fallback (the stored choice is unchanged and returns when the budget does). 153 tests |
 | 0.16 | 22 Nov 2026 | The model selector is now provider-aware: `PUT /api/settings` picks a `(provider, model)` pair from `/api/models`, moves that route to the front of the router, and rejects a model that is not on offer; `{"model": null}` resets to the configured default. A cloud selection therefore actually calls the cloud, and `/api/settings` exposes the environment default |
@@ -3680,10 +3690,10 @@ Copy this block for each week.
 | 0.13 | 22 Nov 2026 | Phase 4 finished and Gate 4 verified in the container. History moved from SQLite to SQLAlchemy tables (PostgreSQL in Compose, SQLite for tests) with Alembic migrations run at start-up; added `/version`, one JSON error shape, mandatory token auth, the CORS allowlist, a 1 MB body cap, per-route rate limits, the sliding window with a stored summary, saved month spend, and API tests with `FakeProvider`. ADR-010 records the database choice; the egress audit covers chat only until Phase 8 |
 | 0.12 | 21 Nov 2026 | Phase 3 finished and Gate 3 closed. Added the tool registry (typed input schemas and risk levels), the deny-by-default permission gate with single-use five-minute approvals and expiry, the append-only audit log, versioned prompt files with a path-safe loader, and `UntrustedText` with a four-sample injection corpus. The Stop and approval-expiry contract is in Appendix D. Added the coverage gate (95.91 percent of `core`, `llm` and `tools`), the environment notes now in Appendix K, and the three project targets (0 USD cloud budget, under 5 s voice, 80 percent retrieval) |
 | 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
-| 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `apps/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |
+| 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `backend/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |
 | 0.9 | 20 Nov 2026 | Token flow checked in a real browser: the chat page had to be reachable without the token for its prompt to exist, the token is now entered in an inline field instead of `window.prompt()` (which some browsers refuse), and history loads above messages already on screen |
 | 0.8 | 20 Nov 2026 | Review pass before Phase 3: the API now reads `.env`, blank settings fall back to defaults, chat history is filtered per conversation in SQL, the page can supply the access token, provider calls have timeouts and tokens are compared in constant time, and the docs no longer send you to WSL (ADR-009) |
-| 0.7 | 20 Nov 2026 | Phase 2B complete: ADR-009 (native Windows, no WSL), cross-shell task runner, `.gitattributes`, pinned gitleaks checksums and CI actions, walking skeleton in `apps/api`, and the measured model speed now in Appendix L |
+| 0.7 | 20 Nov 2026 | Phase 2B complete: ADR-009 (native Windows, no WSL), cross-shell task runner, `.gitattributes`, pinned gitleaks checksums and CI actions, walking skeleton in `backend/api`, and the measured model speed now in Appendix L |
 | 0.6 | 20 Nov 2026 | Added eleven follow-up improvements to the plan (walking skeleton, toolchain decision, Stop contract, untrusted type, egress audit, benchmark, line endings, checksums, module rename, TTS licence ADR, placeholder avatar) and rewrote the project README in plain language |
 | 0.5 | 20 Nov 2026 | Phase 2 complete: reference notes written, ADR-006 corrected, `AGENTS.md` added with commit rules |
 | 0.4 | 20 Nov 2026 | Fixed contradictions (2D avatar is included, local-only stays the default, `reference/paperclip-master` path, agent budgets default to 0). Phase 1 scaffold built and its gates verified |
