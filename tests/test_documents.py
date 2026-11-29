@@ -172,7 +172,7 @@ async def test_deleting_a_document_removes_every_chunk(tmp_path: Path) -> None:
         await database.dispose()
 
 
-async def test_a_document_saved_while_the_embedder_is_down_is_kept_but_unsearchable(
+async def test_a_document_saved_while_the_embedder_is_down_is_found_by_its_words(
     tmp_path: Path,
 ) -> None:
     database = Database(f"sqlite+aiosqlite:///{(tmp_path / 'broken.db').as_posix()}")
@@ -182,7 +182,11 @@ async def test_a_document_saved_while_the_embedder_is_down_is_kept_but_unsearcha
         stored = await service.ingest("orion.pdf", make_pdf("The Orion project launches."))
 
         assert stored.chunks == 1
-        assert await service.search("Orion project") == []
+        # No vector was stored, so only the lexical half of the hybrid ranking
+        # can see it; a word match is still enough to cite the passage.
+        hits = await service.search("Orion project")
+        assert [hit.document for hit in hits] == ["orion.pdf"]
+        assert hits[0].score is not None
         assert len(await database.chunk_vectors()) == 1
     finally:
         await database.dispose()

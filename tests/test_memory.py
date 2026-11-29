@@ -17,15 +17,17 @@ from memory import (
     ARCHIVED,
     PROPOSED,
     EmbeddingError,
+    FallbackEmbedder,
     HashingEmbedder,
     MemoryEntry,
     MemoryService,
     block_for_prompt,
+    bm25,
     cosine,
     explicit_memory,
     fit_budget,
+    hybrid_rank,
     parse_scope,
-    rank,
 )
 from memory.embed import EMBEDDING_DIM
 from skylar_api.db import Database
@@ -84,8 +86,22 @@ async def test_hashing_embeddings_are_stable_and_shared_words_score_higher() -> 
     assert cosine([0.0] * 8, [1.0] * 8) == 0.0
 
 
-def test_rank_orders_hits_and_drops_the_weak_ones() -> None:
-    query = [1.0, 0.0]
+async def test_a_fallback_embedder_keeps_going_when_the_model_is_down() -> None:
+    embedder = FallbackEmbedder(BrokenEmbedder())
+    assert embedder.name == "broken" and not embedder.degraded
+
+    vectors = await embedder.embed(["the user prefers green tea"])
+
+    assert embedder.degraded
+    assert embedder.name == "hashing"
+    assert "not running" in embedder.reason
+    assert len(vectors[0]) == EMBEDDING_DIM
+    # It latches: a model that comes back must not mix two vector spaces in one
+    # index, so every later call is served by the same fallback.
+    assert await embedder.embed(["again"]) == await HashingEmbedder().embed(["again"])
+
+
+def test_hits_are_ordered_and_the_weak_ones_dropped() -> None:
     candidates = [
         (_entry("close", score=None), [0.9, 0.1]),
         (_entry("exact", score=None), [1.0, 0.0]),
@@ -93,10 +109,67 @@ def test_rank_orders_hits_and_drops_the_weak_ones() -> None:
         (_entry("no vector"), []),
     ]
 
-    hits = rank(candidates, query, min_score=0.2, limit=2)
+    # "anything" appears in no memory, so only meaning can rank these.
+    hits = hybrid_rank(candidates, "anything", [1.0, 0.0], min_score=0.2, limit=2)
 
     assert [hit.text for hit in hits] == ["exact", "close"]
-    assert hits[0].score == pytest.approx(1.0)
+    assert hits[0].score > hits[1].score
+
+
+def test_hybrid_retrieval_finds_an_exact_code_that_cosine_misses() -> None:
+    # The code is almost orthogonal to the question in meaning, so pure cosine
+    # never reaches the threshold; the lexical half is what finds it.
+    query = "SKY-4271"
+    query_vector = [1.0, 0.0]
+    candidates = [
+        (_entry("the deployment window is Friday"), [0.95, 0.05]),
+        (_entry("ticket SKY-4271 owns the rollout"), [0.1, 1.0]),
+    ]
+
+    # In meaning alone the ticket is below the threshold and the other memory is
+    # above it; the words are what put the ticket first.
+    assert cosine(query_vector, candidates[0][1]) >= 0.2
+    assert cosine(query_vector, candidates[1][1]) < 0.2
+
+    hits = hybrid_rank(candidates, query, query_vector, min_score=0.2)
+
+    assert hits[0].text == "ticket SKY-4271 owns the rollout"
+
+
+def test_hybrid_retrieval_uses_words_when_there_is_no_query_vector() -> None:
+    hits = hybrid_rank([(_entry("the passphrase is ORCHID-9"), [])], "ORCHID-9", [], min_score=0.2)
+
+    assert [hit.text for hit in hits] == ["the passphrase is ORCHID-9"]
+
+
+def test_a_stopword_only_query_is_decided_by_meaning_not_by_grammar() -> None:
+    # "what is it" shares only stopwords with these memories, which is evidence
+    # of nothing: a memory containing "it" must not be dragged in by the words.
+    query = "what is it"
+    candidates = [
+        (_entry("it is"), [0.0, 1.0]),
+        (_entry("the user prefers green tea"), [1.0, 0.0]),
+    ]
+
+    assert bm25([entry.text for entry, _ in candidates], query) == [0.0, 0.0]
+
+    # Only the vector that actually points at the question comes back.
+    hits = hybrid_rank(candidates, query, [1.0, 0.0], min_score=0.2)
+    assert [hit.text for hit in hits] == ["the user prefers green tea"]
+
+    # With no query vector there is nothing left to rank on, so nothing matches.
+    assert hybrid_rank(candidates, query, [], min_score=0.2) == []
+
+
+def test_hybrid_retrieval_still_drops_an_unrelated_memory() -> None:
+    hits = hybrid_rank(
+        [(_entry("the quarterly tax deadline is April"), [0.0, 1.0])],
+        "weather tomorrow",
+        [1.0, 0.0],
+        min_score=0.2,
+    )
+
+    assert hits == []
 
 
 def test_the_prompt_budget_is_hard_even_for_one_long_memory() -> None:
@@ -216,7 +289,7 @@ async def test_only_a_proposal_can_be_reviewed(tmp_path: Path) -> None:
         await database.dispose()
 
 
-async def test_a_memory_saved_while_the_embedder_is_down_is_kept_but_unsearchable(
+async def test_a_memory_saved_while_the_embedder_is_down_is_found_by_its_words(
     tmp_path: Path,
 ) -> None:
     database = Database(f"sqlite+aiosqlite:///{(tmp_path / 'broken.db').as_posix()}")
@@ -226,7 +299,10 @@ async def test_a_memory_saved_while_the_embedder_is_down_is_kept_but_unsearchabl
         saved = await service.remember("the user prefers green tea")
 
         assert saved.status == ACTIVE
-        assert await service.search("green tea") == []
+        # No vector was stored, so only the lexical half can see it; the words
+        # are still enough to recall the memory instead of losing it.
+        hits = await service.search("green tea")
+        assert [entry.id for entry in hits] == [saved.id]
         assert [entry.id for entry in await service.repository.list_memories()] == [saved.id]
     finally:
         await database.dispose()
