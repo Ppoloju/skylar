@@ -1,4 +1,5 @@
-# Run `make setup` once to install these hooks.
+# Run `make setup` once to install these hooks. The Python project lives in
+# backend/, so every tool runs from there.
 exclude: ^reference/
 
 repos:
@@ -8,7 +9,7 @@ repos:
       # which downloads it once into .tools/ (git-ignored) and caches it.
       - id: gitleaks
         name: Detect hardcoded secrets
-        entry: bash scripts/gitleaks.sh
+        entry: bash backend/scripts/gitleaks.sh
         language: system
         pass_filenames: false
         always_run: true
@@ -16,19 +17,19 @@ repos:
       # These use the versions pinned in uv.lock, so hooks and CI never drift.
       - id: ruff
         name: ruff
-        entry: uv run ruff check --fix
+        entry: bash -c 'cd backend && uv run ruff check --fix'
         language: system
         types: [python]
         pass_filenames: false
       - id: ruff-format
         name: ruff format
-        entry: uv run ruff format
+        entry: bash -c 'cd backend && uv run ruff format'
         language: system
         types: [python]
         pass_filenames: false
       - id: mypy
         name: mypy
-        entry: uv run mypy
+        entry: bash -c 'cd backend && uv run mypy'
         language: system
         types: [python]
         pass_filenames: false

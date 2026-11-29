@@ -17,8 +17,8 @@ export default defineConfig({
   webServer: [
     {
       // Fake provider, temporary database, the same token the browser uses.
-      command: "uv run python scripts/e2e_server.py",
-      cwd: "../..",
+      command: "cd backend && uv run python scripts/e2e_server.py",
+      cwd: "..",
       // `/` is public; `/health` would wait forever on a 401 without the token.
       url: "http://127.0.0.1:8000/",
       env: { SKYLAR_E2E_TOKEN: TOKEN },

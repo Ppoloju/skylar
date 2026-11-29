@@ -19,7 +19,7 @@ def test_migrations_create_the_same_tables_as_the_models(
     database_path = tmp_path / "migrated.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database_path.as_posix()}")  # type: ignore[attr-defined]
 
-    config = Config(str(ROOT / "apps" / "api" / "alembic.ini"))
+    config = Config(str(ROOT / "api" / "alembic.ini"))
     command.upgrade(config, "head")
 
     with sqlite3.connect(database_path) as connection:

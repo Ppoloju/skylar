@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*", "apps/api"]
+members = ["packages/*", "api"]
 
 [dependency-groups]
 dev = [
@@ -57,7 +57,7 @@ known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "age
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["packages", "apps/api/skylar_api"]
+files = ["packages", "api/skylar_api"]
 exclude = ["^reference/"]
 
 # faster-whisper ships no type information; the wrapper narrows its results.

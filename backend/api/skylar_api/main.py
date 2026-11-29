@@ -69,7 +69,7 @@ from voice import AudioClip, VoiceEngines, build_voice
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 # The React build, when there is one: production serves one origin, so the page
 # and the API share a token and no CORS rule stands between them.
-WEB_DIST = PROJECT_ROOT / "apps" / "web" / "dist"
+WEB_DIST = PROJECT_ROOT.parent / "frontend" / "dist"
 DEFAULT_CONVERSATION = "default"
 
 log = logging.getLogger("skylar.api")

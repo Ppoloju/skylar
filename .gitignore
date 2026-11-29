@@ -29,9 +29,9 @@ htmlcov/
 
 # Node / frontend
 node_modules/
-apps/web/dist/
-apps/web/test-results/
-apps/web/playwright-report/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 *.tsbuildinfo
 
 # Locally provisioned tool binaries (scripts/gitleaks.sh)

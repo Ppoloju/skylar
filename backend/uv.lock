@@ -1632,7 +1632,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=5" },
     { name = "ruff", specifier = ">=0.6" },
     { name = "skylar-agents", editable = "packages/agents" },
-    { name = "skylar-api", editable = "apps/api" },
+    { name = "skylar-api", editable = "api" },
     { name = "skylar-core", editable = "packages/core" },
     { name = "skylar-llm", editable = "packages/llm" },
     { name = "skylar-memory", editable = "packages/memory" },
@@ -1649,7 +1649,7 @@ source = { editable = "packages/agents" }
 [[package]]
 name = "skylar-api"
 version = "0.1.0"
-source = { editable = "apps/api" }
+source = { editable = "api" }
 dependencies = [
     { name = "aiosqlite" },
     { name = "alembic" },

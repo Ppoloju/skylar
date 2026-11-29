@@ -106,7 +106,7 @@ def clean() -> bool:
 
 def migrate() -> bool:
     """Bring the database up to date with the Alembic migrations."""
-    return run("alembic", "-c", "apps/api/alembic.ini", "upgrade", "head")
+    return run("alembic", "-c", "api/alembic.ini", "upgrade", "head")
 
 
 def serve() -> bool:

@@ -1,4 +1,4 @@
-"""Write the API's OpenAPI schema to `apps/web/openapi.json`.
+"""Write the API's OpenAPI schema to `frontend/openapi.json`.
 
 The web types are generated from this file, and CI fails when the checked-in
 copy differs from the app. The app is built with throwaway settings so the
@@ -14,7 +14,7 @@ from core.config import Settings
 from skylar_api.main import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = ROOT / "apps" / "web" / "openapi.json"
+TARGET = ROOT.parent / "frontend" / "openapi.json"
 
 
 def main() -> int:
@@ -26,7 +26,7 @@ def main() -> int:
     )
     schema = create_app(settings).openapi()
     TARGET.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"wrote {TARGET.relative_to(ROOT)}")
+    print(f"wrote {TARGET.relative_to(ROOT.parent)}")
     return 0
 
 

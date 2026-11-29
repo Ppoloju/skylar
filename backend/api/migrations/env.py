@@ -2,7 +2,7 @@
 
 Run it from the project root:
 
-    uv run alembic -c apps/api/alembic.ini upgrade head
+    uv run alembic -c api/alembic.ini upgrade head
 
 `scripts/tasks.py run` and `scripts/tasks.py migrate` call the same upgrade
 before uvicorn starts, so a fresh database gets its tables before the first

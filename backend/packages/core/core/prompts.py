@@ -11,12 +11,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from core.config import PROJECT_ROOT
 from core.errors import ConfigError
 
 __all__ = ["PROMPTS_DIR", "load_prompt"]
 
-PROMPTS_DIR = PROJECT_ROOT / "prompts"
+# `prompts/` sits beside `api/` and `packages/` in the backend, so the folder is
+# found from this file rather than from the project root.
+PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 
 # Lowercase only, no dots or slashes: a prompt name can never be a path.
 _NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
