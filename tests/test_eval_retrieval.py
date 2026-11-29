@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-from memory import HashingEmbedder
+from memory import FallbackEmbedder, HashingEmbedder, OllamaEmbedder
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "scripts" / "eval"
@@ -43,6 +43,17 @@ async def test_retrieval_reaches_the_recorded_target() -> None:
         (result.question, result.expected, result.found) for result in results if not result.passed
     ]
     assert reached >= target, missed
+
+
+def test_ollama_is_preferred_but_never_required() -> None:
+    # Building the embedder must not touch the network, and a stopped Ollama must
+    # leave a working embedder behind rather than a failure.
+    embedder = _script().build_embedder("ollama", "nomic-embed-text")
+
+    assert isinstance(embedder, FallbackEmbedder)
+    assert isinstance(embedder.primary, OllamaEmbedder)
+    assert embedder.name == "ollama"
+    assert isinstance(_script().build_embedder("hashing", "unused"), HashingEmbedder)
 
 
 def test_the_script_exits_zero_at_the_target() -> None:

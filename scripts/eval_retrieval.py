@@ -14,6 +14,10 @@ measure the model this machine actually answers with:
 
     uv run python scripts/eval_retrieval.py
     uv run python scripts/eval_retrieval.py --provider ollama
+
+`--provider ollama` prefers `nomic-embed-text` but falls back to the library
+embedder if Ollama is stopped, so the evaluation still produces a score instead
+of a traceback. The printed line names the engine that actually served it.
 """
 
 from __future__ import annotations
@@ -42,11 +46,13 @@ class Result:
 
 
 def build_embedder(provider: str, model: str) -> object:
-    from memory import HashingEmbedder, OllamaEmbedder
+    from memory import FallbackEmbedder, HashingEmbedder, OllamaEmbedder
 
     if provider == "hashing":
         return HashingEmbedder()
-    return OllamaEmbedder("http://127.0.0.1:11434", model)
+    # Prefer the local model, but never depend on it: a stopped Ollama degrades
+    # to the library embedder and the score is still measured and named.
+    return FallbackEmbedder(OllamaEmbedder("http://127.0.0.1:11434", model), HashingEmbedder())
 
 
 async def score(
@@ -101,9 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     target = float(
         json.loads((args.fixture / "questions.json").read_text(encoding="utf-8")).get("target", 0.8)
     )
-    results, reached = asyncio.run(
-        score(args.fixture, build_embedder(args.provider, args.model), top=args.top)
-    )
+    embedder = build_embedder(args.provider, args.model)
+    results, reached = asyncio.run(score(args.fixture, embedder, top=args.top))
+    engine = getattr(embedder, "name", args.provider)
+    degraded = bool(getattr(embedder, "degraded", False))
 
     for result in results:
         mark = "ok  " if result.passed else "MISS"
@@ -114,8 +121,11 @@ def main(argv: list[str] | None = None) -> int:
 
     passed = sum(1 for result in results if result.passed)
     print(
-        f"\n{passed}/{len(results)} questions, retrieval score {reached:.0%}, target {target:.0%}"
+        f"\n{passed}/{len(results)} questions, retrieval score {reached:.0%}, "
+        f"target {target:.0%}, embedder {engine}"
     )
+    if degraded:
+        print(f"ollama was unavailable, so this score is from {engine}: {embedder.reason}")
     if reached < target:
         print("below target: the passages that answer a question are not being found")
         return 1
