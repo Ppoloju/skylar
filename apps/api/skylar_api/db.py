@@ -1,7 +1,7 @@
 """One async SQLAlchemy engine and the queries the chat API needs.
 
-The URL decides the database: `postgresql+asyncpg://...` in Docker, and a SQLite
-file for local development and tests. Nothing here opens a connection at import
+The URL decides the database: `postgresql+asyncpg://...` when one is configured,
+and a SQLite file for local development and tests. Nothing here opens a connection at import
 time, so building the app in a test costs nothing until a request arrives.
 
 Every write is its own short transaction. That is plenty for one person's

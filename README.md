@@ -5,7 +5,6 @@
 [![Python](https://img.shields.io/badge/python-3.12-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
 [Report a Bug](https://github.com/Ppoloju/skylar/issues)
@@ -30,9 +29,8 @@ access token, plus a React app that shows the streamed reply, the saved threads,
 the model selector, the audit log and settings. Voice runs in the same page:
 push-to-talk through Whisper and spoken replies through Piper. Memory is scoped
 and reviewable, and an uploaded PDF or DOCX is searched locally and cited by file
-and page. Both halves are served from one origin. It runs either directly on
-Windows or as two small containers (API plus PostgreSQL) with CPU and memory
-caps, so the rest of the laptop stays usable.
+and page. Both halves are served from one origin, by one process, started with
+one command on Windows.
 
 Building it also meant solving practical problems: a workspace where the root
 package installs nothing, a SQLite file that resets a spending cap on every
@@ -45,13 +43,13 @@ error shape for a page that should never have to read a traceback.
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, Uvicorn (one worker) |
 | Frontend | React 19, TypeScript, Vite 8; Vitest and Playwright for tests |
-| Data | SQLAlchemy 2 (async), Alembic migrations, PostgreSQL 16 in Docker, SQLite for tests |
+| Data | SQLAlchemy 2 (async), Alembic migrations, SQLite by default, PostgreSQL 16 when you run one |
 | Models | Ollama locally (`llama3.2:1b` by default); an OpenAI-compatible cloud provider exists but is off unless you ask for it |
-| Retrieval | Ollama `nomic-embed-text` embeddings (768), cosine ranking in Python, pypdf and python-docx for uploads, a hard token budget |
+| Retrieval | Ollama `nomic-embed-text` embeddings (768), BM25 and cosine fused with Reciprocal Rank Fusion, pypdf and python-docx for uploads, a hard token budget |
 | Voice | faster-whisper `tiny.en` in, Piper `en_US-lessac-medium` out through a resident worker |
 | Security | Single-user bearer token, deny-by-default tool gate from Phase 3, secret redaction in logs |
 | Tooling | uv workspace, ruff, mypy (strict), pytest, pre-commit, gitleaks, GitHub Actions |
-| Deployment | Docker Compose: the API plus PostgreSQL, each with its own caps |
+| Running it | One command, one API process: `uv run python scripts/tasks.py run` |
 
 ## Key Features
 
@@ -81,9 +79,9 @@ error shape for a page that should never have to read a traceback.
 - **Free by default.** `LLM_MODE=local-only` and `MONTHLY_CLOUD_BUDGET=0` mean the
   cloud is never called; if you do enable it, the month's spend is stored so a
   restart cannot reset the cap.
-- **Cheap containers.** One worker, one API process, explicit CPU and memory
-  limits, a capped log file, a non-root user, and migrations applied on start.
-- **Honest tests.** 233 Python tests, no network and no model cost, including a
+- **Cheap to leave running.** One worker, one API process, per-client rate limits,
+  and migrations applied at start.
+- **Honest tests.** 236 Python tests, no network and no model cost, including a
   socket guard that fails if a chat makes an outbound connection; 27 Vitest
   component tests and 2 Playwright end-to-end tests for the page.
 
@@ -95,7 +93,6 @@ error shape for a page that should never have to read a traceback.
 - Node.js 24 and npm, for the web interface
 - [Ollama](https://ollama.com/) with one small model pulled, for example
   `ollama pull llama3.2:1b`
-- Docker Desktop, only if you want the container setup
 - Git
 
 ### Installation
@@ -131,8 +128,8 @@ uv run python scripts/tasks.py run
 ```
 
 Open <http://127.0.0.1:8000> and paste the same token into the page. The API
-creates its SQLite tables first through Alembic, so a fresh checkout works
-without Docker. Without a built page it serves the small Phase 2B test page
+creates its SQLite tables first through Alembic, so a fresh checkout works with
+no database server. Without a built page it serves the small Phase 2B test page
 instead, so skipping the web build never breaks the API.
 
 For hot reload while working on the page, leave `tasks.py run` going and start
@@ -176,7 +173,7 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 | `LLM_MODE` | `local-only` | `cloud` allows the fallback provider |
 | `MONTHLY_CLOUD_BUDGET` | `0` | Dollars; zero means the cloud is never called |
 | `OPENAI_API_KEY` | empty | Only used in cloud mode |
-| `DATABASE_URL` | empty | PostgreSQL in Docker; empty means the SQLite file |
+| `DATABASE_URL` | empty | PostgreSQL URL; empty means the SQLite file |
 | `SKYLAR_DATABASE` | `data/skylar.db` | The SQLite file used when `DATABASE_URL` is empty |
 | `WORKSPACE_DIR` | `workspace/` | The only folder file tools may touch (Phase 9) |
 | `CORS_ORIGINS` | local Vite and API origins | Comma-separated browser origins allowed to call the API |
@@ -204,7 +201,6 @@ Copy `.env.example` to `.env`; blank values fall back to the defaults.
 | `KNOWLEDGE_MAX_ITEMS` | `4` | Most passages cited for one question |
 | `KNOWLEDGE_MIN_SCORE` | `0.2` | Cosine score below which a passage is not cited |
 | `MAX_DOCUMENT_BYTES` | `20971520` | Upload cap for `/api/documents`, separate from the JSON body cap |
-| `POSTGRES_PASSWORD` | local-only value | Password for the database container |
 
 ## Project Structure
 
@@ -213,17 +209,19 @@ skylar/
   apps/api/                 FastAPI service
     skylar_api/
       main.py               app factory, routes, streaming chat
+      runs.py               the live runs the Stop contract needs
       db.py                 async SQLAlchemy engine and queries
-      models.py             conversations, messages, settings, audit_events
+      models.py             conversations, messages, memories, documents,
+                            chunks, settings, audit_events
       context.py            sliding window and summary
       limits.py             body cap and rate limiter
       errors.py             the one JSON error shape
       static/               the small test page
     migrations/             Alembic environment and versions
-    entrypoint.sh           migrate, then start uvicorn
   apps/web/                 React + TypeScript page (Vite)
     src/api/                typed client, SSE reader, generated schema
-    src/components/         chat, threads, selector, activity, settings, approvals
+    src/components/         chat, voice, threads, selector, activity, settings,
+                            approvals, memory, knowledge, token gate
     e2e/                    Playwright test
   packages/                 small pieces with one job each
     core/                   settings, logging, errors, types, prompts, untrusted text
@@ -232,10 +230,15 @@ skylar/
     memory/                 scopes, embeddings, ranking, chunking, document storage
     voice/                  Whisper in, Piper out behind two interfaces
     research/ agents/       later phases (8 and 10)
+  modules/                  optional isolated sub-modules; sentinelmind is spec only
+  agents/ skills/           agent and skill definitions (Phase 10)
   prompts/                  the instructions given to the model, as files
+  scripts/                  task runner, benchmarks, OpenAPI export, evaluation
   tests/                    tests across packages
-  docs/                     Docker notes, benchmarks, environment, reference notes
-  idea/                     the design documents and the plan
+  docs/                     benchmarks, environment, reference notes
+  idea/                     idea.md, the single source of truth
+  data/ workspace/ voices/  local state: the database, the file tools' folder,
+                            and the Piper voices (all git-ignored)
 ```
 
 ## API
@@ -283,32 +286,6 @@ Errors always look like this, with a real status code:
 400 invalid input · 401 missing or wrong token · 404 unknown route · 413 body too
 large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model down.
 
-## Docker
-
-The container setup runs PostgreSQL and the API with no development servers.
-
-```bash
-docker compose up -d --build   # build and start
-docker compose ps              # status
-docker compose logs -f api     # follow the API log
-docker compose stop            # free the resources when idle
-docker compose down            # remove containers, keep the data
-docker compose down -v         # remove containers and the stored data
-```
-
-App: <http://127.0.0.1:8000> · API: <http://127.0.0.1:8000>. Both the API port and
-the database are loopback/private: the API is published only on `127.0.0.1`, and
-PostgreSQL is not published at all.
-
-The API is capped at 0.50 CPU / 512 MB and PostgreSQL at 0.25 CPU / 256 MB. The
-image runs `alembic upgrade head` before uvicorn, so a fresh volume is ready on
-the first request. Data lives in the named volumes `skylar-db` and the
-bind-mounted `workspace/` folder.
-
-Ollama stays outside the containers. The API reaches the copy on your machine at
-`host.docker.internal:11434`, so models are not downloaded or loaded twice.
-[docs/docker.md](docs/docker.md) explains every choice in the table of limits.
-
 ## Limitations
 
 - **Web research, tools and agents do not exist yet.** Phase 8 adds search and page
@@ -316,28 +293,29 @@ Ollama stays outside the containers. The API reaches the copy on your machine at
   the small agents and the task board. Nothing here claims otherwise.
 - **The avatar is not built.** Phase 6B designs it in Figma; the page has a text
   status instead. The wake word is optional and also unbuilt.
-- **Retrieval is an exact scan.** Cosine similarity is computed in Python over every
-  stored vector (ADR-015), which is honest at a few hundred memories and chunks. The
-  named next step is hybrid lexical-plus-dense retrieval before pgvector (ADR-016).
-- **SQLite is a test database.** PostgreSQL is the real store; anything
-  PostgreSQL-specific has to be checked in the container. The Docker image was not
-  rebuilt after `pypdf` and `python-docx` joined the dependencies.
+- **Retrieval is a hybrid scan.** BM25 over the words and cosine over the vectors are
+  fused with Reciprocal Rank Fusion in Python, over every scoped row (ADR-015, ADR-016).
+  That is honest at a few hundred memories and chunks; an FTS5 index is the next step
+  when the corpus outgrows one query, and pgvector stays deferred. A query made only of
+  stopwords ("what is it") has no words to rank on, so the vectors alone decide it.
+- **SQLite is the default store, not a production one.** Point `DATABASE_URL` at a
+  PostgreSQL you run to use the real backend; anything PostgreSQL-specific has to
+  be checked against that database.
 - **The egress audit covers chat.** A passing test wraps every socket and allows
   only loopback during a streamed chat. The research-run half waits for Phase 8.
 - **The Memory and Knowledge tabs are tested, not toured.** They are covered by
   component tests, and Playwright drives chat at desktop and phone width; the two new
   tabs were not clicked through by hand in a browser, and the microphone path is
   covered by component tests rather than a recorded real-browser session.
-- **Docker Desktop is needed for the container path**, not for the tests.
 
 ## Lessons Learned and Challenges
 
-- **A virtual root installs nothing.** `uv sync --no-dev` produced an empty
-  virtualenv for the image, because the root project is virtual and `--no-dev`
-  drops the workspace members. `--all-packages` fixed it, and the container
-  stopped failing with `exec uvicorn: No such file or directory`.
-- **SQLite on a Windows bind mount is slow.** A named volume, and later
-  PostgreSQL, avoided a filesystem path that makes every write feel sticky.
+- **A virtual root installs nothing.** `uv sync` leaves the root package empty
+  because it is a virtual project; the workspace members are what get installed,
+  and `--all-packages` is what keeps a fresh install from coming up bare.
+- **SQLite on a Windows drive is slow.** Keeping the file small, and moving to
+  PostgreSQL when it grows, avoids a filesystem path that makes every write feel
+  sticky.
 - **A closed tab kept costing CPU.** The first stream had no cancellation handle,
   so Ollama kept generating into a stream nobody read. Closing the provider
   generator and saving the partial answer fixed it.

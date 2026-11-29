@@ -27,7 +27,8 @@ __all__ = [
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_PROVIDER: Literal["ollama", "fake"] = "ollama"
-# Chosen from docs/benchmarks.md: the only model measured as responsive on this CPU.
+# Chosen from the benchmarks in idea.md Appendix L: the only model measured as
+# responsive on this CPU.
 DEFAULT_MODEL = "llama3.2:1b"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_CLOUD_BASE_URL = "https://api.openai.com/v1"
@@ -185,7 +186,7 @@ class Settings(BaseModel):
     # first one and then the strict 60 s per-chunk timeout applies.
     first_token_timeout_s: float = Field(default=300.0, gt=0)
     database_path: Path = Field(default_factory=_default_database)
-    # PostgreSQL in Docker; empty means "use the SQLite file above".
+    # PostgreSQL URL when you run one; empty means "use the SQLite file above".
     database_url: str = ""
     workspace_dir: Path = Field(default_factory=_default_workspace)
     searxng_url: str = ""

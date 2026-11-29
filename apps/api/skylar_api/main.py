@@ -1,11 +1,11 @@
 """The Phase 4 API: streaming chat, saved history, and a token on every route.
 
 Compared with the walking skeleton, the messages now live in SQLAlchemy tables
-(PostgreSQL in Docker, SQLite for local work), older turns are summarised instead
+(PostgreSQL when configured, SQLite for local work), older turns are summarised instead
 of silently dropped, every failure has one JSON shape, and the API refuses to
 start without an access token unless that is turned off on purpose.
 
-Stopping follows the contract in `idea/02-architecture.md`: a client disconnect
+Stopping follows the contract in `idea/idea.md`: a client disconnect
 halts the stream, the text produced so far is saved once with `stopped` set, and
 the run ends with `{"stopped": true}` rather than an error.
 """

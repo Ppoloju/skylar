@@ -4,8 +4,9 @@ Run it from the project root:
 
     uv run alembic -c apps/api/alembic.ini upgrade head
 
-Inside the container the entrypoint runs this before uvicorn, so a fresh volume
-gets its tables before the first request.
+`scripts/tasks.py run` and `scripts/tasks.py migrate` call the same upgrade
+before uvicorn starts, so a fresh database gets its tables before the first
+request.
 """
 
 from __future__ import annotations

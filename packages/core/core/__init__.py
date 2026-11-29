@@ -1,6 +1,6 @@
 """SKYLAR core: config, logging, errors, domain types, prompts and untrusted text.
 
-Implemented in Phase 3. See ``idea/02-architecture.md``.
+Implemented in Phase 3. See ``idea/idea.md``.
 """
 
 from core.config import PROJECT_ROOT, Settings, load_env_file

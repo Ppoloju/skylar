@@ -1,6 +1,6 @@
 """SKYLAR LLM layer: providers, router, retries and fallback.
 
-Implemented in Phase 3. See ``idea/02-architecture.md``.
+Implemented in Phase 3. See ``idea/idea.md``.
 """
 
 from llm.cloud import CloudProvider

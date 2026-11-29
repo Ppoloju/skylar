@@ -1,4 +1,4 @@
-"""The backend the Playwright test talks to: fake model, temporary SQLite, no Docker.
+"""The backend the Playwright test talks to: fake model, temporary SQLite, no Ollama.
 
 It listens on 127.0.0.1:8000 so the app's `/api` proxy reaches it, and uses the
 same token the test puts in `sessionStorage`.

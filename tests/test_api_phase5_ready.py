@@ -1,7 +1,7 @@
 """What Phase 5 reads before it draws anything: models, audit, settings and Stop.
 
 Each test uses the same fake provider and temporary SQLite file as the Phase 4
-suite, so the whole file runs offline and without Docker.
+suite, so the whole file runs offline and without a database server.
 """
 
 from __future__ import annotations

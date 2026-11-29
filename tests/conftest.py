@@ -1,4 +1,4 @@
-"""Shared test setup: settings that need no Docker, a database in a temp folder."""
+"""Shared test setup: settings that need no server, a database in a temp folder."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from core.config import Settings
 
 @pytest.fixture
 def settings_factory(tmp_path: Path) -> Callable[..., Settings]:
-    """Build settings that point at a fresh SQLite file and need no Docker."""
+    """Build settings that point at a fresh SQLite file and need no server."""
 
     def make(**overrides: object) -> Settings:
         values: dict[str, object] = {

@@ -1,4 +1,4 @@
-"""Alembic and the models must agree, or a fresh container starts with no tables."""
+"""Alembic and the models must agree, or a fresh database starts with no tables."""
 
 from __future__ import annotations
 
