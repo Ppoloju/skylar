@@ -41,7 +41,7 @@
 13. Security and privacy
 14. The avatar (Figma): a living companion on screen
 
-**Part II — The repository, the plan and operations** (Sections 15 to 21)
+**Part II — The repository, the plan and operations** (Sections 15 to 22)
 
 15. The monorepo: structure, splitting later, the old project, setup
 16. Implementation plan (phases, gates, progress ledger)
@@ -50,6 +50,7 @@
 19. Coding tools, rules files and commit hygiene
 20. Risks, open questions, glossary, changelog
 21. Time estimate with free tools
+22. Your technical profile, and the token-efficiency track
 
 **Part III — Appendices**
 
@@ -74,6 +75,8 @@
 | Voice, memory, models or agents in depth | Sections 5 to 12, Appendices D and H |
 | Security, costs or data stores | Section 13, Appendices F and G, Sections 17 and 18 |
 | Time and scope | Section 21 |
+| Fewer tokens, faster replies | Section 22.4, and `research.md` Part VII |
+| What you can build yourself, given your skills | Section 22.1 |
 
 
 ---
@@ -381,6 +384,7 @@ These are limits that code enforces, not wishes. Anything over budget is trimmed
 11. **Structured data, not prose.** Store facts as small records (JSON or graph edges). Do not paste raw emails or pages into prompts.
 12. **Do heavy work when idle.** Build graph summaries and consolidations while you are away, not while you are talking.
 13. **Measure.** Log tokens used per turn and per feature, and show them in the dashboard. You cannot reduce what you do not measure.
+14. **Compress at the model boundary, not only in the text.** A shorter prompt, a reused KV cache (prefix caching), a smaller weight format (quantisation) and a shorter reply are four different savings that multiply badly if you assume they add up. Section 22.4 is the track; `research.md` Part VII is the evidence.
 
 ### 5.5 The graph-first design ("Skylar Graph")
 
@@ -2627,6 +2631,92 @@ Multiply every remaining estimate by that ratio. Do it again after Gate 5 and Ga
 | SentinelMind: stop after S4 (no Java platform, no paper) | about 120 to 190 |
 | Ship only M1 to M3 first | everything after Phase 9 (about 395 to 626) |
 | Skip the container and cluster work | already removed: no containers (ADR-017) |
+
+---
+
+## 22. Your technical profile, and the token-efficiency track
+
+### 22.1 What you brought to this plan
+
+This list arrived after the plan was written. It changes no scope, but it changes two things:
+what you can build yourself, and which research direction is yours rather than generic.
+
+| Group | What you have | Where it lands in SKYLAR |
+|---|---|---|
+| ML and deep learning | Transformers from scratch, GPT-style decoder-only models, YOLOv8, ensembles, character-level LMs, automatic differentiation, neural networks | Phase 8 model laboratory; the three-speed router in Section 9.1; every token experiment in 22.4 |
+| Model optimisation | PTQ, QAT, pruning, LoRA, PEFT, edge-AI optimisation | The quantised GGUF catalogue in Section 7.1; the small models in Section 8; Phase 11 hardening |
+| ML engineering | Preprocessing, pipelines, feature engineering, evaluation, deployment, fraud detection, computer vision | SentinelMind M02 and M03 (Appendix A); experiment discipline everywhere, including `research.md` |
+| Generative AI and LLMs | GPT architecture, multi-head attention, causal masking, BPE, transformer architecture, fine-tuning | The persona prompt (Section 9.4), the graph-first prompt assembly (Section 5.5), Lever 0 and Lever 1 in 22.4 |
+| Edge AI and embedded | Raspberry Pi deployment, constrained hardware, lightweight models, assistants, edge inference | Section 12 (other devices), the local-first rule in Section 13.3, the CPU numbers in `research.md` 39 |
+| Cloud and DevOps | Docker, GitHub Actions, CI/CD, AWS, Linux, systemd | Phase 1 quality gates, Phase 11, the optional hosted pieces in Section 6.5 |
+| Computer vision | YOLOv8s, object detection, safety-equipment detection, mosaic augmentation, mAP50 | Not in SKYLAR's core loop. It is your portfolio, and it is the closest thing you have to visual-token pruning (a different but related lever) |
+| Programming | Python, PyTorch, Jupyter, Git and GitHub, ML APIs | Everything |
+
+Two things are **not** on the list, and both decide the track below: **tokenizer work** and
+**KV-cache work**. Neither is hard to start — a tokenizer retrain is a weekend, and a KV budget
+is a flag in most serving stacks — but neither can be guessed at. That is what the experiments
+in `research.md` Part VII are for.
+
+What the profile rules **out** as a first project: training a model from scratch to beat a
+quantised 7B on your laptop. You have the skills for it and not the compute. What it rules
+**in**: measuring, compressing and serving small models well, which is where your optimisation
+and edge background is worth more than raw GPU hours.
+
+### 22.2 The focus you asked for, stated plainly
+
+> Fewer words sent, fewer bytes moved, faster processing of each piece.
+
+That is one goal with four separate levers. They are worth separating because each has its own
+literature, its own failure mode, and its own measurement:
+
+| Lever | Question it answers | One-line example |
+|---|---|---|
+| 0. Tokenizer | How many tokens does a word cost? | A larger vocabulary turns 130 tokens into 100 for the same sentence |
+| 1. Context | How many tokens must be sent at all? | Send the graph sub-map instead of the documents; compress what remains |
+| 2. Per-token cost | How much work per token? | Quantised weights, a smaller KV cache, fewer layers executed |
+| 3. Output | How many tokens come back? | A shorter reply, a reasoning budget, a stop condition |
+
+Section 5.4 already lists thirteen practical ways to send less. This section adds the
+machine-side half, and `research.md` Part VII adds what the literature actually measured.
+
+### 22.3 The one rule that governs all four levers
+
+The savings are **not additive**, and the checked literature says so twice: a KV-sparsity
+method that was fastest alone lost its gain when stacked with weight quantisation, and a
+fixed-ratio token-pruning method that looked fine on general benchmarks collapsed on
+document-heavy ones. So:
+
+1. Measure each lever **alone** against the same baseline.
+2. Measure the **combination**, in the order you will ship it.
+3. Report `tokens per turn`, `time to first token`, `tokens per second` and `peak RAM`
+   together. One number alone can always be made to look good.
+
+### 22.4 The track: T1 to T6, beside Phase 8, not instead of it
+
+Small, cheap, and each one ends in a number you can put in a table. Estimated **30 to 50
+hours total**, which is deliberately not added to Section 21's phase table because it runs in
+the idle hours of Phase 8 and Phase 11.
+
+| # | What you do | What you get | Done when |
+|---|---|---|---|
+| T1 | Build the harness: one script that sends a fixed prompt set through a local model and records tokens in, tokens out, TTFT, tok/s and peak RAM | The only instrument that makes the rest meaningful | Three runs of the same prompt differ by under 10% |
+| T2 | Baseline battery: one 3B and one 7B model at Q4_K_M, three prompt lengths (300, 1,000, 2,000 tokens) | A curve, not a single number | The curve is in the dashboard and in `research.md` |
+| T3 | A/B the context lever: raw prompt, graph sub-map only, graph plus prompt compression, graph plus summarisation | Which combination wins at **your** budget | One configuration wins on both quality and tok/s, and the loser is written down |
+| T4 | Retrain a BPE tokenizer on your own corpus (code, notes, email) and measure tokens per document | Tokens per word for your actual data, not for English prose | The new tokenizer's token count is measured on 50 held-out documents |
+| T5 | KV cache: run the smallest model you use with a capped cache at two budgets, on chat and on a reasoning task | Whether cache cutting is safe for your assistant | Accuracy and RAM recorded for both budgets |
+| T6 | Output lever: reply-length caps, a reasoning budget, and structured output instead of prose | A shorter reply that is still correct | Quality scored blind on 20 questions |
+
+What T1 to T6 deliberately do **not** include: training a tokenizer-merged model, or a
+speculative decoder. Both are researched, both need more compute than the laptop has, and both
+are written up as measurements to read rather than reproduce (`research.md` 38 and 39).
+
+### 22.5 Where the detail lives
+
+- **What was measured, by whom, on what hardware:** `research.md` sections 35 to 39.
+- **What nobody in that check has measured, and which of those gaps you could fill:**
+  `research.md` section 40. This is the honest candidate list for a paper of your own.
+- **The experiment protocol with pass criteria:** `research.md` section 41.
+- **The honest limits:** `research.md` section 42.
 
 ---
 
