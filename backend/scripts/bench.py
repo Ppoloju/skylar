@@ -8,7 +8,9 @@ For each model it reports time to first token, generation speed, total time and
 the highest memory the Ollama processes reached. Embeddings are measured too when
 an embedding model is installed. Nothing leaves the machine.
 
-Only the standard library is used, so the numbers do not depend on extra packages.
+The Ollama calls and the memory probe live in `ollama_client.py`, shared with
+`token_bench.py` (T1) and `prompt_curve.py` (T2), so all three mean the same thing
+by "time to first token". Only the standard library is used.
 """
 
 from __future__ import annotations
@@ -17,162 +19,42 @@ import json
 import os
 import platform
 import statistics
-import subprocess
 import sys
-import threading
 import time
 import urllib.error
-import urllib.request
-from typing import Any
 
-BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+from ollama_client import (
+    BASE_URL,
+    Completion,
+    MemorySampler,
+    complete,
+    installed_models,
+    post,
+    unload,
+    warm_up,
+)
+
 PROMPT = "Explain in three short sentences how a local language model turns a prompt into text."
 NUM_PREDICT = 160
 RUNS = 2
 EMBED_MODEL = "nomic-embed-text"
 
 
-def _post(path: str, payload: dict[str, Any]) -> Any:
-    request = urllib.request.Request(
-        f"{BASE_URL}{path}",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    return urllib.request.urlopen(request, timeout=600)
-
-
-def installed_models() -> list[str]:
-    with urllib.request.urlopen(f"{BASE_URL}/api/tags", timeout=30) as response:
-        data = json.load(response)
-    return [model["name"] for model in data.get("models", [])]
-
-
-def ollama_memory_mb() -> float:
-    """Memory held by the model right now, in MB (Windows only).
-
-    Ollama loads the weights in a child process called `llama-server`, so both
-    names have to be counted. `tasklist` prints nothing useful here, so this asks
-    PowerShell instead.
-    """
-    if platform.system() != "Windows":
-        return 0.0
-    script = (
-        "[int]([math]::Round(((Get-Process -Name ollama*,llama-server* "
-        "-ErrorAction SilentlyContinue | Measure-Object -Property WorkingSet64 "
-        "-Sum).Sum) / 1MB))"
-    )
-    try:
-        result = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", script],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return 0.0
-    text = result.stdout.strip().splitlines()[-1].strip() if result.stdout.strip() else ""
-    return float(text) if text.isdigit() else 0.0
-
-
-class MemorySampler:
-    """Poll model memory in the background and keep the peak.
-
-    Other models may still be loaded, so what matters is how much this run added.
-    """
-
-    def __init__(self) -> None:
-        self.baseline_mb = 0.0
-        self.peak_mb = 0.0
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._loop, daemon=True)
-
-    @property
-    def growth_mb(self) -> float:
-        return max(0.0, self.peak_mb - self.baseline_mb)
-
-    def _loop(self) -> None:
-        while not self._stop.is_set():
-            self.peak_mb = max(self.peak_mb, ollama_memory_mb())
-            self._stop.wait(0.2)
-
-    def __enter__(self) -> MemorySampler:
-        self.baseline_mb = ollama_memory_mb()
-        self.peak_mb = self.baseline_mb
-        self._thread.start()
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self._stop.set()
-        self._thread.join(timeout=2)
-
-
-def stream_once(model: str) -> dict[str, float]:
+def stream_once(model: str) -> Completion:
     """One streamed completion: time to first token, tokens/sec, total seconds."""
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": PROMPT}],
-        "stream": True,
-        "keep_alive": "5m",
-        "options": {"temperature": 0.2, "num_predict": NUM_PREDICT},
-    }
-    started = time.perf_counter()
-    first_token: float | None = None
-    final: dict[str, Any] = {}
-    with _post("/api/chat", payload) as response:
-        for raw in response:
-            chunk = json.loads(raw)
-            if chunk.get("message", {}).get("content") and first_token is None:
-                first_token = time.perf_counter() - started
-            if chunk.get("done"):
-                final = chunk
-    total = time.perf_counter() - started
-    eval_count = float(final.get("eval_count", 0))
-    eval_ns = float(final.get("eval_duration", 1))
-    return {
-        "ttft_s": first_token if first_token is not None else total,
-        "tok_per_s": eval_count / (eval_ns / 1e9) if eval_count else 0.0,
-        "total_s": total,
-        "tokens": eval_count,
-    }
-
-
-def unload(model: str) -> None:
-    """Ask Ollama to free a model before the next one is loaded.
-
-    This machine has 16 GB, so keeping two large models resident at once makes
-    Ollama answer with a 500 error. One model at a time keeps the numbers clean.
-    """
-    try:
-        with _post("/api/generate", {"model": model, "keep_alive": 0}):
-            pass
-    except (urllib.error.HTTPError, urllib.error.URLError, OSError):
-        return
-
-
-def warm_up(model: str) -> None:
-    with _post(
-        "/api/chat",
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": "hi"}],
-            "stream": False,
-            "keep_alive": "5m",
-            "options": {"num_predict": 1},
-        },
-    ):
-        pass
+    return complete(model, PROMPT, predict=NUM_PREDICT, keep_alive="5m", temperature=0.2)
 
 
 def benchmark_chat(model: str) -> dict[str, float]:
     warm_up(model)
-    samples: list[dict[str, float]] = []
+    samples: list[Completion] = []
     with MemorySampler() as sampler:
         for _ in range(RUNS):
             samples.append(stream_once(model))
     return {
-        "ttft_s": statistics.median(s["ttft_s"] for s in samples),
-        "tok_per_s": statistics.median(s["tok_per_s"] for s in samples),
-        "total_s": statistics.median(s["total_s"] for s in samples),
+        "ttft_s": statistics.median(s.ttft_s for s in samples),
+        "tok_per_s": statistics.median(s.tok_per_s for s in samples),
+        "total_s": statistics.median(s.total_s for s in samples),
         "added_mb": sampler.growth_mb,
     }
 
@@ -193,12 +75,16 @@ def benchmark_embeddings(model: str) -> dict[str, float] | None:
     try:
         # An embedding model has no chat endpoint, so no warm-up call here.
         started = time.perf_counter()
-        with _post("/api/embed", {"model": model, "input": texts}):
+        with post("/api/embed", {"model": model, "input": texts}):
             pass
         elapsed = time.perf_counter() - started
     except (urllib.error.HTTPError, urllib.error.URLError, OSError):
         return None
-    return {"embeddings": float(len(texts)), "per_second": len(texts) / elapsed, "total_s": elapsed}
+    return {
+        "embeddings": float(len(texts)),
+        "per_second": len(texts) / elapsed,
+        "total_s": elapsed,
+    }
 
 
 def main(argv: list[str]) -> int:
