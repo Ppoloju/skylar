@@ -1,0 +1,40 @@
+{
+  "query": "searxng json api",
+  "number_of_results": 4,
+  "results": [
+    {
+      "title": "Search API - SearXNG Documentation",
+      "url": "https://docs.searxng.org/dev/search_api.html",
+      "content": "The search API can be used to query results in JSON format.",
+      "engine": "duckduckgo",
+      "score": 3.5
+    },
+    {
+      "title": "searxng/searxng: SearXNG is a free internet metasearch engine",
+      "url": "https://github.com/searxng/searxng",
+      "content": "Users are neither tracked nor profiled.",
+      "engine": "github",
+      "score": 2.0
+    },
+    {
+      "title": "",
+      "url": "https://example.org/untitled",
+      "content": "A hit with no title still has a useful URL.",
+      "engine": "qwant",
+      "score": 1.0
+    },
+    {
+      "title": "Run this in the page",
+      "url": "javascript:alert(1)",
+      "content": "A result that must never be turned into a link.",
+      "engine": "spam",
+      "score": 0.5
+    },
+    {
+      "title": "Malformed hit with no URL",
+      "content": "No url field at all.",
+      "engine": "broken"
+    },
+    "not even an object"
+  ]
+}

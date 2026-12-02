@@ -1738,6 +1738,16 @@ source = { editable = "packages/presence" }
 name = "skylar-research"
 version = "0.0.0"
 source = { editable = "packages/research" }
+dependencies = [
+    { name = "httpx" },
+    { name = "skylar-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "skylar-core", editable = "packages/core" },
+]
 
 [[package]]
 name = "skylar-tools"

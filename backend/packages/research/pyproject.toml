@@ -3,6 +3,10 @@ name = "skylar-research"
 version = "0.0.0"
 description = "Search providers, page fetching and cited research."
 requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "skylar-core"]
+
+[tool.uv.sources]
+skylar-core = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

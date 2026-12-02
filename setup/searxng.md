@@ -100,8 +100,10 @@ can reach a prompt.
 ## What this means for Phase 8
 
 - **8.1 is realistic as written.** SearXNG stays the default `SearchProvider` on
-  this laptop, and no Docker is required. The setup above belongs in a small
-  `scripts/` helper that the project owns, so `tasks.py` can start and stop it.
+  this laptop, and no Docker is required. The recipe above is now
+  `backend/scripts/searxng.py start|stop|status`, which installs into
+  `backend/data/searxng/` (git-ignored) and applies all three fixes itself, so
+  none of the commands above have to be typed by hand again.
 - **Treat the patches as project code, not a workflow.** They are three small
   compatibility shims. Put them in a script with a comment naming the upstream
   files they work around, and re-check them after every SearXNG upgrade, because
