@@ -1,6 +1,6 @@
 """One cancellation handle per running chat turn, for the Stop button.
 
-The contract in `idea/idea.md` says every run gets a `run_id` and one
+The contract in `idea/` says every run gets a `run_id` and one
 handle, and that handle is the only way to stop it. A stop is a request, not a
 kill: the chat loop notices the flag between tokens, saves the text already
 shown, and closes the stream with `{"stopped": true}`.

@@ -2,14 +2,14 @@
 
 The research half of the project, kept in one place: what is being asked, why, how it is
 measured, and what the outside literature already answers. It is derived from
-[`idea.md`](idea.md) — Section 15.10 (the sub-module rules) and Appendix A (the SentinelMind
+[the specification](../../idea/README.md) — Section 15.10 (the sub-module rules) and Appendix A (the SentinelMind
 blueprint) — plus independent internet research carried out on **30 November 2026**.
 
-**`idea.md` is not modified by this file.** It stays the single source of truth for scope, and
+**the specification is not modified by this file.** It stays the single source of truth for scope, and
 its ledger (Section 16, Appendix J) is the only place a task is ticked. Nothing here is a
 status change: the module is still **specified, not built**.
 
-What this file adds that `idea.md` does not have:
+What this file adds that the specification does not have:
 
 1. Every research item from Appendix A, collected and read as one argument rather than a
    summary — layers, modules, objectives, hypotheses, maths, data, experiments.
@@ -18,7 +18,7 @@ What this file adds that `idea.md` does not have:
    the published work is subtracted.
 3. A **step-by-step plan** (S1 to S6) with a checkable artefact for each step.
 4. **Verified literature, datasets and standards** with links, licences and dates — because
-   `idea.md` says plainly that its own five literature anchors were never checked. Three of
+   the specification says plainly that its own five literature anchors were never checked. Three of
    them now have corrections.
 
 ## Two tracks in one file
@@ -33,7 +33,7 @@ it uses the same skills as the first: evaluation discipline, small models, and h
 hardware. It is **not** part of SentinelMind's scope and does not change its contribution
 claims. Parts I to VI are unaffected by Part VII.
 
-Read `idea.md` Section 15.10 and Appendix A first if the module boundary is unfamiliar. Read
+Read the specification Section 15.10 and Appendix A first if the module boundary is unfamiliar. Read
 this file when you are about to do research work — reading, experiment design, or writing.
 
 ---
@@ -104,11 +104,11 @@ Copied from Appendix A, because every later section assumes it:
 
 | Source | What it contributes |
 |---|---|
-| `idea.md` §15.10 | Module isolation rules, manifest, folder layout, build order S1 to S6 |
-| `idea.md` Appendix A.1 to A.2 | Why it is a sub-module, and the boundary table |
-| `idea.md` Appendix A.3 | The read-only adapter contract to SKYLAR's Security Advisor |
-| `idea.md` Appendix A.5 | The whole blueprint: title, layers, modules, objectives, maths, data, experiments |
-| `idea.md` Appendix A.6 | Fit with the laptop (one heavy workload at a time, Colab for training) |
+| the specification §15.10 | Module isolation rules, manifest, folder layout, build order S1 to S6 |
+| the specification Appendix A.1 to A.2 | Why it is a sub-module, and the boundary table |
+| the specification Appendix A.3 | The read-only adapter contract to SKYLAR's Security Advisor |
+| the specification Appendix A.5 | The whole blueprint: title, layers, modules, objectives, maths, data, experiments |
+| the specification Appendix A.6 | Fit with the laptop (one heavy workload at a time, Colab for training) |
 | `modules/sentinelmind/module.yaml` | The enforced permissions and ports |
 | This file, Part IV | What the internet says about each of those claims, as of 30 Nov 2026 |
 
@@ -156,7 +156,7 @@ implements it, and when it counts as done.
 | M09 | Recovery Verification Engine | Post-action state | Pass/fail per mandatory check | Integrity, containment, config, backup checks | Success requires all mandatory checks, not a high average |
 | M10 | Adaptive Learning Engine | Outcomes, drift signals | Candidate models, drift report | Drift detection, validated offline updates | A drifted model is caught before quality is reported |
 
-`idea.md` states M01's first scope explicitly and it is easy to lose: **start with dataset
+the specification states M01's first scope explicitly and it is easy to lose: **start with dataset
 ingestion, not privileged live monitoring.** Live collection on a laptop invites permission
 problems, privacy problems and irreproducible captures. Datasets first, always.
 
@@ -485,7 +485,7 @@ limitation instead of ticking the step.
 
 ## Part V — Internet research (checked 30 November 2026)
 
-`idea.md` says of its own five literature anchors: *"I have not checked these papers or links."*
+the specification says of its own five literature anchors: *"I have not checked these papers or links."*
 This part checks them. It is deliberately blunt, because the value here is knowing which
 default claim to drop before writing a proposal around it.
 
@@ -660,9 +660,9 @@ effort.
 
 ### 32. Keeping this file honest
 
-- `idea.md` owns scope and status; this file owns understanding. If they disagree, `idea.md`
+- the specification owns scope and status; this file owns understanding. If they disagree, the specification
   wins and this file gets corrected.
-- Nothing in this file is ticked or counted as done. The ledger stays in `idea.md` Section 16
+- Nothing in this file is ticked or counted as done. The ledger stays in the specification Section 16
   and Appendix J.
 - When a check fails, the failure is written here next to the step, not deleted. A research log
   that only records successes is not a research log.
@@ -744,7 +744,7 @@ answers it for your files.
 
 Four families, in ascending order of how much they change the text.
 
-**(a) Selection — send less of the source.** This is `idea.md` section 5.5 (the graph
+**(a) Selection — send less of the source.** This is the specification section 5.5 (the graph
 sub-map), and it is the only lever that needs no model at all. One measured warning: byte-exact
 deduplication of retrieved chunks removes only **0.16% of a corpus and 0.07% per query** on
 BeIR (*Byte-Exact Deduplication in RAG*, arXiv 2605.09611, 10 May 2026). Deduplication is not
@@ -928,7 +928,7 @@ T1 is worthless to skip.
 | T7 | Does speculation help this CPU? | 3 draft/target pairs x 3 task types, acceptance and tok/s | A break-even point is reported, even if it is "never" | 4 to 6 |
 | T8 | Do the winners stack? | Best configuration from T3, T5, T6, T7 together | Combined gain is measured, not added | 4 to 6 |
 
-Total: **34 to 53 hours**, which matches the 30 to 50 estimated in `idea.md` section 22.4.
+Total: **34 to 53 hours**, which matches the 30 to 50 estimated in the specification section 22.4.
 
 **What a result is allowed to claim.** "Configuration X gave N% fewer tokens and M% lower
 TTFT at equal blind quality on K questions, on this laptop" is a claim. "Token compression
@@ -944,6 +944,6 @@ speculation, stacking) are kept in the text rather than averaged away.
   tok/s table (third-party bench). They are labelled where used.
 - The gap list in section 40 is a claim about **what this check found**, not about the state of
   the world. Absence of a paper in a search is not absence of the paper.
-- No experiment here has been run. `idea.md`'s ledger remains the only record of what is done,
+- No experiment here has been run. the specification's ledger remains the only record of what is done,
   and nothing in Part VII is ticked.
 

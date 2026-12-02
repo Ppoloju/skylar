@@ -1,0 +1,276 @@
+{
+  "machine": "Intel64 Family 6 Model 142 Stepping 9, GenuineIntel | Windows",
+  "model": "llama3.2:1b",
+  "prompts": [
+    {
+      "name": "short-fact",
+      "tokens_in": 43,
+      "tokens_out": 21,
+      "ttft_s": 4.1406,
+      "tok_per_s": 11.42,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 2.37,
+        "tok/s": 7.72,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 43,
+          "tokens_out": 21,
+          "ttft_s": 4.164,
+          "tok_per_s": 11.54,
+          "total_s": 6.0333,
+          "load_s": 2.8361,
+          "prefill_s": 1.3119,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 43,
+          "tokens_out": 21,
+          "ttft_s": 4.0658,
+          "tok_per_s": 11.42,
+          "total_s": 5.87,
+          "load_s": 2.5803,
+          "prefill_s": 1.4344,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 43,
+          "tokens_out": 21,
+          "ttft_s": 4.1406,
+          "tok_per_s": 10.66,
+          "total_s": 6.1137,
+          "load_s": 2.7589,
+          "prefill_s": 1.3479,
+          "peak_mb": 1542
+        }
+      ]
+    },
+    {
+      "name": "short-chat",
+      "tokens_in": 37,
+      "tokens_out": 44,
+      "ttft_s": 4.0832,
+      "tok_per_s": 10.63,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 35.14,
+        "tok/s": 8.69,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 37,
+          "tokens_out": 44,
+          "ttft_s": 4.0787,
+          "tok_per_s": 11.38,
+          "total_s": 7.9246,
+          "load_s": 2.8569,
+          "prefill_s": 1.1435,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 37,
+          "tokens_out": 44,
+          "ttft_s": 5.5137,
+          "tok_per_s": 10.45,
+          "total_s": 9.7292,
+          "load_s": 4.3182,
+          "prefill_s": 1.1546,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 37,
+          "tokens_out": 44,
+          "ttft_s": 4.0832,
+          "tok_per_s": 10.63,
+          "total_s": 8.2328,
+          "load_s": 2.8328,
+          "prefill_s": 1.213,
+          "peak_mb": 1542
+        }
+      ]
+    },
+    {
+      "name": "explain",
+      "tokens_in": 42,
+      "tokens_out": 88,
+      "ttft_s": 4.066,
+      "tok_per_s": 10.28,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 13.68,
+        "tok/s": 7.71,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 42,
+          "tokens_out": 88,
+          "ttft_s": 4.066,
+          "tok_per_s": 10.95,
+          "total_s": 12.1276,
+          "load_s": 2.8289,
+          "prefill_s": 1.1971,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 42,
+          "tokens_out": 88,
+          "ttft_s": 3.9407,
+          "tok_per_s": 10.28,
+          "total_s": 12.5174,
+          "load_s": 2.7333,
+          "prefill_s": 1.1392,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 42,
+          "tokens_out": 88,
+          "ttft_s": 4.4971,
+          "tok_per_s": 10.16,
+          "total_s": 13.1654,
+          "load_s": 3.1486,
+          "prefill_s": 1.2989,
+          "peak_mb": 1541
+        }
+      ]
+    },
+    {
+      "name": "code",
+      "tokens_in": 57,
+      "tokens_out": 77,
+      "ttft_s": 4.7073,
+      "tok_per_s": 10.29,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 6.06,
+        "tok/s": 9.34,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 57,
+          "tokens_out": 77,
+          "ttft_s": 4.7073,
+          "tok_per_s": 11.22,
+          "total_s": 11.5808,
+          "load_s": 3.0535,
+          "prefill_s": 1.6371,
+          "peak_mb": 1543
+        },
+        {
+          "tokens_in": 57,
+          "tokens_out": 77,
+          "ttft_s": 4.8145,
+          "tok_per_s": 10.29,
+          "total_s": 12.3066,
+          "load_s": 3.1968,
+          "prefill_s": 1.5932,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 57,
+          "tokens_out": 77,
+          "ttft_s": 4.5292,
+          "tok_per_s": 10.26,
+          "total_s": 12.0883,
+          "load_s": 2.9029,
+          "prefill_s": 1.61,
+          "peak_mb": 1544
+        }
+      ]
+    },
+    {
+      "name": "structured",
+      "tokens_in": 43,
+      "tokens_out": 51,
+      "ttft_s": 4.358,
+      "tok_per_s": 10.44,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 4.17,
+        "tok/s": 11.56,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 43,
+          "tokens_out": 51,
+          "ttft_s": 4.4277,
+          "tok_per_s": 11.49,
+          "total_s": 8.7584,
+          "load_s": 2.9393,
+          "prefill_s": 1.3504,
+          "peak_mb": 1543
+        },
+        {
+          "tokens_in": 43,
+          "tokens_out": 51,
+          "ttft_s": 4.358,
+          "tok_per_s": 10.44,
+          "total_s": 9.2492,
+          "load_s": 2.9848,
+          "prefill_s": 1.3041,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 43,
+          "tokens_out": 51,
+          "ttft_s": 4.2458,
+          "tok_per_s": 10.29,
+          "total_s": 9.2163,
+          "load_s": 2.8813,
+          "prefill_s": 1.3066,
+          "peak_mb": 1544
+        }
+      ]
+    },
+    {
+      "name": "long-context",
+      "tokens_in": 281,
+      "tokens_out": 92,
+      "ttft_s": 10.6331,
+      "tok_per_s": 9.51,
+      "peak_mb": 1572,
+      "spreads": {
+        "TTFT": 2.83,
+        "tok/s": 12.02,
+        "out tok": 0.0
+      },
+      "runs": [
+        {
+          "tokens_in": 281,
+          "tokens_out": 92,
+          "ttft_s": 10.6331,
+          "tok_per_s": 10.6,
+          "total_s": 19.2476,
+          "load_s": 2.8474,
+          "prefill_s": 7.7002,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 281,
+          "tokens_out": 92,
+          "ttft_s": 10.6588,
+          "tok_per_s": 9.46,
+          "total_s": 20.4159,
+          "load_s": 2.7847,
+          "prefill_s": 7.851,
+          "peak_mb": 1572
+        },
+        {
+          "tokens_in": 281,
+          "tokens_out": 92,
+          "ttft_s": 10.3578,
+          "tok_per_s": 9.51,
+          "total_s": 20.075,
+          "load_s": 2.6924,
+          "prefill_s": 7.6112,
+          "peak_mb": 1572
+        }
+      ]
+    }
+  ]
+}

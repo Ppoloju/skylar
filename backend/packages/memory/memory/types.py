@@ -1,7 +1,7 @@
 """What a memory is, and which scopes may exist.
 
 Phase 7's first rule is that every memory belongs to exactly one scope, and the
-scope decides who may read and write it (`idea/idea.md`):
+scope decides who may read and write it (`idea/`):
 
 - `user`    facts and preferences about the person, the highest trust.
 - `shared`  knowledge every agent may use; written as a proposal, then reviewed.

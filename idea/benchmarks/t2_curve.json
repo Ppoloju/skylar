@@ -1,0 +1,87 @@
+{
+  "machine": "Intel64 Family 6 Model 142 Stepping 9, GenuineIntel | Windows",
+  "models": {
+    "llama3.2:3b": {
+      "tokens_per_word": 1.119,
+      "points": [
+        {
+          "asked": 300,
+          "tokens_in": 318,
+          "tokens_out": 32,
+          "load_s": 11.7908,
+          "prefill_s": 14.3764,
+          "ttft_s": 26.3405,
+          "ms_per_1k": 45208.95,
+          "tok_per_s": 5.53,
+          "peak_mb": 2593,
+          "quantisation": "Q4_K_M"
+        },
+        {
+          "asked": 1000,
+          "tokens_in": 1000,
+          "tokens_out": 32,
+          "load_s": 7.4345,
+          "prefill_s": 48.3958,
+          "ttft_s": 55.9243,
+          "ms_per_1k": 48395.8,
+          "tok_per_s": 4.37,
+          "peak_mb": 2593,
+          "quantisation": "Q4_K_M"
+        },
+        {
+          "asked": 2000,
+          "tokens_in": 1972,
+          "tokens_out": 32,
+          "load_s": 6.1691,
+          "prefill_s": 95.7723,
+          "ttft_s": 102.0032,
+          "ms_per_1k": 48566.07,
+          "tok_per_s": 3.71,
+          "peak_mb": 2596,
+          "quantisation": "Q4_K_M"
+        }
+      ]
+    },
+    "qwen2.5-coder:7b": {
+      "tokens_per_word": 1.123,
+      "points": [
+        {
+          "asked": 300,
+          "tokens_in": 321,
+          "tokens_out": 32,
+          "load_s": 20.3594,
+          "prefill_s": 33.3972,
+          "ttft_s": 53.7832,
+          "ms_per_1k": 104041.07,
+          "tok_per_s": 2.81,
+          "peak_mb": 4975,
+          "quantisation": "Q4_K_M"
+        },
+        {
+          "asked": 1000,
+          "tokens_in": 1000,
+          "tokens_out": 32,
+          "load_s": 17.3011,
+          "prefill_s": 104.5809,
+          "ttft_s": 122.1517,
+          "ms_per_1k": 104580.91,
+          "tok_per_s": 2.42,
+          "peak_mb": 4975,
+          "quantisation": "Q4_K_M"
+        },
+        {
+          "asked": 2000,
+          "tokens_in": 1969,
+          "tokens_out": 32,
+          "load_s": 18.5629,
+          "prefill_s": 219.2829,
+          "ttft_s": 237.9324,
+          "ms_per_1k": 111367.64,
+          "tok_per_s": 2.32,
+          "peak_mb": 4975,
+          "quantisation": "Q4_K_M"
+        }
+      ]
+    }
+  }
+}

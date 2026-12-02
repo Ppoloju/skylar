@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """T1: run a fixed prompt set through the local model and check the spread.
 
-`research.md` section 41 asks one question before any token saving is claimed:
+`modules/sentinelmind/research.md` section 41 asks one question before any token saving is claimed:
 can the numbers be trusted? This runs the same prompts several times, records
 tokens in and out, time to first token, tokens per second and the highest memory
 the Ollama processes reached, and prints one row per prompt. A metric whose runs

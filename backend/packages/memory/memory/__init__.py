@@ -8,7 +8,7 @@ searched to produce cited passages. Document text reaches a prompt only through
 
 The rules live here; the SQL lives in `skylar_api.db`, which implements
 `MemoryRepository` and `DocumentRepository`. See
-``idea/idea.md``.
+``idea/``.
 """
 
 from memory.documents import (

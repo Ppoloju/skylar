@@ -81,7 +81,7 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap to leave running.** One worker, one API process, per-client rate limits,
   and migrations applied at start.
-- **Honest tests.** 240 Python tests, no network and no model cost, including a
+- **Honest tests.** 257 Python tests (2 Dec 2026), no network and no model cost, including a
   socket guard that fails if a chat makes an outbound connection; 27 Vitest
   component tests and 2 Playwright end-to-end tests for the page.
 
@@ -259,8 +259,28 @@ skylar/
     e2e/                    Playwright test
     openapi.json            the API schema the types are generated from
   modules/                  optional isolated sub-modules; sentinelmind is spec only
-  idea/                     idea.md, the single source of truth
+    sentinelmind/           the SentinelMind spec and its research notes
+  idea/                     the specification, split into ten linked parts
+    README.md               index, reading guide and status
+    part-01 ... part-10     vision, machine, voice, apps, plan, costs, appendices
+    benchmarks/             raw measured results quoted by Appendix L
+  setup/                    the machine, not the product
+    environment.md          this laptop measured, and what it can run
+    free-gpu.md             free online GPUs, their limits and the workflow
+    agentic-ai.md           whether an agent can drive all your apps
 ```
+
+## Documentation
+
+The specification is one document in ten parts. Start at
+[`idea/README.md`](idea/README.md) for the index and the honest status; the part
+you will use most while coding is
+[`idea/part-06-implementation-plan.md`](idea/part-06-implementation-plan.md),
+which holds the phases, the gates and the only ledger of what is done.
+
+The machine has its own folder: [`setup/`](setup/README.md) explains what this
+laptop can actually run, which free GPUs are worth using, and how far an
+app-linking agent can go.
 
 ## API
 

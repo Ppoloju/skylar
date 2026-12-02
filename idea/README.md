@@ -1,0 +1,95 @@
+# SKYLAR — the specification
+
+**A free, local, private, always-listening AI friend, guide and partner, built
+step by step from scratch.**
+
+| | |
+|---|---|
+| Version | 2.0 (ten-part structure). The content is the 1.6 text, split and re-linked |
+| Date | 2 December 2026 |
+| Status | **Working prototype.** Phases 0 to 7 are built and tested. `cd backend && uv run python scripts/tasks.py check` (ruff, format check, mypy, pytest) passed on 2 Dec 2026 with **257 Python tests**. Phase 8 is next. A `[X]` box means done **and** its own check passed |
+| Source of truth | **This folder.** It replaces the single `idea.md` (4,408 lines) split on 2 Dec 2026 into the ten parts below. Nothing else in the repository defines scope |
+| Cost rule | Free only. No paid services, no API keys from other companies |
+| Deployment | None yet. One native Windows process; no containers, no cluster (ADR-017) |
+| Machine | Dell Vostro 14-3468: i3-7100U (2 cores / 4 threads), 15.87 GB RAM, Intel HD 620 (no CUDA GPU). Details in [`../setup/environment.md`](../setup/environment.md) |
+| Repository | One monorepo: `backend/`, `frontend/`, `idea/`, `setup/`, `modules/`, with two self-contained halves that split into two repos without moving code |
+| Sub-modules | `modules/` holds optional, isolated modules. The first is **SentinelMind** (specified, not implemented) |
+
+## Ten parts, in build order
+
+The old file was one 4,400-line document. It is now ten files, each short enough
+to read in one sitting, each linked to the next. The split follows the order the
+project is actually built in: why, on what machine, what is spoken, what it
+touches, then the plan, the money, the time, and the reference appendices.
+
+| # | File | Covers | Open it when |
+|---|---|---|---|
+| 1 | [Vision, requirements and decisions](part-01-vision.md) | Sections 1–3 | You need to know what SKYLAR promises, and why certain choices were made |
+| 2 | [This machine, the workspace and tokens](part-02-machine-and-tokens.md) | Sections 4–5 | You are measuring the laptop, moving the project, or fighting prompt size |
+| 3 | [Voice, models, the brain and the tutor](part-03-voice-models-brain-tutor.md) | Sections 6–10 | You are building conversation, choosing a model, or teaching |
+| 4 | [Apps, automation, agents, security and the avatar](part-04-apps-agents-security-avatar.md) | Sections 11–14 | You are linking an app, adding an agent, or reviewing a security rule |
+| 5 | [The repository, its modules and setup](part-05-repository-and-setup.md) | Section 15 | You need the layout, the split-into-two-repos rule, or setup steps |
+| 6 | [The implementation plan and its gates](part-06-implementation-plan.md) | Section 16 | **You are about to write code.** The only plan of record, and the only ledger |
+| 7 | [Costs, data stores, tooling and risks](part-07-costs-data-tooling-risks.md) | Sections 17–20 | You are choosing a database, a coding tool, or checking a risk |
+| 8 | [Time, technical profile and the token track](part-08-time-and-profile.md) | Sections 21–22 | You are planning weeks, or working on the T1–T6 efficiency track |
+| 9 | [Appendices A–F](part-09-appendices-a-f.md) | SentinelMind, original vision, chat history, architecture, scope, security | You need the deep reason behind a component or a rule |
+| 10 | [Appendices G–M](part-10-appendices-g-m.md) | Tool audit, task board, avatar detail, ADR log, environment, benchmarks, reference notes | You need an ADR, a measured number, or what Paperclip/OpenJarvis actually do |
+
+## How to read it
+
+| You want | Read |
+|---|---|
+| What SKYLAR is and how it should feel | Part 1, then Part 3 (Sections 9–10) and Part 4 (Section 14) |
+| The next task to build | Part 6, phase by phase. Tick nothing without its check |
+| What exists in the repository today, and what does not | Part 5 (15.2, 15.7) and Part 6 |
+| Voice, memory, models or agents in depth | Parts 3 and 4, plus Part 9 (Appendices D and H) |
+| Security, costs or data stores | Part 4 (Section 13), Part 7, Part 9 (Appendix F) |
+| Time and scope | Part 8 (Section 21) |
+| Fewer tokens, faster replies | Part 8 (Section 22.4) and Part 10 (Appendix L) |
+| What this laptop can actually do | [`../setup/environment.md`](../setup/environment.md) |
+| Free GPUs, and whether they can host it | [`../setup/free-gpu.md`](../setup/free-gpu.md) |
+| Whether an agent can drive all your apps | [`../setup/agentic-ai.md`](../setup/agentic-ai.md) |
+
+## Rules that hold across all ten parts
+
+1. **`[]` means not done. `[X]` means done and its own check passed.** No box is
+   ticked because the code "looks right".
+2. **Every phase ends with a Gate.** Do not start the next phase until the gate
+   is fully `[X]`.
+3. **Free only.** Every tool and model has a free option in use.
+4. **Private by default.** Conversations, memories and documents stay on the
+   laptop. Public or synthetic data is the only thing that may reach a shared GPU.
+5. **No co-author or AI-attribution trailers** on commits. See `AGENTS.md`.
+6. **Nothing is deleted to make a status look better.** Gaps are written down
+   (Part 5, 15.7 and Part 6).
+
+## Where things live
+
+```text
+skylar/
+  README.md      what it is and how to run it
+  AGENTS.md      the rules for coding tools
+  backend/       the Python service (FastAPI + packages + tests)
+  frontend/      the React + TypeScript page
+  idea/          this specification, in ten parts
+    README.md    this page
+    part-01 ... part-10
+    benchmarks/  raw measured results quoted by Part 10 (Appendices L)
+  setup/         the machine: profile, free GPUs, agentic limits
+  modules/       optional isolated sub-modules
+  reference/     read-only clones, git-ignored
+```
+
+## What changed on 2 December 2026
+
+- The single `idea.md` was split into the ten parts above. A completeness check
+  compared every heading in the original against the parts: **272 original
+  headings, 0 lost** (the two old `# Part I/II/III` banners are replaced by the
+  ten part titles).
+- The machine profile was corrected to what is actually installed: 2 cores /
+  4 threads, 15.87 GB RAM, Intel HD 620, WSL 2 Ubuntu present but unused by the
+  project.
+- `idea/research.md` was deleted. The token-efficiency track it fed is Section
+  22.4 (Part 8); the measurements it produced are kept in `idea/benchmarks/`.
+- The machine, free-GPU and agentic-AI decisions moved to `setup/`, outside the
+  specification, because they describe the hardware rather than the product.

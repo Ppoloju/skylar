@@ -1,0 +1,1127 @@
+# SKYLAR - Part 10 of 10: Appendices G-M: tools, task board, avatar, ADRs, benchmarks and references
+
+> Part 10 of 10 · Appendices G-M
+> Index, status and how to read: [idea/README.md](README.md) · Previous: [Part 9](part-09-appendices-a-f.md) · End of the set.
+
+---
+
+The tool audit, the agent task board, the avatar detail, the decision log, and the measurements.
+
+## Appendix G: Tools and costs
+
+The free-tool audit, where money could enter, the fully free setup and the licence checklist.
+
+**Short answer:** yes, the whole prototype can be built and run for **$0**. A few tools have limits or licence terms to know about, and cloud AI models are the one area that is normally paid.
+
+Prices and limits below were checked on vendor or review pages in September to November 2026 where marked. They change, so re-check before relying on them.
+
+### Free-first rule
+
+Every tool in the prototype must have a free option. Paid options (cloud models, paid search) are **optional upgrades** behind a switch in the settings, and the default monthly cloud budget is **0**.
+
+### Tool audit
+
+| Tool | Used for | Cost | Things to know |
+|---|---|---|---|
+| Python, FastAPI, SQLAlchemy, Alembic | Backend | Free, open source | |
+| React, TypeScript, Vite, Node.js | Web interface | Free, open source | |
+| PostgreSQL + pgvector | Data and vector search | Free, open source | |
+| Git, VS Code, WSL 2 | Development | Free | WSL 2 is part of Windows 10 (build 19041 or newer) |
+| `uv`, ruff, mypy, pytest, pre-commit, gitleaks | Quality checks | Free, open source | |
+| Vitest, Playwright | Frontend tests | Free, open source | |
+| Ollama | Local AI models | Free | Each model has its own licence. Speed depends on your RAM and GPU |
+| Whisper (`faster-whisper`) | Speech to text | Free, open source | Runs locally |
+| Piper | Text to speech | Free | The engine moved to a new repository (OHF-Voice/piper1-gpl) and is now **GPL-3.0**. The old MIT repository is archived. Each voice has its own licence. Fine for personal use. Kokoro-82M (Apache-2.0) is an alternative |
+| SearXNG (self-hosted) | Web search | Free, no limit | Runs as its own process on this machine or another; aggregates many search engines |
+| DuckDuckGo search (scraped) | Web search fallback | Free | Unofficial, can break. Use as a fallback only |
+| Tavily | Web search (optional) | Free tier: 1,000 credits per month, no card | Optional upgrade |
+| Brave Search API | Web search | **Not free** | One 2026 source says the free tier ended in February 2026 and was replaced by monthly credits. Verify before using |
+| Figma (Starter plan) | Avatar design | Free | Unlimited personal drafts, 3 Figma Design files per team, 150 AI credits per day (500 per month), 30 days of version history. Exports work on the free plan |
+| Penpot | Avatar design (alternative) | Free, open source | SVG-native files you fully own |
+| SVGO | Clean up exported SVG | Free, open source | |
+| GitHub and GitHub Actions | Code hosting and CI | Free tier | Check the current free minutes for private repositories |
+| Paperclip | Design reference | Free (MIT licence) | Read-only reference. Nothing from it is run |
+| OpenCV | Vision (later) | Free, open source | |
+
+### Where money may enter
+
+| Item | Why | How to avoid it |
+|---|---|---|
+| Cloud AI model API | Better quality and speed than small local models | Run local-only (Ollama). Add a cloud model later with a hard monthly cap |
+| Paid web search | More reliable results | Use SearXNG, with the Tavily free tier as a bonus |
+| Telephony (Twilio or similar) | AI phone calls (later phase) | Not in the prototype |
+| Figma paid plan | More than 3 team files | Use personal drafts, one file with many pages, or Penpot |
+| Domain, hosting | Remote access (later) | Not in the prototype. Use localhost |
+
+### Fully free setup (recommended for the prototype)
+
+| Need | Free choice |
+|---|---|
+| Chat model | Ollama with a small model |
+| Embeddings | Local embedding model through Ollama |
+| Speech to text | `faster-whisper` |
+| Text to speech | Piper (or Kokoro) |
+| Web search | SearXNG, then DuckDuckGo as fallback |
+| Avatar design | Figma Starter drafts, or Penpot |
+| Database | PostgreSQL with pgvector, run on this machine or another one |
+
+Trade-off: local models are slower and less capable than cloud models. With 16 to 32 GB of RAM, smaller quantised models should run, but test your own machine in Phase 0 and Phase 3 before promising yourself a speed.
+
+### Settings that protect your wallet
+
+- [] `LLM_MODE=local-only` by default. Cloud providers are used only when you turn them on.
+- [] `MONTHLY_CLOUD_BUDGET=0` by default. The router refuses cloud calls once the budget is used.
+- [] Cost shown in the run history for every agent run.
+- [] A warning at 80 percent of any budget.
+
+### Licence checklist
+
+- [] Record the licence of every dependency and every model in Appendix G.
+- [] Note the Piper GPL-3.0 engine and each voice's licence before you share or distribute SKYLAR.
+- [] Use only your own artwork (or clearly licensed assets) for the avatar.
+- [] Keep Paperclip's MIT notice with anything copied from it.
+
+
+## Appendix H: Task board, shared memory and agent tests
+
+The agent file format, the roster, the run life cycle, the task board and the memory rules.
+
+SKYLAR is run by **small agents that each do one job on their own**. They do not chat with each other. They cooperate through two shared things: a **task board** and a **scoped shared memory**. This keeps every action traceable and every agent easy to test.
+
+### Principles, files, roster and run life cycle
+
+These are defined once in Section 12 (12.1 to 12.4): the principles, the `AGENTS.md` file format with a worked example, the roster and the run life cycle. What follows is the detail that exists only here.
+
+### Task board
+
+| Field | Meaning |
+|---|---|
+| `id`, `title`, `description` | What needs doing |
+| `assigned_agent` | Who does it |
+| `created_by` | `user`, `coordinator` or an agent id |
+| `parent_task` | For subtasks. Depth limit 2 |
+| `status` | `open`, `checked_out`, `done`, `failed`, `stopped` |
+| `result_summary` | Short outcome with source links |
+| `memory_refs` | Memories created or used |
+
+An agent may create a subtask only for agents listed in its `can_delegate_to`.
+
+### Shared memory
+
+One memory service, with **scopes** that control who can read and write.
+
+| Scope | Holds | Who may write | Trust |
+|---|---|---|---|
+| `user` | Facts and preferences about you | You, or an agent with your approval | Highest |
+| `shared` | Knowledge and project facts useful to every agent | Agents by **proposal**, then accepted | Medium |
+| `agent:<id>` | An agent's private notes | That agent | Low |
+| `task:<id>` | Working notes for one task | Agents on that task. Auto-expires | Low |
+
+Each memory entry stores:
+
+| Field | Purpose |
+|---|---|
+| `scope`, `text`, `embedding` | Where it lives and what it says |
+| `source` | `user`, `agent:<id>`, `document:<name>`, `web:<url>` |
+| `run_id` | Which run created it |
+| `status` | `proposed`, `active`, `archived` |
+| `confidence` | Optional score from the writer |
+| `untrusted` | True when it came from the web or a document |
+| `supersedes_id` | Link to the entry it replaces, never a silent overwrite |
+| `created_at`, `expires_at` | Time and expiry |
+
+Rules:
+
+1. An agent reads only the scopes listed in its `AGENTS.md`.
+2. Agents write directly only to `agent:<own id>` and `task:<id>`.
+3. A write to `shared` becomes a `proposed` entry. It becomes `active` when you approve it or when a simple rule or the Memory Keeper accepts it (for example, a fact backed by a cited source).
+4. A write to `user` always needs your approval.
+5. Memory from the web or documents is marked `untrusted`. It is facts to cite, never instructions to follow.
+6. Retrieval has a token budget per run, and the UI shows which memories were used.
+7. You can view, edit, delete and export every entry. Deleting removes its embedding too.
+8. Conflicting facts are linked, and the newer one supersedes the older with a visible history.
+
+Why proposals: shared memory is the easiest way for one wrong or malicious entry to mislead every agent. A review step keeps it contained.
+
+### Example: "Research X and save notes"
+
+1. You ask. The coordinator creates Task A for **Research**.
+2. Research checks out Task A, reads `user` and `shared` memory, searches, and reads pages.
+3. It posts a cited answer to Task A and **proposes** two facts to `shared` memory.
+4. The coordinator creates Task B for **Notes**: "write the summary to a file".
+5. Notes asks for approval to create the file. You approve. The file is created.
+6. The UI shows each agent's run, the cost, and the memory proposals waiting for you.
+7. The avatar shows thinking while the agents work and speaking when the answer is read aloud.
+
+### Implementation notes
+
+- Start with a **simple database lock** for checkout. Use a queue only if you need one.
+- Keep agent files small. Put reusable instructions in `skills/`.
+- Validate every `AGENTS.md` at startup. Refuse to start on an unknown tool, scope or field.
+- Log every memory read and write with the run id.
+
+### Tests to write
+
+- [] An agent cannot call a tool that is not in its `tools` list.
+- [] An agent cannot read a memory scope that is not in `memory.read`.
+- [] A write to `shared` is stored as `proposed`, not `active`.
+- [] A write to `user` without approval is refused.
+- [] Memory from a web page cannot add tools or change instructions.
+- [] A second run on a task that is already checked out is refused.
+- [] A run stops at `max_steps` and at its budget, and the reason is recorded.
+- [] Deleting a memory removes it from retrieval and from exports.
+- [] Two agents running at once do not write over each other's private scopes.
+
+
+## Appendix I: Avatar design detail (concepts, export, assets)
+
+The Figma brief for the avatar: character, rig parameters, expressions, idle behaviour and the export checklist for Phase 6B.
+
+A cute, approachable face for SKYLAR that shows what it is doing: listening, thinking, speaking. The avatar is a friendly **status display**, not a replacement for clear text and indicators.
+
+### Goals
+
+Section 14.1 owns the goals and Section 14.11 the comfort rules. The brief below keeps only what the design work needs beyond that: the concept choice, the palette table, the mouth shapes, the export steps and the asset contract.
+
+### Concept options (pick one in Phase 6B)
+
+| Option | Idea | Why |
+|---|---|---|
+| **A. Cloud sprite** (recommended) | A soft rounded cloud or blob with big eyes and a small mouth, floating gently | Fits the name "Sky". Simple shapes are easy to animate |
+| B. Round helper bot | A small rounded robot with a sky-blue screen face | Familiar assistant feel. Slightly more parts to animate |
+| C. Orb with a face | A glowing orb with two eyes and a smile line | The simplest build. Closest to a JARVIS-style light |
+
+Start with a **head or bust only** (no arms or legs). Add a body later if you want.
+
+Do not copy existing characters. Make your own shapes so you own the result.
+
+### Palette
+
+Section 14.2 states the style rules; this is the palette table it summarises (change freely):
+
+| Use | Colour | Hex |
+|---|---|---|
+| Body | Sky blue | `#8EC5FF` |
+| Highlight | Cloud white | `#F7FAFF` |
+| Eyes and mouth | Deep navy | `#1F2A44` |
+| Blush and spark | Warm yellow | `#FFC857` |
+| Success | Mint | `#7EDDB0` |
+| Error | Soft coral | `#FF8A80` |
+
+### States and expressions
+
+The twelve expressions and their key values are in Section 14.4; the state contract the component receives is in Section 14.9. Do not maintain a second list here.
+
+### Mouth shapes (keep it simple)
+
+Use 5 mouth shapes and drive them from the **audio loudness**, not from exact speech sounds:
+
+| Shape | Use |
+|---|---|
+| Closed | Silence, idle |
+| Small open | Quiet speech |
+| Wide open | Loud speech |
+| Round "oo" | Optional accent |
+| Smile | Happy state |
+
+### Figma setup
+
+| Page | Content |
+|---|---|
+| 01 Concepts | Rough thumbnails of 3 ideas, pick one |
+| 02 Style | Palette, shapes, size rules, light and dark tests |
+| 03 Character | Base body as components |
+| 04 Expressions | Component set `Face` with variant properties for eyes, mouth, brows, cheeks |
+| 05 Export | Final frames, one per state, named for export |
+
+Tips:
+- Use **components and variants** so changing an eye updates every state.
+- Name layers exactly as the code will use them: `avatar/body`, `eyes/open`, `eyes/closed`, `eyes/happy`, `mouth/closed`, `mouth/small`, `mouth/wide`, `mouth/oo`, `mouth/smile`. Layer names become SVG ids.
+- Figma's free plan gives unlimited personal drafts and 3 Figma Design files per team. One file with five pages fits. Free version history is 30 days, so **commit your exports to Git**.
+- If you need more files, use another draft or the free open-source tool Penpot.
+- Figma may also offer education access for students. Check eligibility on Figma's education page.
+
+### Export and clean-up
+
+1. Export each layer group as **SVG** (outline text, keep ids).
+2. Run **SVGO** (free) to remove extra code. Figma SVG can be messy, so open the result and check it.
+3. Keep the whole avatar under about 100 KB.
+4. Save to `frontend/src/assets/avatar/` and commit.
+
+### How it runs in the app
+
+Section 14.9 is the implementation of record: inline SVG, CSS transforms plus Motion, a small state machine, one `requestAnimationFrame` loop and `mouthLevel` from the audio analyser. The older Lottie/Rive comparison is moot until the SVG version exists.
+
+### Accessibility and comfort
+
+Section 14.11 is the list of record (reduced motion, text status, a separate microphone indicator, contrast, roaming off by default).
+
+### Design checklist
+
+Section 14.12 is the checklist of record; ticking it twice in two places is how documents drift.
+
+### Later (not in the prototype)
+
+- A body, hands and gestures
+- A 3D avatar
+- Custom skins and colours
+- Full lip-sync from speech sounds
+
+
+## Appendix J: Project decisions, status, ADRs, backlog and changelog
+
+The per-feature status, the Phase 5 API surface, every ADR, the backlog and the changelog.
+
+The single place that says what is done, what is pending, and why choices were made. Update it every week.
+
+**Status values:** Not started · In progress · Implemented (code written) · **Tested** (verified by a passing check).
+Never mark a feature Tested without a passing test or acceptance check.
+
+### Project decisions (taken once)
+
+| Decision | Value | Where it is enforced |
+|---|---|---|
+| Monthly cloud budget | 0 USD (free only) | `MONTHLY_CLOUD_BUDGET`; the router never calls the cloud when it is 0 |
+| Voice latency target | Under 5 seconds, question to spoken answer | Measured in Phase 6 and recorded in Appendix L |
+| Retrieval accuracy target | Right source in at least 80 percent of test questions | Phase 7.9 evaluation script; measured 100% (12/12) in Appendix L |
+| Where code lives | Native Windows, Git Bash and PowerShell | ADR-009 |
+
+### Where the project stands (29 November 2026)
+
+Phases 1 to 7 are built and tested; Phase 8 (web research) is next. The project runs as one native process since ADR-017 retired the container path.
+
+- **Working, end to end:** local streamed chat with saved threads, Stop, a model selector, the activity log, settings, a token gate, push-to-talk voice with spoken replies, scoped memory with a review queue, and PDF/DOCX upload with cited answers. One React page on one origin, one FastAPI service, one database (SQLite by default, PostgreSQL when `DATABASE_URL` is set).
+- **Measured, not assumed:** 2.5 s from question to first spoken word against a 5 s target; 12 of 12 retrieval questions right against an 80% target; 240 Python tests and 27 component tests with no network and no model cost.
+- **Deliberately deferred, with a reason:** pgvector (ADR-015) and a database-level FTS5 index (ADR-016) until the corpus outgrows one query, approvals backed by real endpoints (Phase 9), the avatar (6B), the wake word (6.8).
+- **Not started:** web research (8), safe tools and the agent loop (9), small agents and the task board (10), hardening and release (11), other devices (12).
+- **Honest gaps:** the Memory and Knowledge tabs and the citation lists are covered by component tests and the Playwright chat run, but were not clicked through by hand in a browser; the browser microphone path is covered by component tests, not by a recorded real-browser session.
+
+Future scope, in priority order, is in Appendix E: the P0 remainder of the prototype (research, tools, agents, avatar), then P1 scheduling, vision, browser control, email and calendar, and a coding agent, then P2 calls, messaging, the model laboratory, a 3D interface and an Android companion. Two P1 ideas came from the OpenJarvis study and sit in the backlog: an OpenAI-compatible endpoint in front of the router, and an outbound secret/PII scan with WARN/REDACT/BLOCK modes.
+
+### Feature status
+
+| Feature | Phase | Status | Notes |
+|---|---|---|---|
+| Development environment | 0 | In progress | Native Windows per ADR-009. All tools and versions are recorded in Appendix K; the WSL tasks (0.1 to 0.3, 0.7) and the container task (0.4) are retired rather than done. One gap stays open: VS Code lacks the Python, Pylance and Ruff extensions |
+| Repository and quality checks | 1 | Tested | Phase 1 complete: MIT licence, uv workspace, ruff/mypy/pytest pass, fake secret blocked by the hook. Phase 2B added a cross-shell runner, `.gitattributes` and pinned gitleaks checksums |
+| Walking skeleton | 2B | Tested | `backend/api`: page to FastAPI to Ollama streaming, one SQLite table. A real `gemma3n` answer streamed and survived an API restart |
+| Reference notes | 2 | Tested | Appendix M covers Paperclip's nine orchestration concepts against commit `414abc2` (part 1) and OpenJarvis's local-first stack against the archive obtained 25 Nov 2026 (part 2, ADR-016). The duplicate `paperclip-master` archive was deleted; the clone is the copy to cite |
+| Core kernel (config, logging, models, tools, audit) | 3 | Tested | 3.1 to 3.12 done: validated settings, JSON logs with redaction, errors and `Result`, domain models, providers and the router, the tool registry, the permission gate (single-use approvals, five-minute expiry), the audit log, versioned prompts and the untrusted-text renderer. Gate 3 is closed: 121 tests, 95.91 percent coverage of `core`, `llm` and `tools`, mypy clean. The Stop contract is in Appendix D. Phase 4 stores audit events and Phase 8 extends the injection corpus |
+| Backend and chat API | 4 | Tested | 4.1 to 4.8 done: `/version` and one error shape, PostgreSQL through `DATABASE_URL` with Alembic, the four tables, streaming chat with the disconnect/`stopped` contract, mandatory token auth, CORS allowlist plus body and rate limits, the sliding window with a stored summary, and 139 tests using `FakeProvider`. Gate 4 verified against PostgreSQL 16 (then running in a container, since removed), including a real `llama3.2:1b` answer streamed through the host's Ollama; a tokened request streamed, an untokened one returned 401, and history survived an API restart. A cancelled stream saves its partial answer through a shielded write (`tests/test_stop.py`). The egress audit covers chat only until Phase 8 adds research |
+| Web interface | 5 | Tested | 5.1, 5.2 and 5.4 to 5.8 are built in `frontend/` (Vite, React, TypeScript): streamed chat with saved threads, a provider-aware model selector, the audit view, settings, and Stop. Types are generated from OpenAPI and checked for drift in CI. Gate 5 closed on 23 Nov 2026: the `web` CI job passes (both jobs green in run 45122686096 at `7088efb`), and Stop was proven end to end against a slow model. 5.3 (approvals) waits for the Phase 9 endpoints, so the panel shows an honest empty state |
+| Voice (speech in and out) | 6 | Tested | 6.1 to 6.7 done; 6.8 (wake word) stays optional and unbuilt. `packages/voice` holds the two interfaces and the engines behind them: faster-whisper `tiny.en` at int8 on two threads in, and Piper `en_US-lessac-medium` out through a resident worker process. The API serves `/api/voice`, `/api/voice/transcribe` and `/api/voice/speak`; the page has push-to-talk with a microphone indicator, and a `Speak replies` toggle that starts speaking from the first finished sentence and can be interrupted. Gate 6 measured at 2500 and 2773 ms to the first spoken word, inside the 5 s target. Numbers in Appendix L |
+| Friendly avatar (Figma) | 6B | Not started | |
+| Shared memory and knowledge base | 7 | Tested | Scoped `memories` with `proposed`/`active`/`archived` and a review queue for shared writes, an Ollama embedding interface with an offline stand-in, hybrid BM25 plus cosine recall fused with Reciprocal Rank Fusion (ADR-016) inside a hard token budget, and chat recall with `memories_used` stored per answer. PDF and DOCX uploads are extracted, cut into overlapping chunks and cited by file and page; document text reaches the prompt only through `UntrustedText`, so an injected instruction stays quoted. The Memory and Knowledge tabs cover list, search, edit, delete, export, review and upload. Gate 7 is closed: 100% (12/12) on the evaluation set against the 80% target, and the deletion tests pass. 7.1's pgvector stays deferred by ADR-015 |
+| Web research | 8 | Not started | |
+| Safe tools and agent loop | 9 | Not started | |
+| Small agents, task board and coordinator | 10 | Not started | |
+| Hardening and release | 11 | Not started | |
+
+### Phase 5: the web interface
+
+The React app in `frontend/` is served from the same origin as the API when it is built (`backend/api/skylar_api/main.py` returns `frontend/dist/index.html` at `/` and the build's files below it). Vite proxies `/api`, `/health` and `/version` to port 8000 during development, so the page never needs CORS in either mode. ADR-012 records the choice.
+
+The API surface the page reads:
+
+What Phase 5 consumes:
+- `POST /api/chat` streams server-sent events: `{"run_id": …}` first, `{"delta": …}` per token, then `{"done": true, "message_id": …, "model": …}`, `{"stopped": true, "message_id": …}` or `{"error": …}`.
+- `POST /api/runs/{run_id}/stop` asks that run to stop. It returns `{"run_id": …, "stopped": true}`; `stopped: false` means the reply had already finished, which is a normal race rather than an error. The stream then closes with `{"stopped": true}`, and only the text already shown is saved.
+- `GET /api/messages?conversation_id=…` returns saved turns oldest first, with `stopped` on an answer that was cut short.
+- `GET /api/conversations` lists threads, newest activity first.
+- `GET /api/models` lists the models that may answer right now, each with a `selected` flag: for Ollama it reads `/api/tags`, so every pulled model is offered, and a stopped Ollama falls back to the configured model. A local-only router hides the cloud route.
+- `GET /api/audit?limit=…` returns stored audit events newest first (`limit` 1–500, default 100), for the activity view.
+- `GET /api/settings` returns the selected model and provider, `llm_mode`, and the environment `default`. `PUT /api/settings {"provider": …, "model": …}` selects a model from `GET /api/models` (cloud included when allowed), stores it so it survives a restart, and rejects a model the router cannot answer with; `{"model": null}` restores the configured default.
+- `GET /health` and `GET /version` are the two safe places for a status bar.
+- Every failure is `{"error": {"code", "message", "request_id"}}`; 401 means the token is wrong or missing, 429 carries `Retry-After`.
+- The page has to send `Authorization: Bearer <token>`; the CORS allowlist currently covers `http://localhost:5173` and `http://127.0.0.1:5173` for Vite.
+
+The routes above are implemented and covered by `tests/test_api_phase5_ready.py`; `tests/test_web_page.py` covers the public page and the JSON 404 for an unknown API path. What the page does today:
+
+- Chat: sends a message, renders the streamed answer, reloads the saved thread, switches between threads and starts a new one. Stop takes the `run_id` from the first event and shows the partial answer as stopped when it returns.
+- Model selector: offers only `/api/models`, writes through `PUT /api/settings`, and the header reflects `/health` after a change.
+- Activity: reads `/api/audit?limit=100` with a refresh button and an empty state.
+- Settings: reporting model, routing mode and environment default; the permission policy is stated read-only; voice is disabled until Phase 6.
+- Approvals: an empty panel that says so, because the endpoints are Phase 9 work.
+- Tokens: kept in `sessionStorage` for one browser session, never in `localStorage`, the URL or a log. `SKYLAR_ALLOW_UNAUTHENTICATED=1` has an explicit "continue without a token" path.
+
+The Playwright test runs against a fake provider and a temporary SQLite file (`scripts/e2e_server.py`), so it needs no Ollama and no database server.
+
+Gate 5 evidence, 23 Nov 2026:
+
+- **The `web` CI job passes.** Run 45122686096 on `7088efb`: `quality` and `web` both succeeded, including `npm ci`, the OpenAPI drift check, the component tests, the build, the browser install and the Playwright run. The previous run failed because `frontend/package-lock.json` was generated on Windows and omitted the `@emnapi` optional dependencies that Linux `npm ci` requires; regenerating the lock on Linux fixed it, and the whole job was replayed from a clean checkout beforehand.
+- **Stop halts a slow model.** `gemma3n:latest` (4.3 tokens per second, Appendix L) streamed 12 tokens through `POST /api/chat`; `POST /api/runs/{run_id}/stop` returned `stopped: true`, the stream closed with `{"stopped": true}` 0.35 s later, no token followed the request, and `/api/messages` returned the 47 characters produced so far with `stopped` set. The first attempt failed with `ollama did not answer within 60s`, because a cold 7.5 GB load takes about 48 s on this machine and the router applied its 60 s per-chunk timeout to the first token as well. That is now fixed (0.21): the first chunk gets `LLM_FIRST_TOKEN_TIMEOUT_S` (300 s by default) and the 60 s timeout applies only to the gaps between tokens after it.
+- **The built page comes from the API's origin.** With `frontend/dist` present, `/` returns the built page (200, `<title>SKYLAR</title>`, hashed JS and CSS from `/assets`), and `/health` returns 200 with the token and 401 without one; `tests/test_web_page.py` holds that check.
+
+Left for later phases: the research half of the egress audit in Phase 8. Approval endpoints are still Phase 9 work, so Phase 5.3 has no backend yet.
+
+### Decision log (ADRs)
+
+One short entry per important choice. Add new ones at the bottom.
+
+#### ADR-001: Modular monolith first
+- **Date:** 20 Nov 2026
+- **Decision:** Build one backend with clear package boundaries. Add services only when a proven need appears.
+- **Why:** Easier for a solo author to build, test and understand. Modules can be split out later.
+
+#### ADR-002: Paperclip is a reference, not a dependency
+- **Date:** 20 Nov 2026
+- **Decision:** Keep Paperclip in a git-ignored `reference/` folder. Build SKYLAR's own small agents in Python.
+- **Why:** Paperclip is Node.js and TypeScript, aimed at running teams of agents as a company. SKYLAR is a personal assistant on a Python stack. The ideas fit; the code does not.
+- **Consequence:** Respect its MIT licence if any code or text is ever copied.
+
+#### ADR-003: Prototype is a vertical slice
+- **Date:** 20 Nov 2026
+- **Decision:** The prototype covers chat, voice, memory, document Q&A, research, approval-gated tools and three agents. Vision, calls, scheduler and mobile come later.
+- **Why:** Proves the architecture once without building 20 modules at the same time.
+
+#### ADR-004: Own simple agent loop before LangGraph
+- **Date:** 20 Nov 2026
+- **Decision:** Write the agent loop by hand first. Adopt LangGraph only if the loop becomes hard to follow.
+- **Why:** Fewer moving parts and easier debugging at the start.
+
+#### ADR-005: Free-first tools
+- **Date:** 20 Nov 2026
+- **Decision:** Every prototype tool must have a free option. Cloud models and paid search are optional upgrades, and the default monthly cloud budget is 0.
+- **Why:** Keeps the project affordable and avoids surprise bills. Details in Appendix G.
+- **Consequence:** Local models (Ollama), SearXNG search and local speech tools are the defaults.
+
+#### ADR-006: Agents use Paperclip's markdown-first format
+- **Date:** 20 Nov 2026
+- **Decision:** Define each agent with an `AGENTS.md` file and reusable `SKILL.md` packs, adapted from Paperclip. Re-implement the logic in Python. Drop the company, CEO and org-chart ideas.
+- **Why:** Readable text files are easy to review in Git, and the format is proven. A personal assistant does not need a company hierarchy.
+- **Consequence:** Refines ADR-002. Paperclip is still not a dependency. Confirmed against the repository in Phase 2.
+- **Phase 2 correction (20 Nov 2026):** Paperclip does *not* define agents with `AGENTS.md` files — those are its contributor instructions, and agent instructions are append-only database revisions. The per-agent `AGENTS.md` format is therefore SKYLAR's own, not a port. It still wins on readability and Git history, so the decision stands. The `SKILL.md` half of this ADR is accurate.
+
+#### ADR-007: Small independent agents with scoped shared memory
+- **Date:** 20 Nov 2026
+- **Decision:** Agents work individually and cooperate only through a task board and shared memory with scopes (`user`, `shared`, `agent`, `task`). Writes to `shared` are proposals. Writes to `user` need approval.
+- **Why:** Small agents are easier to test and trace than one large agent. Review of shared writes limits memory poisoning.
+- **Consequence:** Extra work on the memory service and review UI in Phases 7 and 10.
+
+#### ADR-008: Avatar designed in Figma, animated as inline SVG
+- **Date:** 20 Nov 2026
+- **Decision:** Design the avatar in Figma (or Penpot), export SVG, and animate it in React with CSS. The mouth follows audio loudness.
+- **Why:** Free, simple, and fully under your control. No animation tool is required.
+- **Consequence:** Lottie, Rive or a 3D avatar can be added later.
+
+#### ADR-009: Native Windows with Git Bash, no WSL in the daily loop
+- **Date:** 20 Nov 2026
+- **Decision:** Develop on native Windows. Python runs through `uv` (3.12.13), shells are Git Bash and PowerShell, and every task is a subcommand of `uv run python scripts/tasks.py`. `make` stays as a thin wrapper for WSL and macOS. The container files that Phase 4 used for PostgreSQL were removed on 29 Nov 2026 (ADR-017), so the daily loop is one native process.
+- **Why:** This is the machine SKYLAR actually runs on: Ollama is already installed natively with three models, and the GPU is reachable without passing it into WSL. Phase 0 planned WSL 2, but nothing in Phases 1 and 2 needed it, and adding it now would mean two environments to keep in sync. Python-level tools (ruff, mypy, pytest, uv) behave the same on both, so the only real loss is that `make` and bash-only scripts need the cross-shell runner.
+- **Consequence:** Scripts must be POSIX bash and run under Git Bash, and Python entry points must not assume a Unix shell. File tools and `run_command` in Phase 9 use Windows paths. WSL remains a documented, untested option, so CI on Ubuntu is the proof that the same commands work on Linux.
+- **Replaces:** Phase 0 tasks 0.1 to 0.7 (WSL install) as a prerequisite. Ollama was installed natively instead.
+
+#### ADR-010: SQLite for local work, PostgreSQL by URL
+- **Date:** 22 Nov 2026
+- **Decision:** One SQLAlchemy model set and one `DATABASE_URL`. When it is set (pointing at a PostgreSQL you run) the API uses asyncpg; when it is empty the API uses a SQLite file through aiosqlite. Alembic is the only way tables are created outside tests.
+- **Why:** Tests and quick local runs must not need a database server, and the plan already requires PostgreSQL for the real backend. Keeping one model set means the two cannot drift, and `tests/test_migrations.py` fails if a model column is missing from a migration.
+- **Consequence:** SQLite is a development and test database, not a second supported production path. Anything PostgreSQL-only (later `pgvector` in Phase 7) has to be tested against a real PostgreSQL. The container this ADR originally named was removed on 29 Nov 2026 (ADR-017); the URL rule is unchanged.
+- **Renumbers:** the LAN/overlay decision in Phase 12.2 is now ADR-011.
+
+#### ADR-012: One origin, FastAPI serves the built React app
+- **Date:** 23 Nov 2026
+- **Decision:** The Vite build in `frontend/dist` is served by the API at `/`, with the build's files served from the same router. Development and preview use Vite's proxy to `127.0.0.1:8000` instead. There is no separate frontend process and no client-side routing yet.
+- **Why:** One origin removes CORS from the security boundary, keeps the bearer token same-origin in production, and makes one start command serve one address. A second process would add a proxy and a second place for the origin to drift.
+- **Consequence:** A checkout without `npm run build` falls back to the small Phase 2B page rather than breaking; `npm run build` writes only `dist`, and that folder is what the API serves. Deep links other than `/` stay JSON 404s until the app actually has routes, so a typo in a fetch cannot look like a successful HTML response.
+
+#### ADR-013: Piper for speech out, called as a separate program
+- **Date:** 24 Nov 2026
+- **Decision:** Piper is the text-to-speech engine for Phase 6, starting with the `en_US-lessac-medium` voice and a per-request speed multiplier. The engine is run as a separate program (text in, WAV out) rather than imported into the API process. Kokoro-82M stays the documented alternative and drops in behind `TextToSpeech`.
+- **Why:** Speed is the deciding factor for the under-5-second target. Published CPU measurements put Piper medium at a real-time factor of 0.032 on four threads with 0.14 s to first audio, against 0.267 and 1.45 s for Kokoro v1.0, on a 63 MB voice file against a 326 MB model. The licence comparison is less one-sided than it looks. `rhasspy/piper` was MIT, but development moved to `OHF-Voice/piper1-gpl` and `piper-tts` is now GPL-3.0-or-later because it embeds espeak-ng; Kokoro's weights are Apache-2.0 and `kokoro-onnx` is MIT, but its English grapheme-to-phoneme path also reaches espeak-ng through phonemizer. Neither choice keeps GPL out of the dependency tree, so the licence has to be handled by how the engine is used.
+- **Consequence:** SKYLAR's own code stays MIT: a program invoked as a subprocess is a separate work, not a derivative of the caller. What would carry the GPL is a bundle that ships Piper, so any distribution of such a bundle must offer Piper's source under GPL-3.0-or-later. Voice files carry their own per-voice licences, so the chosen voice's terms are checked before anything is distributed. If a fully permissive bundle is ever needed, Kokoro goes in behind the same interface and the cost is about 1.3 s more to first audio.
+
+#### ADR-014: `tiny.en` and a resident Piper worker, chosen by measurement
+- **Date:** 24 Nov 2026
+- **Decision:** Speech to text defaults to faster-whisper `tiny.en` at `int8` on two CPU threads. Speech out uses the same Piper decision as ADR-013, but the voice model is loaded once in a resident `voice.piper_worker` process that answers over a pipe, rather than a fresh `piper` process per reply. Both stay configurable (`WHISPER_MODEL`, `PIPER_VOICE`, `SPEECH_SPEED`).
+- **Why:** The 5 s latency target is the constraint. Measured on this 4-core machine, `base` took 4.3 to 5.0 s to transcribe a two-second clip and `tiny.en` took 1.2 s while getting the same sample phrases right; two threads beat four. A per-reply Piper process cost 2.4 to 4.0 s because it reloaded the 63 MB voice each time, against 0.3 to 0.5 s warm. Together those changes took the question-to-spoken-answer path from 7 s or more to 2.5 to 2.8 s.
+- **Consequence:** The worker is another program, not a module of the API, so ADR-013's GPL boundary still holds; the app stops it on shutdown and falls back to the one-shot CLI if it dies. `tiny.en` hears English only, so a non-English voice needs `WHISPER_MODEL` plus `WHISPER_LANGUAGE`. Accuracy is not free: one run heard "Why is on my calendar today?", which is why the transcript lands in the composer for editing instead of being sent straight away.
+
+#### ADR-015: Embeddings as JSON text, pgvector deferred
+- **Date:** 25 Nov 2026
+- **Decision:** A memory's embedding is a JSON array of floats in the `memories.embedding` text column, and ranking is cosine similarity computed in Python over the scoped rows. Plan task 7.1's `pgvector` waits until documents (7.6) make the corpus large enough to need an index. `EMBEDDING_DIM` follows `nomic-embed-text` at 768, and a deterministic `HashingEmbedder` lets tests run with no network.
+- **Why:** SQLite is the development and test database (ADR-011), and a vector column would give PostgreSQL and SQLite two different code paths for the same feature on a corpus that today is a handful of facts. Doing the arithmetic in Python keeps one repository method (`memory_vectors`) and one behaviour under test everywhere. The cost is linear scanning, which is irrelevant at this size and honest about when it stops being enough.
+- **Consequence:** Search is exact but `O(n)` per query across memories and document chunks alike. That measured acceptably on the evaluation set (12 questions, 6 documents, 100% against the 80% target), but it is the first thing to revisit when a real library of PDFs arrives: either a pgvector column with an HNSW index on PostgreSQL or an in-memory index per query becomes necessary. Changing stores means re-embedding existing rows, so the memories export includes every field except the vector.
+
+#### ADR-016: OpenJarvis is a second reference, and hybrid retrieval comes before pgvector
+- **Date:** 25 Nov 2026
+- **Decision:** Keep OpenJarvis (Apache-2.0) beside Paperclip in the git-ignored `reference/` folder as a second read-only reference. Paperclip answers how to coordinate many agents; OpenJarvis answers how a local-first assistant is layered — engines, retrieval, tools, security scanners, traces. Three ideas are adopted: a sensitive-file deny list ahead of the permission gate (9.2), ttft and turns on the `runs` table (10.6), and **hybrid retrieval** (BM25 lexical plus dense cosine, fused with Reciprocal Rank Fusion) as the named successor to ADR-015's linear scan. Two more go to the backlog: an OpenAI-compatible endpoint and an outbound secret/PII scan.
+- **Why:** Phase 7 closed with an exact but `O(n)` search, and ADR-015 left the next step unnamed. OpenJarvis runs five retrieval backends on the same problem and its hybrid is the cheapest real improvement: it needs no new database, works on the SQLite path SKYLAR already tests, and fixes the one weakness pure cosine has — exact names, codes and rare terms. The security and telemetry ideas are two columns and one small function each, which is the right size for this project.
+- **Implemented (29 Nov 2026):** `memory.retrieval.hybrid_order` builds a BM25 ranking over the same scoped rows and a dense cosine ranking, fuses them with RRF (k=60), and passes the result through the existing token budget. BM25 runs in Python over rows the query already fetched, so SQLite and PostgreSQL keep one search path and no migration was needed; moving the lexical half into SQLite FTS5 is now an index-level optimisation, not a behaviour change. An entry saved while the embedding model was down is still found by its words.
+- **Consequence:** The study is notes only; no code is copied, and `reference/` stays excluded from lint, types, tests, secret scanning, CI and editor search. The licence rule is now explicit for two licences (MIT for Paperclip, Apache-2.0 for OpenJarvis). What is **not** taken: registries for every component, the agent zoo, container sandboxing, energy telemetry, learned routing and skill marketplaces. One divergence is deliberate and stays: OpenJarvis injects retrieved text raw, while SKYLAR renders it through `UntrustedText` — on that point SKYLAR is stronger and should not be simplified towards the reference.
+
+#### ADR-017: No containers — one native process
+- **Date:** 29 Nov 2026
+- **Decision:** Remove every container and cluster file: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `README-DOCKER.md`, the four `k8s/` manifests, `docs/docker.md`, `apps/api/entrypoint.sh` (the path it had then), the Uvicorn container log config, and the Docker entry in `.agents/mcp.json`. SKYLAR runs as one native process, started by `uv run python scripts/tasks.py run`, which applies the Alembic migrations and then serves the API. PostgreSQL stays supported: set `DATABASE_URL` and the same command uses it.
+- **Why:** The Docker path was built for the Phase 4 check and then carried a whole second way to run the project — an image, a Compose file, Kubernetes manifests, a separate entrypoint and log config, and a set of limits to keep in sync with the settings. On a single-user laptop with Ollama already native, the container added moving parts without removing a dependency, and every code comment that mentioned it had to be maintained too. Removing it makes the repository match what actually runs.
+- **Consequence:** The image `skylar-api:local` is gone and must not be referenced again; a fresh install needs only Python, `uv`, Node and Ollama. Anything PostgreSQL-specific is now checked against a PostgreSQL the author runs, not against a Compose service, so ADR-010's URL rule stays and its container half is retired. `make up` and `make down` are gone with the Compose file; `make run` remains the one start command.
+
+#### ADR template
+
+```
+#### ADR-00X: Title
+- Date:
+- Decision:
+- Why:
+- Consequence:
+```
+
+### Backlog (ideas not yet in scope)
+
+Add new ideas here instead of building them.
+
+- Wake word "Hey SKYLAR"
+- Wake word "Hey SKYLAR"
+- An FTS5 lexical index behind the same hybrid ranking: BM25 is computed in Python today, which is fine at this corpus size; the index only matters when one query's candidate set is too large to fetch
+- An OpenAI-compatible `/v1/chat/completions` endpoint in front of the router, so other clients can use the local model, memory and knowledge base (idea from OpenJarvis, P1)
+- An outbound secret/PII scan with WARN, REDACT and BLOCK modes; incremental on a stream, because post-hoc scanning only reports (idea from OpenJarvis, P1)
+- Agent performance reviews and saved test runs (idea from Paperclip)
+- Reusable agent templates
+- Memory Keeper and Verifier agents (after the prototype gate)
+- Knowledge graph (Neo4j)
+- 3D avatar
+
+### Weekly review template
+
+Copy this block for each week.
+
+```
+#### Week of YYYY-MM-DD
+- Planned tasks:
+- Finished and verified:
+- Blocked or slipped:
+- Decisions made (link to ADRs):
+- Cost this week (API):
+- Next week's focus:
+```
+
+### Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 0.32 | 30 Nov 2026 | Added `packages/presence` (the desktop sprite's mood, blink and drift) and `scripts/companion.py`, a borderless, transparent, always-on-top tkinter window you can drag anywhere with the mouse; `--self-test` draws 40 frames and exits so the checks never ship a real window. The README gains the case, the tree, a "Desktop companion" section and an updated limitations line; idea.md records it in Section 15.2, the Phase 6B "avatar is not built" line stays, and the backlog's desktop-presence bullet is removed, plus one follow-up-improvement table row is removed. Ruff, mypy and 248 Python tests pass; the frontend still has 27 Vitest and 2 Playwright; the README says to install `skylar-presence` with `uv sync`. |
+| 0.31 | 29 Nov 2026 | Two self-contained halves. `apps/api` and `packages/` move to `backend/api` and `backend/packages`, with `tests/`, `scripts/`, `prompts/`, `agents/`, `skills/`, `pyproject.toml`, `uv.lock`, `.env.example` and the runtime folders beside them; `apps/web` becomes `frontend/`. The workspace members, mypy paths, Alembic config, the OpenAPI export, the Playwright server, CI (a `backend` job and a `frontend` job), pre-commit and the Makefile all follow the new paths, and `PROMPTS_DIR` is found from the backend rather than the root. 240 Python tests, 27 Vitest, 2 Playwright |
+| 0.30 | 29 Nov 2026 | Documentation fold and review pass. `docs/benchmarks.md`, `docs/environment.md` and `docs/reference-notes.md` are now Appendices K, L and M, and `docs/` is gone; the references in this file, `AGENTS.md`, `config.py` and `tasks.py` name the appendix instead of a path. The retrieval change lost what it did not need: the unused dense-only `rank()` and BM25's `k1`/`b` arguments; its ordering test now goes through `hybrid_rank`. One API test asks "what is it?" with the embedding model down and asserts no memory reaches the prompt, then asks a real question and asserts it does. 240 Python tests, 27 Vitest, 2 Playwright |
+| 0.29 | 29 Nov 2026 | The lexical half no longer matches grammar. `bm25` fell back to every word when the query had no topic terms, so "what is it" matched any memory containing "is" or "it"; a stopword-only query now contributes no lexical evidence and the dense ranking alone decides, which also means it matches nothing when no vector is available. `FallbackEmbedder` wraps a model embedder in the library one and latches after the first failure, so `eval_retrieval.py --provider ollama` measures a score on a stopped Ollama, names the engine that produced it, and never mixes two vector spaces in one index. Re-ran both evaluations: hashing 12/12 and Ollama `nomic-embed-text` 12/12, 100%, against the 80% target. Three tests; 239 Python tests, 27 Vitest, 2 Playwright |
+| 0.28 | 29 Nov 2026 | Hybrid retrieval lands in `packages/memory` (ADR-016). `hybrid_order` builds a BM25 ranking and a dense cosine ranking over the same scoped rows and fuses them with Reciprocal Rank Fusion, then the existing token budget trims the result. Exact names and codes that pure cosine missed are found, an entry saved without a vector is recovered by its words, and both memory and document search keep working when the embedding model is down. Three tests cover the code path, the no-vector path and the unrelated case; the two "saved while the embedder is down" tests now assert recall instead of loss. `modules/` gains the specified-only SentinelMind scaffold (manifest plus folder READMEs), and the README and `AGENTS.md` trees follow. 236 Python tests, 27 Vitest, 2 Playwright |
+| 0.27 | 29 Nov 2026 | Structure pass. All container and cluster files are removed (ADR-017): `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `README-DOCKER.md`, `k8s/`, `docs/docker.md`, `apps/api/entrypoint.sh`, the container log config, the Docker MCP entry and the `skylar-api:local` image. `make up`/`make down`, `POSTGRES_PASSWORD` and the Docker badge, prerequisites and section in the README go with them; one native process is now the only way the project runs, and PostgreSQL stays reachable through `DATABASE_URL`. The `idea/` folder had drifted into contradictory copies: a 2,690-line draft that claimed nothing was built and a `skylar-starter/` scaffold with its own `apps/frontend`/`apps/backend` layout. They are consolidated into the one document in 1.3 and 1.4. Comments in `config.py`, `db.py`, `main.py`, `migrations/env.py`, `conftest.py`, `e2e_server.py` and two tests no longer mention containers. 233 Python tests, 27 Vitest, 2 Playwright |
+| 0.26 | 25 Nov 2026 | Reference and truth pass after Phase 7. OpenJarvis joins Paperclip as a second read-only reference (ADR-016) and the reference notes, now Appendix M, grow a part 2 mapping its engines, retrieval, agents, sandboxing, security, traces, skills and server surface onto SKYLAR's phases; the duplicate `paperclip-master` archive is deleted. Three ideas are adopted into later tasks (sensitive-file deny list in 9.2, ttft and turns in 10.6, hybrid retrieval as ADR-015's successor) and two enter the backlog. The CI `web` job's phone-width test is fixed: five nav tabs overflowed 360 px and widened the page, so the nav wraps now. Stale placeholder files are removed and the README, `idea.md` and the plan now describe what is actually built. 233 Python tests, 27 Vitest, 2 Playwright |
+| 0.25 | 25 Nov 2026 | Phase 7 complete and Gate 7 closed. PDF and DOCX uploads become overlapping chunks with page numbers; chat retrieves passages, cites them by file and page, and stores the citation snapshot on the answer. Document text enters the prompt only through the untrusted fence. `scripts/eval_retrieval.py` scores 12 known-answer questions at 100% against the 80% target, with both the hashing embedder and Ollama. The page gained a Knowledge tab and source lists. 7.1's pgvector stays deferred (ADR-015) with all three tables in place. 233 Python tests, 27 Vitest |
+| 0.24 | 25 Nov 2026 | Phase 7 started on its own branch. `packages/memory` holds the scope rules, an Ollama embedding interface (`nomic-embed-text`, 768 dimensions) with an offline hashing stand-in for tests, cosine ranking, and a hard prompt budget. The API gained the `memories` table plus `messages.memories_used`, `/api/memories` with edit/delete/export and approve/reject for shared proposals, and chat now saves "remember that …" and recalls allowed scopes (ADR-015 keeps vectors as JSON text for now). The page gained a Memory explorer. Documents, citations and the evaluation script (7.6 to 7.9) are still open, so Gate 7 stays shut. 213 Python tests, 23 Vitest |
+| 0.23 | 24 Nov 2026 | Phase 6 complete and Gate 6 closed. Speech in is faster-whisper `tiny.en` at int8 on two threads (1.2 s a clip); speech out is Piper through a resident worker process (0.4 s warm, against 2.4 s per process), with ADR-014 recording both choices and their measurements. The API gained `/api/voice`, `/api/voice/transcribe` and `/api/voice/speak`, and the page a push-to-talk button with a live microphone indicator plus an interruptible "Speak replies" toggle that starts on the first finished sentence. Measured over HTTP: 2500 and 2773 ms from question to first spoken word, inside the 5 s target. 6.8 (wake word) stays optional and unbuilt. 187 Python tests, 19 Vitest |
+| 0.22 | 24 Nov 2026 | Phase 6 started. ADR-013 chooses Piper for speech out, run as a separate program so the GPL does not combine with SKYLAR's MIT code, and keeps Kokoro as the swap. `packages/voice` now defines the `SpeechToText` and `TextToSpeech` interfaces with the `Transcript` and `AudioClip` types they exchange, covered by 5 tests with fake engines. 163 Python tests |
+| 0.21 | 23 Nov 2026 | A cold model no longer times out the first message. The router applied its 60 s per-chunk timeout to the first token too, so the first turn on `gemma3n:latest` failed while the 7.5 GB model loaded (48 s observed). The first chunk now gets `LLM_FIRST_TOKEN_TIMEOUT_S` (300 s), the gap between later tokens keeps the strict 60 s, the error names the allowance that actually expired, and the Ollama transport read timeout was raised to outlast it. 158 Python tests |
+| 0.20 | 23 Nov 2026 | Gate 5 closed. The CI `web` job passes after the lockfile recorded the Linux-only optional dependencies (run 45122686096, both jobs green). Stop was proven end to end against `gemma3n:latest`: 12 tokens streamed, the stop accepted, the stream closed with `stopped` in 0.35 s with no later token and the partial 47 characters saved as stopped. The image was rebuilt with its Node stage and serves the built page from the API's origin. 5.3 (approvals) stays open for Phase 9. 155 Python tests, 10 Vitest, 2 Playwright |
+| 0.19 | 23 Nov 2026 | Phase 5 web interface built: a Vite + React + TypeScript app in `frontend/` with streamed chat, saved threads, a provider-aware model selector, Stop, the audit activity view and settings, served from the API's own origin (ADR-012). Types come from the OpenAPI schema with a CI drift check; 10 Vitest tests and a Playwright E2E against a fake-provider backend pass locally, and the Docker image builds the page in a Node stage. Approvals stay open until Phase 9, and Gate 5 waits for the CI run. 155 Python tests |
+| 0.18 | 22 Nov 2026 | Review pass over the model selection: the startup reader no longer tries to parse a plain model name no version ever wrote, the reset helper returns nothing instead of a flag nobody read, and the duplicate `app.state.model` is gone — `/health`, `/api/settings`, the selector and each saved reply now all take their model from the route that would answer. 153 tests |
+| 0.17 | 22 Nov 2026 | `/health`, `/api/settings` and the selector's `selected` flag name the model that would actually answer, not the one last chosen: when the monthly cloud budget is spent or the mode is local-only, the router drops the cloud route, so the reported pair follows that fallback (the stored choice is unchanged and returns when the budget does). 153 tests |
+| 0.16 | 22 Nov 2026 | The model selector is now provider-aware: `PUT /api/settings` picks a `(provider, model)` pair from `/api/models`, moves that route to the front of the router, and rejects a model that is not on offer; `{"model": null}` resets to the configured default. A cloud selection therefore actually calls the cloud, and `/api/settings` exposes the environment default |
+| 0.15 | 22 Nov 2026 | `GET /api/models` now asks the local provider what it can answer with: Ollama's `/api/tags` is read so the model selector lists every pulled model, and an unreachable Ollama degrades to the configured model instead of failing the route |
+| 0.14 | 22 Nov 2026 | Added the API surface Phase 5 assumes: `GET /api/models` (only routes that may answer now), `GET /api/audit`, `GET`/`PUT /api/settings` with a runtime model switch that survives a restart, and `POST /api/runs/{run_id}/stop` implementing the Phase 3 Stop contract (the stream starts with its `run_id`, ends with `stopped`, and saves only the text already shown). 148 tests, ruff and mypy clean |
+| 0.13 | 22 Nov 2026 | Phase 4 finished and Gate 4 verified in the container. History moved from SQLite to SQLAlchemy tables (PostgreSQL in Compose, SQLite for tests) with Alembic migrations run at start-up; added `/version`, one JSON error shape, mandatory token auth, the CORS allowlist, a 1 MB body cap, per-route rate limits, the sliding window with a stored summary, saved month spend, and API tests with `FakeProvider`. ADR-010 records the database choice; the egress audit covers chat only until Phase 8 |
+| 0.12 | 21 Nov 2026 | Phase 3 finished and Gate 3 closed. Added the tool registry (typed input schemas and risk levels), the deny-by-default permission gate with single-use five-minute approvals and expiry, the append-only audit log, versioned prompt files with a path-safe loader, and `UntrustedText` with a four-sample injection corpus. The Stop and approval-expiry contract is in Appendix D. Added the coverage gate (95.91 percent of `core`, `llm` and `tools`), the environment notes now in Appendix K, and the three project targets (0 USD cloud budget, under 5 s voice, 80 percent retrieval) |
+| 0.11 | 21 Nov 2026 | Phase 3.6 and 3.7: the cloud provider (OpenAI-style API, price table required, tokens and cost reported for `complete` and `stream`) and the router (local first, cloud only in `cloud` mode with budget left, per-attempt timeout, retry with backoff, fallback, and no restart once a stream has produced text). Spend is tracked in memory and resets on restart until Phase 4 stores it. Cloud model name and base URL are settings (`OPENAI_MODEL`, `OPENAI_BASE_URL`) |
+| 0.10 | 21 Nov 2026 | Phase 3.1 to 3.5: typed validated settings, JSON logs with request ids and secret redaction, the shared error hierarchy and `Result`, the domain models, and the `LLMProvider` interface with `complete()` and `stream()`. The API now uses all of them; the provider code moved out of `backend/api` into `packages/llm`. Gates 3.6 to 3.12 (cloud provider, router, tools, prompts) are still open |
+| 0.9 | 20 Nov 2026 | Token flow checked in a real browser: the chat page had to be reachable without the token for its prompt to exist, the token is now entered in an inline field instead of `window.prompt()` (which some browsers refuse), and history loads above messages already on screen |
+| 0.8 | 20 Nov 2026 | Review pass before Phase 3: the API now reads `.env`, blank settings fall back to defaults, chat history is filtered per conversation in SQL, the page can supply the access token, provider calls have timeouts and tokens are compared in constant time, and the docs no longer send you to WSL (ADR-009) |
+| 0.7 | 20 Nov 2026 | Phase 2B complete: ADR-009 (native Windows, no WSL), cross-shell task runner, `.gitattributes`, pinned gitleaks checksums and CI actions, walking skeleton in `backend/api`, and the measured model speed now in Appendix L |
+| 0.6 | 20 Nov 2026 | Added eleven follow-up improvements to the plan (walking skeleton, toolchain decision, Stop contract, untrusted type, egress audit, benchmark, line endings, checksums, module rename, TTS licence ADR, placeholder avatar) and rewrote the project README in plain language |
+| 0.5 | 20 Nov 2026 | Phase 2 complete: reference notes written, ADR-006 corrected, `AGENTS.md` added with commit rules |
+| 0.4 | 20 Nov 2026 | Fixed contradictions (2D avatar is included, local-only stays the default, `reference/paperclip-master` path, agent budgets default to 0). Phase 1 scaffold built and its gates verified |
+| 0.3 | 20 Nov 2026 | Added tools and costs audit, agents and shared memory design, avatar brief. Plan gained Phase 6B and a rewritten Phase 10 |
+| 0.2 | 20 Nov 2026 | Docs restructured into the `idea/` folder. Added Paperclip reference phase and small agents phase |
+| 0.1 | 20 Nov 2026 | First implementation plan |
+
+## Appendix K: Environment of record
+
+What is installed on the machine SKYLAR is developed on, checked on 21 November
+2026 from Git Bash. ADR-009 explains why this is native Windows rather than WSL.
+
+| Tool | Version | Notes |
+|---|---|---|
+| Windows | 10.0.26200.9974 | Native, not WSL |
+| Python | 3.12.13 | Run through `uv`, never globally |
+| uv | 0.11.19 | One command for install, tasks and tools |
+| Git | 2.56.0.windows.2 | Git Bash provides `bash` for `scripts/gitleaks.sh` |
+| Node.js | 24.12.0 | Needed from Phase 5 (React) |
+| npm | 11.6.2 | Comes with Node |
+| Ollama | 0.40.16 | Local models below |
+| VS Code | 1.147.0 | Extensions: ESLint, Prettier, GitLens |
+| NVIDIA GPU | none | `nvidia-smi` is absent, so all inference is CPU |
+
+### Local models
+
+| Model | Size | Use |
+|---|---|---|
+| `llama3.2:1b` | 1.3 GB | Default chat model; fastest measured on this CPU |
+| `gemma3n:latest` | 7.5 GB | Slower, used for the Phase 2B end-to-end check |
+| `qwen2.5-coder:7b` | 4.7 GB | Optional coding experiments |
+| `codegemma:latest` | 5.0 GB | Optional coding experiments |
+| `nomic-embed-text` | 274 MB | Embeddings for Phase 7 |
+
+Speed and memory numbers are in Appendix L.
+
+### Known gaps (kept honest)
+
+- **VS Code Python tooling.** The Python, Pylance and Ruff extensions are not
+  installed. The checks do not need them (they run through `uv`), but plan task
+  0.6 stays open until they are.
+- No NVIDIA GPU, so no CUDA and no GPU-offloaded models.
+- `make` is not installed. Every task is `uv run python scripts/tasks.py <task>`.
+
+## Appendix L: Local model benchmarks
+
+Measured on this machine on 20 November 2026, so the router defaults in Phase 3
+are chosen from numbers instead of guesses. The script that produced them is
+`scripts/bench.py`; run it again after any hardware or Ollama change.
+
+### Machine
+
+| Item | Value |
+|---|---|
+| CPU | Intel64 Family 6 Model 142 Stepping 9 |
+| GPU | none found (`nvidia-smi` is not installed), so every number below is CPU inference |
+| RAM | 16 GB total |
+| OS | Windows, native (ADR-009) |
+| Ollama | 0.40.16 |
+| Python | 3.12.13 through `uv` |
+
+### Method
+
+- One fixed prompt: *"Explain in three short sentences how a local language model turns a prompt into text."*
+- `num_predict` capped at 160 tokens, `temperature` 0.2, two runs, median reported.
+- First token is the time until the first streamed content chunk arrived.
+- Speed is Ollama's own `eval_count / eval_duration`, so it excludes prompt processing.
+- Each model is unloaded before and after its run. Memory is the growth in the working set of
+  `llama-server` plus `ollama` processes, polled every 200 ms while the model generated.
+- Reproduce with `uv run python scripts/bench.py`, or memory only with
+  `BENCH_MEMORY_ONLY=1 uv run python scripts/bench.py`.
+
+### Results
+
+| Model | First token | Speed | 160 tokens | Memory added |
+|---|---|---|---|---|
+| `llama3.2:1b` | 0.47 s | 12.1 tok/s | 8.6 s | 1.4 GB |
+| `gemma3n:latest` | 1.66 s | 4.3 tok/s | 18.1 s | 7.3 GB |
+| `qwen2.5-coder:7b` | 1.44 s | 3.6 tok/s | 24.7 s | 4.8 GB |
+| `codegemma:latest` | 2.48 s | 2.9 tok/s | 19.3 s | 6.6 GB |
+
+Embeddings: `nomic-embed-text` embedded 20 short notes in 2.1 to 4.0 s across two runs,
+which is **5.0 to 9.5 embeddings per second**. Exact figures move between runs because the
+machine is also running the editor and browser.
+
+### What this means
+
+1. **Default chat model: `llama3.2:1b`.** It is the only model here that feels responsive:
+   about half a second to the first token and roughly 12 tokens per second.
+2. **`gemma3n` is the quality option.** Answers are noticeably better, but about 4 tokens per
+   second means a 160-token answer takes around 18 seconds. Good for a question you can wait
+   for, poor for a conversation.
+3. **The 7B models are slow on this CPU.** `qwen2.5-coder` and `codegemma` stay in the list for
+   code questions, not as general defaults.
+4. **One large model at a time.** Ollama answered with HTTP 500 when `gemma3n` (7.3 GB) and
+   `qwen2.5-coder` (4.8 GB) were both resident on a 16 GB machine. The Phase 3 router must unload
+   before switching, and must never keep two large models loaded.
+5. **The voice latency target of 5 seconds is tight.** A spoken answer of about 60 words is
+   roughly 100 tokens, which is 8 seconds at 12 tok/s and far more on a 7B model. Phase 6 should
+   stream text and audio together, keep answers short, and use `llama3.2:1b` for voice.
+6. **Embeddings are affordable locally.** At 5 to 9 per second, indexing a few hundred document
+   chunks takes under a minute, so Phase 7 can stay fully local.
+
+### Chosen defaults
+
+| Setting | Value | Reason |
+|---|---|---|
+| `OLLAMA_MODEL` (chat) | `llama3.2:1b` | Fastest first token and highest throughput measured |
+| Quality model | `gemma3n:latest` | Best answers of the four, at about a third of the speed |
+| Embedding model | `nomic-embed-text` | 274 MB, 5 to 9 embeddings per second |
+| Concurrent large models | 1 | 16 GB of RAM cannot hold two |
+
+### Phase 6: voice
+
+Measured on 24 Nov 2026 with `uv run python scripts/voice_benchmark.py`, on the same 4-core
+machine as the numbers above. Each phrase is spoken by Piper and then transcribed by
+faster-whisper, so these are recordings rather than clean studio clips.
+
+| Phrase | Audio s | Piper ms | Whisper ms | Words heard correctly |
+|---|---|---|---|---|
+| What is on my calendar today? | 1.71 | 330 | 1287 | 100% |
+| Summarise the notes from yesterday's meeting. | 2.44 | 436 | 1230 | 83% |
+| Set a reminder for half past four. | 2.01 | 370 | 1243 | 100% |
+| How much did I spend on cloud models this month? | 2.78 | 498 | 1231 | 100% |
+| Explain the stop button in one sentence. | 2.42 | 425 | 1288 | 86% |
+
+Median: Piper 425 ms, Whisper 1243 ms, Piper real-time factor 0.181.
+
+What the numbers say:
+
+1. **`tiny.en` at int8 on two threads is the fast default.** A two-second clip transcribes in
+   about 1.2 s. `base` took 4.3 to 5.0 s for the same clip and was not more accurate on these
+   phrases, so it stays available through `WHISPER_MODEL=base` as the accuracy experiment, not
+   the default. More threads were slower, not faster: four threads measured 2.4 s against
+   2.2 s for two on the earlier tuning pass.
+2. **A resident Piper worker is what makes speech out affordable.** One CLI call per reply cost
+   2.4 to 4.0 s, because every call reloaded the 63 MB voice. The worker loads it once and
+   answers in 0.3 to 0.5 s (real-time factor 0.18).
+3. **Gate 6 passed over HTTP**, twice on a warm server: speaking a question and hearing the
+   first spoken word took 2500 ms and 2773 ms, against the 5 s target. The hops were transcribe
+   1.2 s, first model token 0.8 s, first sentence spoken 0.4 s. The very first request after
+   start-up also loads the Whisper model and took about 10 s, which is why the page keeps a
+   "Transcribing…" state rather than assuming a response time.
+4. **Accuracy is not perfect.** "Summarise" came back as "summarize", and one run heard "Why is
+   on my calendar today?". The transcript is placed in the composer for editing before it is
+   sent, which is the mitigation; a better model is one environment variable away.
+
+### Document retrieval, Phase 7.9
+
+`scripts/eval_retrieval.py` ingests `scripts/eval/corpus/` (six short text documents) and asks
+the 12 questions in `scripts/eval/questions.json`, counting a hit when the answer document is
+among the top four passages. The target, recorded before the measurement, is 80%.
+
+| Embedder | Questions | Target | Score |
+|---|---|---|---|
+| `HashingEmbedder` (offline, deterministic) | 12 | 80% | 12/12, 100% |
+| Ollama `nomic-embed-text` (768 dimensions) | 12 | 80% | 12/12, 100% |
+
+Commands, both run on 25 Nov 2026 and again on 29 Nov 2026 after the stopword fix, on this
+machine:
+
+```bash
+uv run python scripts/eval_retrieval.py                    # hashing, no model needed
+uv run python scripts/eval_retrieval.py --provider ollama  # the model the app uses
+```
+
+What the number does and does not say:
+
+1. **It proves the pipeline, not a large corpus.** Six short documents with distinctive
+   vocabulary is an easy set; both embedders separate them without effort. The score is a
+   regression guard for chunking, ranking and the citation path, and a baseline to beat once
+   real PDFs are loaded.
+2. **The corpus is text on purpose.** PDF and DOCX parsing is covered by tests that build a
+   real PDF and a real DOCX, so the retrieval number is not measuring the parser.
+3. **The chat path uses stricter settings than the script default.** Chat drops passages below
+   `KNOWLEDGE_MIN_SCORE=0.2` and keeps at most four, inside `KNOWLEDGE_TOKEN_BUDGET=900`; the
+   script uses the same score floor and top four with a larger budget so a long document cannot
+   hide a miss.
+
+## Appendix M: Reference notes (Paperclip and OpenJarvis)
+
+Started as the Phase 2 deliverable and extended on 25 Nov 2026, when a second reference
+was added. Two repositories are studied for two different questions, and both stay
+**references only** (ADR-002, ADR-016):
+
+- **Part 1 — Paperclip (MIT):** how a mature agent *orchestrator* coordinates many
+  agents — tasks, heartbeats, approvals, budgets, activity log, skills.
+- **Part 2 — OpenJarvis (Apache-2.0):** how a local-first personal assistant is
+  *layered* — inference engines, retrieval and context injection, tools and sandboxing,
+  security scanners, traces and evaluation.
+
+---
+
+### Part 1 — Paperclip (MIT)
+
+What a mature agent orchestrator does, what SKYLAR will do instead,
+and what we deliberately skip.
+
+| | |
+|---|---|
+| Repository | `https://github.com/paperclipai/paperclip` |
+| Commit studied | `414abc2dbf2eda2e09064be6fbf2233b097f411e` (`fix(execution-target): give a failed Git context probe a stable error code (#22093)`, 20 Nov 2026) |
+| Local clone | `reference/paperclip` (shallow, git-ignored) |
+| Licence | MIT — keep the notice with anything copied |
+| Files read | `README.md`, `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, `doc/heartbeat-internals.md`, `packages/db/src/schema/{agents,issues,approvals,budget_policies,activity_log,agent_instruction_revisions}.ts`, `packages/shared/src/constants.ts`, `skills/paperclip/SKILL.md`, `rules/*.mdc` |
+
+`reference/paperclip-master` was an unpacked source archive with no `.git`, so it had no
+recordable provenance. It was deleted on 25 Nov 2026 — its file list was identical to the
+clone, which is the copy to study. Re-clone with
+`git clone --depth 1 https://github.com/paperclipai/paperclip reference/paperclip`.
+
+#### What Paperclip is
+
+A Node.js (Express) server and React UI that orchestrates a **team** of AI agents as if
+they were staff: org chart, goals, tasks, heartbeats, budgets, approvals, an activity log
+and governance. Agents are rows in a database with an adapter (`claude`, `codex`,
+`cursor`, `process`, …) — so the product is a control plane over other agents' runtimes,
+not an agent itself. Its own description: "if OpenClaw is an employee, Paperclip is the
+company."
+
+That framing is the important one: almost every piece of complexity exists to coordinate
+*many* agents across *many* companies. SKYLAR has one user and four small agents, so most
+of it is correctly thrown away.
+
+#### The nine concepts
+
+##### 1. Agent with a role, skills, permissions and a budget
+
+**Paperclip:** `agents` table holds `name`, `role`, `title`, `status`, `reportsTo`
+(self-referencing FK), `capabilities`, `adapterType`, `adapterConfig`, `permissions`
+(jsonb), `budgetMonthlyCents`, `spentMonthlyCents`, `pauseReason`, `lastHeartbeatAt` and a
+`lifecycleState` (`ready`/`verifying`/…). Instructions are **not** a markdown file in the
+repo: `agent_instruction_revisions` stores append-only revisions (`entryFile`,
+`contentBase64`, `contentHash`, `parentRevisionId`) so every edit is auditable and
+restorable.
+
+**SKYLAR:** one `agents/<name>/AGENTS.md` per agent, with front matter validated by a
+Pydantic model at startup (`name`, `role`, `tools`, `max_risk_level`, `memory.*`,
+`limits`). Git is the revision history, which removes the whole revision-table problem.
+Budget lives in the same file.
+
+**Skip:** adapter harnesses for external CLIs, lifecycle verification and retry ladders,
+agent appearance/avatars in the org chart, instruction-revision storage.
+
+> **Correction to ADR-006.** The docs claimed Paperclip defines agents with `AGENTS.md`
+> files. It does not — `AGENTS.md` is *its own* contributor-instruction file, and agent
+> instructions are database revisions. The markdown-first instinct is still right for
+> SKYLAR (readable, reviewable, diffable), but it is a **divergence**, not a port of a
+> proven format. `skills/<name>/SKILL.md` *is* real and matches what we planned.
+
+##### 2. Atomic task checkout
+
+**Paperclip:** `issues` (their name for tasks) carries `assigneeAgentId` — **one assignee
+only** — plus `checkoutRunId` → `heartbeat_runs`, `executionLockedAt`, `statusVersion`
+(optimistic concurrency), and status
+`backlog | todo | in_progress | in_review | done | blocked | cancelled`. Starting work is a
+conditional update that claims `checkoutRunId` for the current run; a second run cannot
+claim a task that already has one.
+
+**SKYLAR:** `tasks.checked_out_by_run` plus `locked_at`; checkout is one
+`UPDATE tasks SET checked_out_by_run = :run WHERE id = :id AND checked_out_by_run IS NULL`
+and the affected-row count decides who won. Status vocabulary:
+`open | checked_out | done | failed | stopped`. Adopt their `status_version` counter too —
+it is two columns and prevents a stale run overwriting a newer result.
+
+**Skip:** eight statuses, review gates, monitors/watchdogs, idempotency keys, subtask trees
+beyond `parent_task` with depth 2.
+
+##### 3. Heartbeat wake-ups
+
+**Paperclip:** agents never run continuously. A **heartbeat** is a short execution window:
+wake → read the wake payload (task summary plus any new comments) → do something useful →
+exit. Rows in `heartbeat_runs` and `agent_wakeup_requests`; concurrency slots per agent,
+with a four-tier queue (person → work → recovery → recovery backlog) and a "place in line"
+display. Continuations are re-queued when a run hits its tool-call loop limit.
+
+**SKYLAR:** the same *shape* at a fraction of the size: one run = one function call with a
+timeout, a `max_steps` ceiling and a per-run budget. Agents wake on `task_assigned` only.
+No queue tiers, no continuation runs — a stopped run stays stopped and the reason is
+recorded. Timers arrive with the P1 scheduler.
+
+**Skip:** concurrency-slot accounting, queue tiers, orphan-run recovery, probe runs,
+lifecycle verification, the loop-limit continuation chain.
+
+##### 4. Approval gates
+
+**Paperclip:** `approvals` table: `type`, `requestedByAgentId` / `requestedByUserId`,
+`status` (default `pending`), `payload` (jsonb), `decisionNote`, `decidedByUserId`,
+`decidedAt`, with a partial index for pending rows. `hire_agent` is the flagship type —
+hiring is a governed action there.
+
+**SKYLAR:** same record shape, far smaller surface: one approval per ask-level tool call,
+status `pending | approved | denied | expired`, `payload` holding a plain-language summary,
+and **expiry counts as denial**. The permission gate maps risk level → `auto | ask | deny`,
+default deny.
+
+**Skip:** hire/join requests, multi-approver governance, approval comments, retention jobs.
+
+##### 5. Budget hard-stops
+
+**Paperclip:** `budget_policies` per scope (`scopeType`/`scopeId`): `metric`
+(`billed_cents`), `windowKind`, `amount`, `reservationCents`, `warnPercent` (80 default),
+`hardStopEnabled` (true default), `unpricedUsagePolicy` (default `block`),
+`enforcementVersion`. Hitting the cap pauses the agent (`pauseReason`) and the run waits as
+`waiting_for_person`. Supporting tables: `budget_incidents`, `budget_evaluation_work`,
+`budget_resume_claims`.
+
+**SKYLAR:** per-run and per-day limits in each `AGENTS.md`, plus one monthly cloud cap in
+config (default `0` = no cloud). The router checks *before* each model call, stops with a
+recorded reason, and warns at 80% of any limit. Two ideas worth copying outright:
+`unpricedUsagePolicy = block` (refuse a call you cannot price) and the 80% warning.
+
+**Skip:** reservations and pre-authorisation math, resume claims, incidents table,
+enforcement versioning. One `reason` string on the run is enough at this scale.
+
+##### 6. Activity log
+
+**Paperclip:** `activity_log`: `actorType`/`actorId`, `action`, `entityType`/`entityId`,
+`agentId`, `runId`, `responsibleUserId`, `details` (jsonb), indexed by company and time.
+Every mutating route writes one row; a lint-style rule enforces it.
+
+**SKYLAR:** `audit_events` stays as designed — but note it is **stronger** than Paperclip's
+for our purpose: the explicit state vocabulary
+(`suggested | approved | denied | attempted | completed | failed`) records intent and
+outcome separately, which is what makes the "what it suggested vs attempted vs completed"
+promise checkable. Keep our version.
+
+**Skip:** company scoping, per-user feeds, receipt indexes for an inbox.
+
+##### 7. Skills (`SKILL.md`)
+
+**Paperclip:** `skills/<name>/SKILL.md` with YAML front matter (`name`, folded
+`description`) and an instruction body; supporting files sit next to it (`references/…`).
+A catalog package ships `bundled/` and `optional/` skill sets, plus a generated
+`catalog.json`.
+
+**SKYLAR:** the same file shape — one folder per skill, `SKILL.md` with `name` and
+`description` front matter (add an optional `allowed_tools`), loaded per agent from
+`skills/`. Verified as a real, portable convention.
+
+**Skip:** catalog versioning, generated manifests, skill studio, saved test runs per skill
+(those are P2 backlog).
+
+##### 8. Org chart
+
+**Paperclip:** `agents.reportsTo` self-FK plus companies, goals and hiring approvals produce
+a hierarchy: who may do what, who approves whom, which company owns which secrets.
+
+**SKYLAR:** deliberately flat — the coordinator routes, agents do not manage each other.
+Delegation is capped at depth 2 and only to agents named in `can_delegate_to`. No
+hierarchy, no hiring, no per-company boundaries (single user).
+
+**Skip:** everything org-shaped.
+
+##### 9. Memory
+
+**Paperclip:** there is **no built-in memory or knowledge model**. Memory is experimental
+through external connections (Mem0, Zep, Supermemory, Cognee, Honcho) and an optional
+"LLM Wiki" plugin; `ROADMAP.md` lists a broader memory surface for companies, agents and
+projects as *future* work.
+
+**SKYLAR:** confirms the gap ADR-007 assumed. Scoped memory (`user`, `shared`, `agent`,
+`task`) with proposals for `shared`, approval for `user`, an `untrusted` flag and
+`supersedes_id` is **new design work with nothing to copy** — so it deserves the design
+attention and tests it already has.
+
+**Skip:** external memory providers. They could become an adapter behind our memory
+interface later, if local retrieval proves weak.
+
+#### Other patterns worth knowing about
+
+| Pattern | Where | Worth taking? |
+|---|---|---|
+| `unpricedUsagePolicy: "block"` | `budget_policies` | **Yes** — refuse what you cannot price |
+| `statusVersion` optimistic concurrency | `issues` | **Yes** — two columns, kills lost updates |
+| Scoped rules (`rules/*.mdc`: description, globs, alwaysApply) | `rules/` | Partly — we use one `AGENTS.md`; adopt if instructions grow |
+| `automatic_run_brakes` (`closed`/`open`/`half_open` circuit breaker) | schema | Later — useful once runs are automated |
+| "Evidence expires" verification doctrine | `AGENTS.md` | **Yes** — matches our gates; reruns after edits |
+| Idempotency keys for task creation | `issue_create_idempotency_keys` | Later — when creates come from multiple sources |
+| Docstringed invariants + lint rules that enforce them | `rules/` | Yes, in spirit: make rules checkable, not aspirational |
+
+#### What this phase changed in the plan
+
+- ADR-006 corrected: `AGENTS.md`-per-agent is SKYLAR's own format, not Paperclip's.
+- Two cheap ideas adopted into the design notes: `status_version` on tasks and
+  "block unpriced usage".
+- No code changes were required; `reference/` stays excluded from lint, types, tests,
+  secret scanning, CI and editor search.
+
+---
+
+### Part 2 — OpenJarvis (Apache-2.0)
+
+| | |
+|---|---|
+| Repository | `https://github.com/open-jarvis/OpenJarvis` |
+| Paper | `https://arxiv.org/abs/2605.17172`, *OpenJarvis: Personal AI, On Personal Devices* |
+| Local copy | `reference/OpenJarvis-main` — unpacked source archive, no `.git`, obtained 25 Nov 2026, commit unknown |
+| Licence | Apache-2.0 — keep the notice with anything copied |
+| Files read | `README.md`, `CHANGELOG.md`, `pyproject.toml`, `docs/architecture/{overview,memory,security,query-flow}.md` |
+
+#### What OpenJarvis is
+
+A Python framework (3.11+) for **local-first personal AI**, from Stanford's Hazy Research
+and Scaling Intelligence Lab, shipped as a CLI (`jarvis`), a FastAPI server with an
+OpenAI-compatible `/v1/chat/completions`, a React front end, a Rust extension and desktop
+packaging. Its architecture is five primitives: **Intelligence** (model catalog),
+**Engine** (inference backends), **Agentic logic** (agents), **Memory** (retrieval) and
+**Learning** (traces and routing).
+
+Its argument is the same one SKYLAR makes, stated with measurements: local models already
+handle most single-turn chat and reasoning queries, so the missing piece is the software
+stack, not the model. Its evaluation harness treats energy, FLOPs, latency and dollar cost
+as first-class alongside accuracy.
+
+Where it differs from SKYLAR is *scope*. OpenJarvis is a research platform and a general
+framework: nine agent types, five memory backends, seven inference backends, channels,
+schedulers, a learning loop. SKYLAR is one user's assistant with four small agents. So,
+as with Paperclip, the value is in the shapes, not the code.
+
+#### Concept by concept
+
+##### 1. Engine abstraction
+
+**OpenJarvis:** every backend implements `InferenceEngine` with `generate()`, `stream()`,
+`list_models()` and `health()`, plus `discover_engines()` / `get_engine()` that probe all
+registered backends and fall back to any healthy one.
+
+**SKYLAR:** `llm.providers.LLMProvider` already has `complete()` and `stream()` with
+normalised usage, and `llm.router` handles timeout, retry, fallback and budget.
+
+**Take:** `health()` as a first-class method. Today `/api/models` and `/health` ask Ollama
+for `/api/tags` in the route; a provider-level health check would put that knowledge where
+the transport lives and make a second backend cheap to add.
+
+**Skip:** six backends, runtime engine discovery, hardware recommendation.
+
+##### 2. Decorator registries
+
+**OpenJarvis:** `RegistryBase[T]` plus typed registries (`EngineRegistry`,
+`MemoryRegistry`, `AgentRegistry`, `ToolRegistry`, `ChannelRegistry`, …); a component
+becomes discoverable by decorating the class with `@XRegistry.register("name")`.
+
+**SKYLAR:** explicit constructors in `create_app`, and `tools.registry` for tools, which
+already refuses duplicates and unknown names.
+
+**Take:** nothing yet. A registry earns its indirection when the *set* is configured by a
+string at runtime. That is exactly Phase 10, where `agents/*/AGENTS.md` files are loaded
+by name — that loader is the registry SKYLAR actually needs, and it can stay a plain
+dictionary keyed by the agent name.
+
+**Skip:** generic registry base classes for engines and memory backends.
+
+##### 3. Memory and retrieval
+
+**OpenJarvis:** five backends behind one `MemoryBackend` ABC (`store`, `retrieve`,
+`delete`, `clear`): SQLite **FTS5** (the zero-dependency default), FAISS dense vectors,
+BM25, ColBERTv2 and a **hybrid** that fuses sparse and dense with Reciprocal Rank Fusion
+(`RRF(d) = Σ wᵢ / (k + rankᵢ(d))`, `k` default 60, over-fetch `top_k × 3`). Chunking is
+paragraph-aware at 512 tokens with 64 of overlap. Context injection filters by
+`min_score`, caps at `max_context_tokens`, and tags each passage `[Source: path]`.
+
+**SKYLAR:** embeddings as JSON text with cosine computed in Python (ADR-015), 900-character
+chunks with 150 of overlap and page numbers, a hard token budget, and a stored citation
+snapshot per answer.
+
+**Take — this is the answer to ADR-015's open question.** When the corpus outgrows a
+linear scan, the next step is **hybrid retrieval, not pgvector**: SQLite's FTS5 gives
+lexical matching for names, codes and rare terms that cosine misses, dense vectors give
+meaning, and RRF fuses them without a new database or an index service. pgvector stays the
+option for when a single PostgreSQL corpus is large enough to need HNSW. That is cheaper
+and testable on the SQLite path SKYLAR already uses.
+
+**Also take:** the explicit `min_score` + `max_tokens` pair as the two knobs of retrieval
+— SKYLAR already has both (`MEMORY_MIN_SCORE`, `KNOWLEDGE_TOKEN_BUDGET`), which confirms
+the shape.
+
+**Skip:** FAISS, ColBERT, BM25 as separate backends. **Keep our divergence:** OpenJarvis
+prepends retrieved text to a system message as-is; SKYLAR renders every passage through
+`UntrustedText`, so a document cannot become an instruction. On this point SKYLAR is the
+stronger design and should not be simplified towards the reference.
+
+##### 4. Agents
+
+**OpenJarvis:** `BaseAgent` / `ToolUsingAgent` (`accepts_tools = True`), nine
+implementations (simple, orchestrator, ReAct, CodeAct, RLM, OpenHands, Claude Code,
+operative, monitor), a `max_turns` ceiling, and `context_from_memory` to inject memory
+before the loop.
+
+**SKYLAR:** one hand-written loop (ADR-004), then three small agents with `AGENTS.md`
+files, a task board and scoped memory (Phase 10).
+
+**Take:** the `AgentResult(content, tool_results, turns)` shape and the `max_turns` name
+for the `runs` table — steps and turns per run are what make a budget stop explainable.
+
+**Skip:** the agent zoo, ReAct/CodeAct variants, recursive-LM and REPL agents.
+
+##### 5. Sandbox and file policy
+
+**OpenJarvis:** `SandboxedAgent` runs any agent inside Docker or Podman with a
+`MountAllowlist` and `validate_mounts()`; a separate `is_sensitive_file()` policy blocks
+`.env`, keys and credential paths before a read, and the memory ingest path filters the
+same patterns so secrets are never indexed.
+
+**SKYLAR:** Phase 9 plans a workspace-only file policy and a command allow-list, behind
+the permission gate.
+
+**Take — a Phase 9 task.** A **sensitive-file deny list** (`*.pem`, `*.key`, `.env*`,
+`id_rsa`, `.ssh/`, browser profile folders, `*.kdbx`) checked *before* the permission gate,
+so an approved read of a workspace path still cannot return a secret. Two functions, one
+test file, and it closes a hole the gate alone leaves open: the gate approves an action,
+not a path.
+
+**Skip:** container sandboxing for the prototype. It becomes relevant only if Phase 9 ever
+executes generated code, which it does not.
+
+##### 6. Security scanning
+
+**OpenJarvis:** `BaseScanner` (`scan`, `redact`) with `SecretScanner` and `PIIScanner`,
+composed by a `GuardrailsEngine` that wraps any engine, in one of three modes — **WARN**,
+**REDACT**, **BLOCK** — and an `AuditLogger` writing findings to SQLite. Its own docs are
+honest about the limit: on a stream, output is scanned only after it has been delivered,
+so BLOCK cannot prevent a token already shown.
+
+**SKYLAR:** a deny-by-default permission gate, an audit log with explicit
+`suggested / approved / denied / attempted / completed / failed` states, and secret
+redaction in logs.
+
+**Take:** the WARN/REDACT/BLOCK vocabulary for a later outbound scan (PII or secrets in an
+answer). **Take the warning too:** if that scan is ever added to a stream, it must run
+incrementally or buffer, because post-hoc scanning is a report, not a guard.
+
+**Skip for the prototype:** scanners around the engine. The gate and the untrusted fence
+address the prototype's threats.
+
+##### 7. Telemetry and traces
+
+**OpenJarvis:** every inference publishes `INFERENCE_START/END` and a `TelemetryRecord`
+(tokens, latency, **ttft**, cost, energy, power, engine, agent), stored in SQLite; a
+`TraceCollector` builds a `Trace` of every step and a `TraceAnalyzer` learns which
+model/agent/tool combination wins per query type.
+
+**SKYLAR:** the benchmarks in Appendix L for measurements, and a `runs` table planned in Phase 10.
+
+**Take:** store **ttft** and **turns** on each run beside tokens and cost. Time to first
+token is the number that decides whether a model is usable on this CPU, and it is one
+column.
+
+**Skip:** energy and power measurement, the trace store, learned routing. Those belong to
+a research platform, not a personal assistant.
+
+##### 8. Skills
+
+**OpenJarvis:** `SKILL.md` packs following the **agentskills.io** open standard, installed
+from public repositories (`jarvis skill install hermes:arxiv`) and discovered from a
+catalog.
+
+**SKYLAR:** the same file shape per ADR-006 — one folder per skill with `name` and
+`description` front matter, loaded per agent.
+
+**Take:** follow the agentskills.io front matter so a pack written for one tool works in
+the other. **Skip:** catalogs, marketplaces and skill optimisation runs.
+
+##### 9. Server surface
+
+**OpenJarvis:** a FastAPI server exposing an **OpenAI-compatible** `/v1/chat/completions`
+and `/v1/models`, so any OpenAI client can use the local stack.
+
+**SKYLAR:** its own `/api/chat` SSE contract, which the React page speaks.
+
+**Take as future scope (P1, not prototype):** an OpenAI-compatible facade in front of the
+same router would let other tools — an editor, a CLI, a chat client — use SKYLAR's local
+model, memory and knowledge base without a second integration. It is a route mapping, not
+a rewrite, because the router is already the single place a model is chosen.
+
+**Skip:** the OpenAI-compatible route for the prototype; the page is the only client.
+
+##### 10. Channels, scheduler, learning
+
+**OpenJarvis:** WhatsApp through a bundled Node bridge, cron/interval scheduling with
+persisted run logs, a daemon, and a learning loop (heuristic → learned → SFT/GRPO routing).
+
+**SKYLAR:** messaging is P2, scheduling is P1 (a timer that wakes agents), and learning
+is out of scope. The scheduler's *shape* — persisted task, next-run time, run log — is
+worth remembering for P1.
+
+**Skip:** all three for now.
+
+#### What the second reference changed in the plan
+
+- **ADR-016** records OpenJarvis as a second read-only reference: Paperclip for
+  orchestration, OpenJarvis for the local-first stack. Apache-2.0, study only.
+- **ADR-015's successor is hybrid retrieval**, not pgvector: FTS5 lexical + dense cosine
+  fused with RRF, on the database SKYLAR already uses. Recorded in ADR-016's consequence
+  and in Phase 7's note, so the deferred task has a named next step.
+- **Phase 9 gains a sensitive-file deny list** in 9.2, ahead of the permission gate.
+- **Phase 10's `runs` table records ttft and turns**, not only tokens and cost.
+- **Backlog additions:** an OpenAI-compatible endpoint; an outbound PII/secret scan with
+  WARN/REDACT/BLOCK, run incrementally if it ever meets a stream.
+- **No code was copied**, and `reference/` stays excluded from lint, types, tests, secret
+  scanning, CI and editor search.

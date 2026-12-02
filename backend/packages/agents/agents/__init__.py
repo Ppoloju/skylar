@@ -2,7 +2,7 @@
 
 Implemented in Phases 9 and 10. Note the code lives in ``packages/agents``;
 the agent definition files live in ``agents/`` at the repository root.
-See ``idea/idea.md``.
+See ``idea/``.
 """
 
 __version__ = "0.0.0"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """T2: how the cost of a prompt grows with its length, on this CPU.
 
-`research.md` section 41 asks for the baseline curve before any token saving is
+`modules/sentinelmind/research.md` section 41 asks for the baseline curve before any token saving is
 claimed: a 3B and a 7B model at four bits, prompts of about 300, 1,000 and 2,000
 tokens, and the point where the cost stops rising in proportion to length (the
 knee). A single number cannot say that, so every point is recorded.
