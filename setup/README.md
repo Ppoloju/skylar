@@ -12,6 +12,7 @@ Python service (`backend/`), nor the specification (`idea/`).
 | [`environment.md`](environment.md) | What is measured on this laptop, what it can and cannot run, and the settings chosen from those numbers |
 | [`free-gpu.md`](free-gpu.md) | Which free online GPUs exist, what they are good for, and what they cannot do |
 | [`agentic-ai.md`](agentic-ai.md) | Can SKYLAR be an agentic model that links all your apps? What is impossible, why, and the path that works |
+| [`searxng.md`](searxng.md) | Can SearXNG, the Phase 8 search backend, run without Docker on this machine? Tested answer, the three Windows blockers and the working recipe |
 
 Start with `environment.md`; the other two assume its numbers.
 
