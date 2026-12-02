@@ -426,6 +426,40 @@ async def test_a_page_cannot_start_a_second_fetch() -> None:
     assert seen == ["https://example.org/tips"]
 
 
+async def test_an_unsupported_claim_is_flagged_beside_the_sources() -> None:
+    search = FakeSearch(_hits(CACHING))
+    model = ScriptedModel(
+        "caching",
+        "Caching saves a request [1]. Caching was invented by Alan Turing in 1953.",
+    )
+
+    answer = await _pipeline(model, search).research("how does caching work")
+
+    assert [claim.supported for claim in answer.claims] == [True, False]
+    assert answer.unsupported_claims == (answer.claims[1],)
+    markdown = answer.to_markdown()
+    assert "Flagged as unsupported by the sources:" in markdown
+    assert "- Caching was invented by Alan Turing in 1953." in markdown
+    # The flag sits above the link list, not buried under it.
+    assert markdown.index("Flagged as unsupported") < markdown.index("Sources:")
+    assert answer.claims[0].sources == (1,)
+
+
+async def test_the_payload_carries_the_flag_for_the_page() -> None:
+    search = FakeSearch(_hits(CACHING))
+    model = ScriptedModel(
+        "caching",
+        "Caching saves a request [1]. Caching was invented by Alan Turing in 1953.",
+    )
+
+    payload = (await _pipeline(model, search).research("how does caching work")).to_dict()
+
+    assert payload["unsupported_claims"] == ["Caching was invented by Alan Turing in 1953."]
+    claims = payload["claims"]
+    assert isinstance(claims, list)
+    assert [claim["supported"] for claim in claims] == [True, False]
+
+
 async def test_an_empty_model_answer_is_an_error() -> None:
     search = FakeSearch(_hits(CACHING))
     model = ScriptedModel("caching", "   ")

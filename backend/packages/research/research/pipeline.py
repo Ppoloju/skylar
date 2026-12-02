@@ -36,8 +36,9 @@ from core.untrusted import UntrustedText
 from llm.types import Completion
 from research.fetch import PageFetcher
 from research.search import SearchProvider, SearchResult
+from research.verify import Claim, cited_numbers, verify_claims
 
-__all__ = ["ResearchAnswer", "ResearchPipeline", "Source"]
+__all__ = ["Claim", "ResearchAnswer", "ResearchPipeline", "Source"]
 
 # How many sources one answer may carry, unless the caller says otherwise.
 MAX_SOURCES = 3
@@ -51,7 +52,6 @@ MAX_QUERY_WORDS = 12
 MAX_HEADING_CHARS = 200
 # A query does not end in a full stop; a sentence the model wrote instead does.
 _SENTENCE_END = (".", "!", "?")
-_CITATION = re.compile(r"\[(\d{1,2})\]")
 _BULLET = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*")
 _QUOTES = "\"'\u201c\u201d\u2018\u2019"
 
@@ -120,10 +120,16 @@ class ResearchAnswer:
     sources: tuple[Source, ...] = ()
     queries: tuple[str, ...] = ()
     model: str = ""
+    claims: tuple[Claim, ...] = ()
 
     @property
     def cited_sources(self) -> tuple[Source, ...]:
         return tuple(source for source in self.sources if source.cited)
+
+    @property
+    def unsupported_claims(self) -> tuple[Claim, ...]:
+        """The sentences the sources do not appear to say, in answer order."""
+        return tuple(claim for claim in self.claims if not claim.supported)
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -131,14 +137,22 @@ class ResearchAnswer:
             "answer": self.answer,
             "queries": list(self.queries),
             "sources": [source.to_dict() for source in self.sources],
+            "claims": [claim.to_dict() for claim in self.claims],
+            "unsupported_claims": [claim.text for claim in self.unsupported_claims],
             "model": self.model,
         }
 
     def to_markdown(self) -> str:
         """The answer with its links underneath, ready for a chat bubble or a file."""
+        lines = [self.answer.strip()]
+        if self.unsupported_claims:
+            # Said in front of the links, because it is the part a reader has to
+            # know before trusting them.
+            lines += ["", "Flagged as unsupported by the sources:"]
+            lines += [f"- {claim.text}" for claim in self.unsupported_claims]
         if not self.sources:
-            return self.answer.strip()
-        lines = [self.answer.strip(), "", "Sources:"]
+            return "\n".join(lines)
+        lines += ["", "Sources:"]
         for source in self.sources:
             # Brackets are escaped because they end a Markdown link title early.
             title = source.title.replace("[", "(").replace("]", ")").strip()
@@ -191,7 +205,7 @@ class ResearchPipeline:
 
         sources = await self._read_sources(hits, queries)
         answer = await self._answer(question, sources)
-        cited = {int(number) for number in _CITATION.findall(answer)}
+        cited = set(cited_numbers(answer))
         numbered = tuple(replace(source, cited=source.number in cited) for source in sources)
         return ResearchAnswer(
             question=question,
@@ -199,6 +213,7 @@ class ResearchPipeline:
             sources=numbered,
             queries=tuple(queries),
             model=getattr(self._llm, "model", ""),
+            claims=verify_claims(answer, numbered),
         )
 
     # --- step 1: the queries -----------------------------------------------

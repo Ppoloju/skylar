@@ -82,6 +82,14 @@ def test_raw_text_has_no_direct_accessor() -> None:
     assert text.length == len("private raw text")
 
 
+def test_the_words_are_available_for_comparison_only() -> None:
+    text = UntrustedText("Caches, caching: 1953 \u2014 and more!", source="page")
+
+    assert text.words() == frozenset({"caches", "caching", "1953", "and", "more"})
+    # Lowercased, unordered words are not the passage: there is still no raw read.
+    assert not hasattr(text, "text")
+
+
 def test_a_source_is_required() -> None:
     with pytest.raises(ValidationError):
         UntrustedText("text", source="   ")
