@@ -215,6 +215,36 @@ async def test_the_text_stops_at_the_character_limit() -> None:
     assert len(_rendered_body(page)) == 80
 
 
+async def test_a_focus_term_moves_the_window_to_the_relevant_part() -> None:
+    filler = " ".join(["navigation"] * 600)
+    html = (
+        "<html><head><title>Long page</title></head><body>"
+        f"<p>{filler}</p>"
+        "<p>The timeout cancels the task and raises TimeoutError.</p>"
+        "</body></html>"
+    )
+
+    page = await _fetcher(_serving(html), max_chars=300).fetch(
+        "https://example.org/caching", focus=("timeout", "cancels")
+    )
+
+    assert "cancels the task" in _rendered_body(page)
+    # The page's opening was skipped rather than merely cut short.
+    assert not _rendered_body(page).startswith("navigation")
+    assert page.truncated is True
+
+
+async def test_a_page_without_the_focus_terms_still_starts_at_the_top() -> None:
+    filler = " ".join(["navigation"] * 600)
+    html = f"<html><head><title>Long page</title></head><body><p>{filler}</p></body></html>"
+
+    page = await _fetcher(_serving(html), max_chars=300).fetch(
+        "https://example.org/caching", focus=("nothingmatches",)
+    )
+
+    assert _rendered_body(page).startswith("navigation navigation")
+
+
 async def test_a_pdf_is_not_a_page() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request

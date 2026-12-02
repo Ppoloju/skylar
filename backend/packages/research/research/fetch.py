@@ -15,12 +15,18 @@ domains of their own.
 Redirects are followed one hop at a time, by hand, so every hop is checked
 against the same list. Letting `httpx` follow them would put the block list one
 `Location:` header away from useless.
+
+A long page is narrowed before it is fenced: `fetch(url, focus=...)` keeps the
+stretch that mentions the query terms, not the first characters. A page opens
+with its navigation, and a model handed a menu instead of the article answers
+from the menu.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
@@ -102,6 +108,90 @@ _BLOCK_TAGS = frozenset(
         "ul",
     }
 )
+
+
+# Words that carry no topic: matching on them would pick a random passage.
+_STOPWORDS = frozenset(
+    {
+        "about",
+        "all",
+        "also",
+        "and",
+        "any",
+        "are",
+        "but",
+        "can",
+        "did",
+        "does",
+        "for",
+        "from",
+        "has",
+        "have",
+        "how",
+        "into",
+        "its",
+        "more",
+        "most",
+        "not",
+        "one",
+        "over",
+        "should",
+        "some",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "they",
+        "this",
+        "two",
+        "under",
+        "was",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+    }
+)
+
+
+def _focus_terms(texts: Sequence[str]) -> tuple[str, ...]:
+    """The words worth matching a passage on, with stopwords dropped."""
+    words: set[str] = set()
+    for text in texts:
+        for word in re.findall(r"[a-z0-9_]{3,}", text.lower()):
+            if word not in _STOPWORDS:
+                words.add(word)
+    return tuple(sorted(words))
+
+
+def _best_window(body: str, terms: Sequence[str], max_chars: int) -> str:
+    """The `max_chars` stretch of a long page that mentions the terms most often."""
+    if not terms or len(body) <= max_chars:
+        return body[:max_chars]
+    lowered = body.lower()
+    step = max(200, max_chars // 4)
+    best_start = 0
+    best_score = -1
+    for start in range(0, len(body), step):
+        window = lowered[start : start + max_chars]
+        score = sum(window.count(term) for term in terms)
+        if score > best_score:
+            best_start, best_score = start, score
+    # Start on a line unless that would throw most of the window away.
+    cut = body.rfind("\n", 0, best_start)
+    if cut != -1 and best_start - cut < 200:
+        best_start = cut + 1
+    return body[best_start : best_start + max_chars]
 
 
 def _as_ip(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -260,9 +350,21 @@ class PageFetcher:
             raise ValidationError(f"refusing to fetch {host}: it is local, private or blocked")
         return url
 
-    async def fetch(self, url: str) -> Page:
-        """Download and extract `url`, or explain why it could not be read."""
+    async def fetch(
+        self, url: str, *, focus: Sequence[str] = (), max_chars: int | None = None
+    ) -> Page:
+        """Download and extract `url`, or explain why it could not be read.
+
+        `focus` is a question, a few queries, or any text whose words should pick
+        the passage of a long page; without it the page's beginning is kept.
+        `max_chars` lowers the text cap for one call, and the passage is chosen
+        before the cap applies, so a smaller cap still gets the relevant part.
+        """
         start = self._check(url)
+        terms = _focus_terms(focus)
+        limit = self._max_chars if max_chars is None else max_chars
+        if limit < 1:
+            raise ValidationError("max_chars must be at least 1")
         try:
             async with httpx.AsyncClient(
                 timeout=self._timeout,
@@ -270,7 +372,7 @@ class PageFetcher:
                 follow_redirects=False,
                 headers={"user-agent": self._user_agent},
             ) as client:
-                return await self._follow(client, start)
+                return await self._follow(client, start, terms, limit)
         except httpx.TimeoutException as error:
             raise ProviderError(
                 f"fetch timed out after {self._timeout:g}s: {url}", provider=_FETCH, retryable=True
@@ -280,7 +382,9 @@ class PageFetcher:
                 f"fetch failed for {url}: {error}", provider=_FETCH, retryable=True
             ) from error
 
-    async def _follow(self, client: httpx.AsyncClient, start: str) -> Page:
+    async def _follow(
+        self, client: httpx.AsyncClient, start: str, terms: Sequence[str], limit: int
+    ) -> Page:
         """Follow redirects by hand, checking every hop against the block list."""
         current = start
         for hop in range(self._max_redirects + 1):
@@ -320,7 +424,7 @@ class PageFetcher:
                 raw, too_big = await self._read(response)
                 charset = response.charset_encoding or "utf-8"
 
-            return self._page(current, raw, charset, too_big)
+            return self._page(current, raw, charset, too_big, terms, limit)
 
         raise ProviderError(f"fetch made no progress from {start}", provider=_FETCH)
 
@@ -341,8 +445,16 @@ class PageFetcher:
             total += len(chunk)
         return b"".join(chunks), False
 
-    def _page(self, url: str, raw: bytes, charset: str, too_big: bool) -> Page:
-        """Decode, extract, cap, and fence what the page said."""
+    def _page(
+        self,
+        url: str,
+        raw: bytes,
+        charset: str,
+        too_big: bool,
+        terms: Sequence[str],
+        limit: int,
+    ) -> Page:
+        """Decode, extract, narrow to the relevant part, and fence what it said."""
         try:
             markup = raw.decode(charset, errors="replace")
         except LookupError:
@@ -350,8 +462,8 @@ class PageFetcher:
             markup = raw.decode("utf-8", errors="replace")
         title, body = _extract(markup)
         truncated = too_big
-        if len(body) > self._max_chars:
-            body = body[: self._max_chars]
+        if len(body) > limit:
+            body = _best_window(body, terms, limit)
             truncated = True
         if not body.strip():
             raise ProviderError(f"{url} has no readable text", provider=_FETCH)

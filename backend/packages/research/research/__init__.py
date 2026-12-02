@@ -2,7 +2,8 @@
 
 Phase 8.1 is `SearchProvider`, with SearXNG as the default and DuckDuckGo as the
 fallback. Phase 8.2 is `PageFetcher`, which bounds a download and hands the page
-back as `UntrustedText`. The cited pipeline follows in 8.3.
+back as `UntrustedText`. Phase 8.3 is `ResearchPipeline`, which writes queries,
+searches, reads the top pages and answers with numbered source links.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from research.fetch import (
     PageFetcher,
     is_blocked_host,
 )
+from research.pipeline import ResearchAnswer, ResearchPipeline, Source
 from research.search import (
     DEFAULT_SEARXNG_URL,
     DUCKDUCKGO_ENDPOINT,
@@ -38,9 +40,12 @@ __all__ = [
     "FallbackSearchProvider",
     "Page",
     "PageFetcher",
+    "ResearchAnswer",
+    "ResearchPipeline",
     "SearXNGProvider",
     "SearchProvider",
     "SearchResult",
+    "Source",
     "build_search_provider",
     "is_blocked_host",
 ]
