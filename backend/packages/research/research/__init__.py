@@ -1,11 +1,21 @@
 """SKYLAR research: search, page fetching and citation-backed answers.
 
-Phase 8.1 is here: `SearchProvider`, with SearXNG as the default and DuckDuckGo
-as the fallback. Page fetching and the cited pipeline follow in 8.2 and 8.3.
+Phase 8.1 is `SearchProvider`, with SearXNG as the default and DuckDuckGo as the
+fallback. Phase 8.2 is `PageFetcher`, which bounds a download and hands the page
+back as `UntrustedText`. The cited pipeline follows in 8.3.
 """
 
 from __future__ import annotations
 
+from research.fetch import (
+    DEFAULT_TIMEOUT_S,
+    MAX_BYTES,
+    MAX_CHARS,
+    MAX_REDIRECTS,
+    Page,
+    PageFetcher,
+    is_blocked_host,
+)
 from research.search import (
     DEFAULT_SEARXNG_URL,
     DUCKDUCKGO_ENDPOINT,
@@ -19,13 +29,20 @@ from research.search import (
 
 __all__ = [
     "DEFAULT_SEARXNG_URL",
+    "DEFAULT_TIMEOUT_S",
     "DUCKDUCKGO_ENDPOINT",
+    "MAX_BYTES",
+    "MAX_CHARS",
+    "MAX_REDIRECTS",
     "DuckDuckGoProvider",
     "FallbackSearchProvider",
+    "Page",
+    "PageFetcher",
     "SearXNGProvider",
     "SearchProvider",
     "SearchResult",
     "build_search_provider",
+    "is_blocked_host",
 ]
 
 __version__ = "0.0.0"
