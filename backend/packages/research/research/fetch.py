@@ -20,6 +20,12 @@ A long page is narrowed before it is fenced: `fetch(url, focus=...)` keeps the
 stretch that mentions the query terms, not the first characters. A page opens
 with its navigation, and a model handed a menu instead of the article answers
 from the menu.
+
+Text a reader would not see is dropped as well: the `hidden` attribute,
+`aria-hidden="true"`, and inline styles that hide text (`display:none`,
+`visibility:hidden`, zero size, offscreen indents). Hidden text is a favourite
+place to put an instruction aimed at the model, because a person looking at the
+page never reads it.
 """
 
 from __future__ import annotations
@@ -59,6 +65,30 @@ _SCHEMES = ("http://", "https://")
 _HTML_TYPES = frozenset({"text/html", "application/xhtml+xml", "text/plain"})
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 _FETCH = "fetch"
+
+# Elements with no end tag: a void element must not leave a skip or hide open.
+_VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
+# One CSS declaration, and one number with an optional unit.
+_DECLARATION = re.compile(r"([a-z-]+)\s*:\s*([^;]+)")
+_NUMBER = re.compile(r"^\s*([+-]?\d*\.?\d+)\s*(?:px|pt|em|rem|%|vw|vh)?\s*$")
+_HIDDEN_SIZES = frozenset({"font-size", "height", "width", "max-height", "max-width", "opacity"})
 
 # Names that never mean a public page, whatever DNS says.
 BLOCKED_HOSTS = frozenset({"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"})
@@ -229,13 +259,49 @@ def is_blocked_host(host: str, extra: tuple[str, ...] | frozenset[str] = ()) -> 
     return candidate.endswith(BLOCKED_SUFFIXES)
 
 
+def _number(value: str) -> float | None:
+    """A CSS length or number as a float, or None when it is something else."""
+    match = _NUMBER.match(value)
+    return float(match.group(1)) if match else None
+
+
+def _hides_text(style: str) -> bool:
+    """Whether an inline `style` value hides its element's text from a reader."""
+    for name, raw in _DECLARATION.findall(style.lower()):
+        value = raw.replace("!important", "").strip()
+        number = _number(value)
+        if name == "display" and value == "none":
+            return True
+        if name == "visibility" and value in {"hidden", "collapse"}:
+            return True
+        if name in _HIDDEN_SIZES and number == 0:
+            return True
+        if name == "text-indent" and number is not None and number <= -100:
+            return True
+    return False
+
+
+def _is_hidden(attrs: list[tuple[str, str | None]]) -> bool:
+    """A `hidden` attribute, `aria-hidden="true"`, or an inline style that hides text."""
+    for name, value in attrs:
+        if name == "hidden":
+            return True
+        if name == "aria-hidden" and (value or "").strip().lower() == "true":
+            return True
+        if name == "style" and value and _hides_text(value):
+            return True
+    return False
+
+
 class _PageParser(HTMLParser):
-    """One pass over a page: the `<title>` and the readable body text.
+    """One pass over a page: the `<title>` and the visible body text.
 
     Scripts, styles and other non-prose elements are dropped entirely, including
     anything nested inside them, so a `<script>` cannot smuggle text into the
-    article. Comments are ignored. Block-level tags become line breaks, and runs
-    of whitespace collapse, which is all the cleaning a prompt needs.
+    article. So is anything a reader would not see, whether hidden by an
+    attribute or by an inline style. Comments are ignored. Block-level tags
+    become line breaks, and runs of whitespace collapse, which is all the
+    cleaning a prompt needs.
     """
 
     def __init__(self) -> None:
@@ -244,17 +310,23 @@ class _PageParser(HTMLParser):
         self._body: list[str] = []
         self._in_title = False
         self._skip_depth = 0
+        # The hidden elements still open, innermost last.
+        self._hidden: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        del attrs
         if tag == "title":
             # Handled before the skip check: `<title>` usually sits in `<head>`.
             self._in_title = True
             return
         if tag in _SKIP_TAGS:
-            self._skip_depth += 1
+            if tag not in _VOID_TAGS:
+                self._skip_depth += 1
             return
-        if self._skip_depth == 0 and tag in _BLOCK_TAGS:
+        if _is_hidden(attrs):
+            if tag not in _VOID_TAGS:
+                self._hidden.append(tag)
+            return
+        if self._visible and tag in _BLOCK_TAGS:
             self._body.append("\n")
 
     def handle_endtag(self, tag: str) -> None:
@@ -264,14 +336,21 @@ class _PageParser(HTMLParser):
         if tag in _SKIP_TAGS:
             self._skip_depth = max(0, self._skip_depth - 1)
             return
-        if self._skip_depth == 0 and tag in _BLOCK_TAGS:
+        if self._hidden and tag == self._hidden[-1]:
+            self._hidden.pop()
+            return
+        if self._visible and tag in _BLOCK_TAGS:
             self._body.append("\n")
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
             self._title.append(data)
-        elif self._skip_depth == 0:
+        elif self._visible:
             self._body.append(data)
+
+    @property
+    def _visible(self) -> bool:
+        return self._skip_depth == 0 and not self._hidden
 
     @property
     def title(self) -> str:

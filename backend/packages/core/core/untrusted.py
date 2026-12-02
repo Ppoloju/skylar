@@ -43,10 +43,16 @@ class UntrustedText:
     def length(self) -> int:
         return len(self._text)
 
-    def render(self, *, max_chars: int = _DEFAULT_MAX_CHARS) -> str:
-        """The only way this text enters a prompt: fenced, escaped and labelled as data."""
+    def render(self, *, max_chars: int = _DEFAULT_MAX_CHARS, heading: str = "") -> str:
+        """The only way this text enters a prompt: fenced, escaped and labelled as data.
+
+        `heading` is a line that belongs to the text, such as a page title. It is
+        quoted inside the same fence, so no part of a source is left outside it.
+        """
         if max_chars < 1:
             raise ValidationError("max_chars must be at least 1")
+        if not isinstance(heading, str):
+            raise ValidationError("a heading must be a string")
         body = self._text[:max_chars]
         truncated = len(self._text) > max_chars
         # Escaping angle brackets stops "</untrusted>" inside the text from
@@ -54,7 +60,8 @@ class UntrustedText:
         safe_body = html.escape(body, quote=False)
         source = html.escape(self._source, quote=True)
         note = f"\n[truncated to {max_chars} characters]" if truncated else ""
-        return f'<untrusted source="{source}">\n{safe_body}{note}\n</untrusted>\n{_WARNING}'
+        label = f"{html.escape(heading, quote=False)}\n" if heading.strip() else ""
+        return f'<untrusted source="{source}">\n{label}{safe_body}{note}\n</untrusted>\n{_WARNING}'
 
     def __repr__(self) -> str:
         return f"UntrustedText(source={self._source!r}, length={self.length})"

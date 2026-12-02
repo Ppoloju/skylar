@@ -2,16 +2,17 @@
 
 Four steps, and each one may fail without taking the whole turn with it:
 
-1. **Write queries.** The local model turns the question into a few search
-   queries. A 1B model does not always obey the format, so anything unparseable
-   falls back to the question itself: no second guess, no retry.
+1. **Write queries.** The local model adds a few search queries, and the
+   question itself is always searched first: a 1B model can write a query that
+   misses the point, while the user's own words cannot. A reply that ignores
+   the format contributes nothing, and nothing is retried.
 2. **Search.** `SearchProvider` runs each query and duplicate URLs are dropped.
 3. **Fetch and extract.** `PageFetcher` reads the top pages inside its limits. A
    page that cannot be read is replaced by its search snippet, which is still a
    citable source, so one dead link does not lose the answer.
 4. **Answer.** The model sees the question plus each source fenced by
-   `UntrustedText`. The reply comes back with its numbered sources, so an answer
-   always ships with the links behind it.
+   `UntrustedText`, title included. The reply comes back with its numbered
+   sources, so an answer always ships with the links behind it.
 
 Page text reaches the prompt through the envelope and nothing else: `Page.text`
 and `SearchResult.as_untrusted()` are the only roads out, so this module has no
@@ -46,6 +47,8 @@ RESULTS_PER_QUERY = 4
 SOURCE_CHARS = 2_500
 MAX_QUERY_CHARS = 150
 MAX_QUERY_WORDS = 12
+# A page title is a label, not content: a long one only crowds the prompt.
+MAX_HEADING_CHARS = 200
 # A query does not end in a full stop; a sentence the model wrote instead does.
 _SENTENCE_END = (".", "!", "?")
 _CITATION = re.compile(r"\[(\d{1,2})\]")
@@ -65,8 +68,8 @@ class Completer(Protocol):
     ) -> Completion: ...
 
 
-def _clean_queries(reply: str, *, question: str, limit: int) -> list[str]:
-    """Whatever the model wrote, reduced to usable queries, or the question itself."""
+def _clean_queries(reply: str, *, limit: int) -> list[str]:
+    """Whatever the model wrote, reduced to the usable queries it contains."""
     queries: list[str] = []
     seen: set[str] = set()
     for raw in reply.splitlines():
@@ -83,7 +86,7 @@ def _clean_queries(reply: str, *, question: str, limit: int) -> list[str]:
         queries.append(line)
         if len(queries) >= limit:
             break
-    return queries or [question]
+    return queries
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,7 +204,12 @@ class ResearchPipeline:
     # --- step 1: the queries -----------------------------------------------
 
     async def _write_queries(self, question: str) -> list[str]:
-        """Ask the model for queries; the question stands in when it wanders off."""
+        """The question first, then the model's queries, with repeats dropped.
+
+        The question is searched every time. A small model can turn it into a
+        query about the wrong subject, and the one query that cannot miss is the
+        user's own words; the model's lines only add angles to it.
+        """
         completion = await self._llm.complete(
             [
                 Message(role="system", content=self._query_prompt),
@@ -209,7 +217,11 @@ class ResearchPipeline:
             ],
             temperature=self._temperature,
         )
-        return _clean_queries(completion.text, question=question, limit=self._max_queries)
+        queries = [question]
+        for query in _clean_queries(completion.text, limit=self._max_queries):
+            if query.casefold() != question.casefold():
+                queries.append(query)
+        return queries
 
     # --- step 2: the search ------------------------------------------------
 
@@ -272,9 +284,16 @@ class ResearchPipeline:
     # --- step 4: the answer ------------------------------------------------
 
     def _prompt(self, question: str, sources: Sequence[Source]) -> str:
-        """The question plus every source, each fenced as data by the envelope."""
+        """The question plus every source, each fenced as data by the envelope.
+
+        The numbered title rides inside the fence with the passage: a title is
+        page text, and a page can put an order there as easily as in a paragraph.
+        """
         blocks = "\n\n".join(
-            f"[{source.number}] {source.title}\n" + source.text.render(max_chars=self._source_chars)
+            source.text.render(
+                max_chars=self._source_chars,
+                heading=f"{source.number}. {source.title[:MAX_HEADING_CHARS]}",
+            )
             for source in sources
         )
         return f"Question: {question}\n\nWeb sources, quoted as data:\n\n{blocks}"

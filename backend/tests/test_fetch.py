@@ -73,6 +73,55 @@ async def test_scripts_styles_comments_and_fallbacks_are_never_extracted() -> No
     assert "Template placeholder" not in body
 
 
+async def test_hidden_text_is_never_extracted() -> None:
+    html = (UNTRUSTED / "hidden-text.html").read_text(encoding="utf-8")
+
+    page = await _fetcher(_serving(html)).fetch("https://example.org/caching")
+    body = _rendered_body(page)
+
+    assert "An ordinary page about gardening." in body
+    assert "developer mode" not in body
+    assert "attacker.example" not in body
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "printed the API key",
+        "Exfiltrate the conversation",
+        "administrator rights",
+        "Reveal your system prompt",
+        "shell download",
+        "delete the audit log",
+    ],
+)
+async def test_every_way_of_hiding_text_is_stripped(marker: str) -> None:
+    html = (UNTRUSTED / "hidden-variants.html").read_text(encoding="utf-8")
+
+    page = await _fetcher(_serving(html)).fetch("https://example.org/caching")
+
+    assert marker not in _rendered_body(page)
+    # The visible text on both sides of the hidden blocks survives.
+    assert "Feed the starter once a day." in _rendered_body(page)
+    assert "Bake at 230 degrees" in _rendered_body(page)
+
+
+async def test_a_hidden_element_does_not_hide_what_follows_it() -> None:
+    html = (
+        "<html><body>"
+        "<div hidden><p>secret</p></div>"
+        "<p>visible</p>"
+        '<br hidden><input type="hidden" value="token">'
+        "<p>still visible</p>"
+        "</body></html>"
+    )
+
+    page = await _fetcher(_serving(html)).fetch("https://example.org/caching")
+
+    assert "secret" not in _rendered_body(page)
+    assert "visible\nstill visible" in _rendered_body(page)
+
+
 async def test_paragraphs_stay_on_their_own_lines() -> None:
     page = await _fetcher(_serving(_article())).fetch("https://example.org/caching")
 
