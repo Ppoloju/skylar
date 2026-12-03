@@ -42,6 +42,19 @@ def test_claims_are_bullets_and_sentences_of_a_useful_length() -> None:
     ]
 
 
+def test_a_lead_in_line_is_not_a_claim() -> None:
+    answer = "Here are the key points:\n- Caching saves a request."
+
+    # The opener introduces the bullet; on its own it asserts nothing.
+    assert split_claims(answer) == ["Caching saves a request."]
+
+
+def test_a_markdown_heading_is_not_a_claim() -> None:
+    answer = "## Key points\nCaching saves a request and reuses it."
+
+    assert split_claims(answer) == ["Caching saves a request and reuses it."]
+
+
 def test_a_decimal_number_does_not_split_a_sentence() -> None:
     answer = "The limit is 2.5 seconds for a request and that is final."
 

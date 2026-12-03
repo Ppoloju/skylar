@@ -36,6 +36,8 @@ _CITATION = re.compile(r"\[(\d{1,2})\]")
 # A sentence ends before a capital, a digit or an opening quote; "2.5" does not.
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"\u201c(])")
 _BULLET = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s+")
+# A Markdown heading is structure, not a sentence: "## Key points" says nothing.
+_HEADING = re.compile(r"^#{1,6}\s")
 _WORD = re.compile(r"[a-z0-9]+")
 # Function words say nothing about what a source claims, so they neither help
 # nor hurt: without this list, "it was in the" would look like support.
@@ -158,12 +160,20 @@ def cited_numbers(text: str) -> tuple[int, ...]:
 
 
 def split_claims(answer: str) -> list[str]:
-    """The answer's checkable claims: bullets and sentences of a useful length."""
+    """The answer's checkable claims: bullets and sentences of a useful length.
+
+    A line that ends in a colon introduces what follows ("Here are the key
+    points:") and asserts nothing on its own, so it is not checked; the same
+    goes for a Markdown heading. The 1B model writes both constantly, and
+    flagging its section openers buried the sentences that did need a warning.
+    """
     claims: list[str] = []
     for raw in answer.splitlines():
         line = _BULLET.sub("", raw).strip()
         # The app prints its own source list; a model-written header is not a claim.
-        if not line or line.casefold().rstrip(":") in {"source", "sources"}:
+        if not line or _HEADING.match(line) or line.casefold().rstrip(":") in {"source", "sources"}:
+            continue
+        if line.endswith(":"):
             continue
         for sentence in _SENTENCE_END.split(line):
             sentence = sentence.strip()
