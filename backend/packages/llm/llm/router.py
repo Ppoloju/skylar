@@ -20,8 +20,9 @@ the process restarts; Phase 4 will read the month's total from the database.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from core.config import Settings
 from core.errors import ConfigError, ProviderError
@@ -162,13 +163,8 @@ class Router:
 
     # --- calls --------------------------------------------------------------
 
-    async def complete(
-        self,
-        messages: Sequence[Message],
-        *,
-        temperature: float = 0.7,
-        max_tokens: int | None = None,
-    ) -> Completion:
+    async def _first(self, call: Callable[[LLMProvider], Awaitable[Completion]]) -> Completion:
+        """One call through the routes, with the timeout, the retries and the spend."""
         routes = self._available()
         if not routes:
             raise self._unavailable_error()
@@ -178,10 +174,7 @@ class Router:
             attempt = 0
             while True:
                 try:
-                    completion = await asyncio.wait_for(
-                        provider.complete(messages, temperature=temperature, max_tokens=max_tokens),
-                        timeout=self.timeout_s,
-                    )
+                    completion = await asyncio.wait_for(call(provider), timeout=self.timeout_s)
                     self._spend(completion.usage.cost_usd)
                     return completion
                 except TimeoutError as error:
@@ -199,6 +192,34 @@ class Router:
                 await self._backoff(attempt)
         assert last_error is not None  # every path above sets it before breaking
         raise last_error
+
+    async def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        return await self._first(
+            lambda provider: provider.complete(
+                messages, temperature=temperature, max_tokens=max_tokens
+            )
+        )
+
+    async def complete_with_tools(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[Mapping[str, Any]],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        """Forward the tool definitions, so a local model gets its native protocol."""
+        return await self._first(
+            lambda provider: provider.complete_with_tools(
+                messages, tools, temperature=temperature, max_tokens=max_tokens
+            )
+        )
 
     async def stream(
         self,

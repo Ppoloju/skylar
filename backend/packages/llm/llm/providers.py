@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from typing import Any
 
 import httpx
@@ -17,7 +17,7 @@ import httpx
 from core.config import DEFAULT_MODEL
 from core.errors import ConfigError, ProviderError
 from core.types import Message
-from llm.types import Completion, Usage
+from llm.types import Completion, ToolCallRequest, Usage
 
 __all__ = [
     "FakeProvider",
@@ -64,6 +64,23 @@ class LLMProvider(ABC):
         max_tokens: int | None = None,
     ) -> Completion:
         """Answer in one piece, with usage data."""
+
+    async def complete_with_tools(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[Mapping[str, Any]],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        """A completion that may ask for one of `tools`.
+
+        Providers with a native tool protocol override this. The base drops the
+        tools and answers in prose, which the loop's JSON parser still reads, so
+        a provider without tool support degrades instead of failing.
+        """
+        del tools
+        return await self.complete(messages, temperature=temperature, max_tokens=max_tokens)
 
     @abstractmethod
     def stream(
@@ -173,8 +190,9 @@ class OllamaProvider(LLMProvider):
         stream: bool,
         temperature: float,
         max_tokens: int | None,
+        tools: Sequence[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {"role": message.role, "content": message.content} for message in messages
@@ -182,6 +200,11 @@ class OllamaProvider(LLMProvider):
             "stream": stream,
             "options": self._options(temperature, max_tokens),
         }
+        if tools:
+            # Ollama renders these through the model's own chat template, which is
+            # the protocol llama3.2 was trained on; the prose JSON is the fallback.
+            payload["tools"] = [dict(tool) for tool in tools]
+        return payload
 
     async def complete(
         self,
@@ -193,6 +216,26 @@ class OllamaProvider(LLMProvider):
         payload = self._payload(
             messages, stream=False, temperature=temperature, max_tokens=max_tokens
         )
+        return self._completion(await self._post(payload))
+
+    async def complete_with_tools(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[Mapping[str, Any]],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        payload = self._payload(
+            messages,
+            stream=False,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            tools=tools,
+        )
+        return self._completion(await self._post(payload))
+
+    async def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
             async with self._client() as client:
                 response = await client.post(f"{self.base_url}/api/chat", json=payload)
@@ -204,10 +247,15 @@ class OllamaProvider(LLMProvider):
             raise ProviderError(
                 "ollama sent a response that is not JSON", provider=self.name
             ) from error
+        if not isinstance(data, dict):
+            raise ProviderError("ollama sent JSON that is not an object", provider=self.name)
+        return data
 
+    def _completion(self, data: dict[str, Any]) -> Completion:
         message = data.get("message") or {}
+        text = message.get("content", "") if isinstance(message, dict) else ""
         return Completion(
-            text=str(message.get("content", "")),
+            text=str(text),
             model=str(data.get("model", self.model)),
             provider=self.name,
             usage=Usage(
@@ -216,6 +264,7 @@ class OllamaProvider(LLMProvider):
                 cost_usd=0.0,
             ),
             finish_reason=str(data.get("done_reason", "stop")),
+            tool_calls=_tool_calls(message),
         )
 
     async def stream(
@@ -275,6 +324,34 @@ class OllamaProvider(LLMProvider):
             pass
         names.discard("")
         return sorted(names) or ([self.model] if self.model else [])
+
+
+def _tool_calls(message: object) -> tuple[ToolCallRequest, ...]:
+    """The model's native calls, dropping any entry without a name and an object.
+
+    Ollama usually sends `arguments` as an object, but some templates emit it as a
+    JSON string; both are accepted, and anything else is not a call.
+    """
+    if not isinstance(message, dict):
+        return ()
+    raw = message.get("tool_calls")
+    if not isinstance(raw, list):
+        return ()
+    calls: list[ToolCallRequest] = []
+    for item in raw:
+        function = item.get("function") if isinstance(item, dict) else None
+        if not isinstance(function, dict):
+            continue
+        name = function.get("name")
+        arguments = function.get("arguments")
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except ValueError:
+                continue
+        if isinstance(name, str) and name.strip() and isinstance(arguments, dict):
+            calls.append(ToolCallRequest(name=name.strip(), arguments=dict(arguments)))
+    return tuple(calls)
 
 
 def build_provider(provider: str, base_url: str, model: str) -> LLMProvider:

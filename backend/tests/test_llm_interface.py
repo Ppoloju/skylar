@@ -19,6 +19,22 @@ def _messages() -> list[Message]:
     return [Message(role="user", content="hello there")]
 
 
+TOOLS: list[dict[str, object]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "word_count",
+            "description": "Count the words in a piece of text.",
+            "parameters": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+            },
+        },
+    }
+]
+
+
 def _provider(handler: Handler) -> OllamaProvider:
     return OllamaProvider(
         "http://ollama.test",
@@ -69,6 +85,70 @@ async def test_ollama_complete_parses_text_and_tokens() -> None:
     assert completion.usage.prompt_tokens == 4
     assert completion.usage.completion_tokens == 2
     assert completion.usage.cost_usd == 0
+
+
+async def test_ollama_sends_tool_definitions_and_reads_a_native_call() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "model": "llama3.2:1b",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"function": {"name": "word_count", "arguments": {"text": "one two"}}}
+                    ],
+                },
+            },
+        )
+
+    completion = await _provider(handler).complete_with_tools(_messages(), TOOLS)
+
+    assert seen["tools"] == TOOLS
+    assert [call.name for call in completion.tool_calls] == ["word_count"]
+    assert completion.tool_calls[0].arguments == {"text": "one two"}
+    assert completion.text == ""
+
+
+async def test_ollama_reads_arguments_sent_as_a_json_string() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "message": {
+                    "tool_calls": [
+                        {"function": {"name": "word_count", "arguments": '{"text": "one"}'}}
+                    ]
+                }
+            },
+        )
+
+    completion = await _provider(handler).complete_with_tools(_messages(), TOOLS)
+
+    assert completion.tool_calls[0].arguments == {"text": "one"}
+
+
+async def test_a_native_call_with_broken_arguments_is_not_a_call() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "message": {
+                    "tool_calls": [
+                        {"function": {"name": "word_count", "arguments": "{not json"}},
+                        {"function": {"name": "", "arguments": {}}},
+                    ]
+                }
+            },
+        )
+
+    completion = await _provider(handler).complete_with_tools(_messages(), TOOLS)
+
+    assert completion.tool_calls == ()
 
 
 async def test_ollama_stream_yields_deltas_until_done() -> None:

@@ -5,8 +5,8 @@ instead of running; a call that runs sends its result back and the model gets
 another turn, up to a fixed number of steps. There is no framework here: ADR-004
 chose a hand-written loop while it stays this small and readable.
 
-A proposal is a JSON object, because this machine asks `llama3.2:1b` in prose and
-cannot rely on vendor tool-call syntax:
+A proposal is a tool the model asked for — natively, when its provider speaks that
+protocol (`complete_with_tools`), or as a JSON object in prose:
 
     {"tool": "read_file", "arguments": {"path": "notes.md"}}
     {"answer": "..."}
@@ -180,6 +180,14 @@ def _arguments_line(schema: dict[str, Any]) -> str:
     return ", ".join(parts)
 
 
+def _reply_from(completion: Completion, text: str) -> Reply:
+    """The model's native call if it made one, else the JSON-in-prose protocol."""
+    if completion.tool_calls:
+        first = completion.tool_calls[0]
+        return Reply(raw=text, tool=first.name, arguments=dict(first.arguments))
+    return parse_reply(text)
+
+
 def _quoted_result(call: ToolCall, result: ToolResult) -> str:
     """A tool result as data: fenced, escaped and labelled, never bare prose."""
     body = result.output if result.ok else f"failed: {result.error}"
@@ -218,6 +226,20 @@ class AgentLoop:
     def max_steps(self) -> int:
         return self._max_steps
 
+    def tool_definitions(self) -> list[dict[str, Any]]:
+        """The registry's tools as a provider's native `tools` payload."""
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": spec.name,
+                    "description": spec.description,
+                    "parameters": spec.input_schema,
+                },
+            }
+            for spec in self._gate.registry.specs()
+        ]
+
     def system_prompt(self) -> str:
         """The prompt plus the tools the gate's registry actually holds."""
         specs = self._gate.registry.specs()
@@ -242,10 +264,15 @@ class AgentLoop:
             Message(role="user", content=question),
         ]
         steps: list[AgentStep] = []
+        definitions = self.tool_definitions()
+        native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
-            completion = await self._llm.complete(messages, temperature=self._temperature)
+            if definitions and callable(native):
+                completion = await native(messages, definitions, temperature=self._temperature)
+            else:
+                completion = await self._llm.complete(messages, temperature=self._temperature)
             text = completion.text.strip()
-            reply = parse_reply(text)
+            reply = _reply_from(completion, text)
             if not reply.is_call:
                 return AgentRun(answer=reply.answer, status=RunStatus.ANSWERED, steps=tuple(steps))
             if len(steps) >= self._max_steps:

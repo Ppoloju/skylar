@@ -12,6 +12,8 @@ from support import ScriptedModel
 
 from agents.loop import AgentLoop, RunStatus, parse_reply
 from core.errors import ValidationError
+from core.types import Message
+from llm.types import Completion, ToolCallRequest
 from tools.audit import InMemoryAuditLog
 from tools.permissions import PermissionGate
 from tools.registry import Tool, ToolRegistry
@@ -56,6 +58,44 @@ class WriteNoteTool(Tool):
         return f"wrote {path.name}"
 
 
+class NativeModel:
+    """A model that asks for tools in its own protocol, never in prose."""
+
+    model = "native-1"
+
+    def __init__(self, *completions: Completion) -> None:
+        self.completions = list(completions)
+        self.tools: list[list[dict[str, Any]]] = []
+        self.requests: list[list[Message]] = []
+
+    async def complete_with_tools(
+        self,
+        messages: Any,
+        tools: Any,
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        del temperature, max_tokens
+        self.requests.append(list(messages))
+        self.tools.append(list(tools))
+        return self.completions.pop(0)
+
+    async def complete(
+        self,
+        messages: Any,
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        raise AssertionError("a native model should not need the prose path")
+
+
+def _completion(call: ToolCallRequest | None = None, text: str = "") -> Completion:
+    calls = (call,) if call is not None else ()
+    return Completion(text=text, model="native-1", provider="native", tool_calls=calls)
+
+
 def _call(tool: str, **arguments: Any) -> str:
     return json.dumps({"tool": tool, "arguments": arguments})
 
@@ -98,6 +138,31 @@ async def test_a_tool_call_runs_and_its_result_returns_to_the_model() -> None:
     assert [message.role for message in second] == ["system", "user", "assistant", "user"]
     assert '<untrusted source="tool:echo">' in second[-1].content
     assert "hello" in second[-1].content
+
+
+async def test_a_native_tool_call_runs_without_json_prose() -> None:
+    model = NativeModel(
+        _completion(ToolCallRequest("echo", {"text": "hello"})),
+        _completion(text='{"answer": "It said hello."}'),
+    )
+    echo = EchoTool()
+    registry = ToolRegistry()
+    registry.register(echo)
+    gate = PermissionGate(registry, InMemoryAuditLog())
+    loop = AgentLoop(gate=gate, llm=model)
+
+    run = await loop.run("say hello")
+
+    assert run.status is RunStatus.ANSWERED
+    assert run.answer == "It said hello."
+    assert echo.calls == 1
+    assert run.steps[0].result is not None and run.steps[0].result.ok is True
+    # The registry's schema travels as the provider's native tool definition.
+    definition = model.tools[0][0]["function"]
+    assert definition["name"] == "echo"
+    assert definition["parameters"]["properties"]["text"]["type"] == "string"
+    # The result is still fenced data on the way back.
+    assert '<untrusted source="tool:echo">' in model.requests[1][-1].content
 
 
 async def test_the_prompt_names_the_tools_and_their_arguments() -> None:
