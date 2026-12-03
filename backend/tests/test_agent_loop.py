@@ -108,7 +108,8 @@ async def test_the_prompt_names_the_tools_and_their_arguments() -> None:
 
     system = model.requests[0][0].content
     assert "echo (read): Repeat the text back." in system
-    assert '"text"' in system
+    # Names and types, not a JSON schema: the live model copied a schema object.
+    assert "arguments: text (string)" in system
 
 
 async def test_a_write_call_waits_for_a_person() -> None:

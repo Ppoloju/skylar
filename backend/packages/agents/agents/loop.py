@@ -164,6 +164,22 @@ def parse_reply(text: str) -> Reply:
     return Reply(raw=text, answer=text.strip())
 
 
+def _arguments_line(schema: dict[str, Any]) -> str:
+    """The arguments as `text (string), limit (integer)`, not a JSON schema.
+
+    The live 1B run copied a nested schema object into its arguments, so the
+    prompt now shows names and types only — the shape it actually needs.
+    """
+    properties = schema.get("properties")
+    if not isinstance(properties, dict) or not properties:
+        return "none"
+    parts: list[str] = []
+    for name, details in properties.items():
+        kind = details.get("type", "value") if isinstance(details, dict) else "value"
+        parts.append(f"{name} ({kind})")
+    return ", ".join(parts)
+
+
 def _quoted_result(call: ToolCall, result: ToolResult) -> str:
     """A tool result as data: fenced, escaped and labelled, never bare prose."""
     body = result.output if result.ok else f"failed: {result.error}"
@@ -193,7 +209,10 @@ class AgentLoop:
         self._max_steps = max_steps
         self._temperature = temperature
         self._approver = approver
-        self._prompt = system_prompt or load_prompt("agent-loop")
+        # v3 leads with worked examples: v2's rules alone did not make the live 1B
+        # call a tool, and its tool list made the model copy a JSON schema into
+        # the arguments (see the 9.1 ledger line).
+        self._prompt = system_prompt or load_prompt("agent-loop", 3)
 
     @property
     def max_steps(self) -> int:
@@ -206,8 +225,7 @@ class AgentLoop:
             return f"{self._prompt}\n\nNo tools are available; answer directly."
         lines = [self._prompt, "", "Available tools:"]
         for spec in specs:
-            properties = spec.input_schema.get("properties", {})
-            arguments = json.dumps(properties, sort_keys=True) if properties else "{}"
+            arguments = _arguments_line(spec.input_schema)
             lines.append(
                 f"- {spec.name} ({spec.risk.value}): {spec.description} arguments: {arguments}"
             )

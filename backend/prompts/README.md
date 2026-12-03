@@ -6,8 +6,11 @@ prompt, named `<name>.v<version>.md`, and loaded with `core.prompts.load_prompt`
 - `chat.v1.md` is the system prompt for a chat turn.
 - `research-queries.v1.md` turns a question into search queries.
 - `research-answer.v1.md` answers from fetched web sources, citing them as `[n]`.
-- `agent-loop.v1.md` tells the model how to propose one tool call as JSON, or
-  answer, and that tool results arrive as quoted data.
+- `agent-loop.v3.md` tells the model how to propose one tool call as JSON, or
+  answer, and leads with a worked call and a worked answer, because `llama3.2:1b`
+  ignored the same rules written as prose. It also says that tool results arrive
+  as quoted data. (`v1` and `v2` are kept: each is the prompt one live 1B run
+  used, and the diffs show what was tried against it.)
 - To change behaviour, add the next version (`chat.v2.md`) and point the code at
   it; do not edit a version that has already been used. A diff then shows exactly
   which prompt changed.
