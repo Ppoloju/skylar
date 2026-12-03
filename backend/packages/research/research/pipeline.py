@@ -34,6 +34,7 @@ from core.prompts import load_prompt
 from core.types import Message
 from core.untrusted import UntrustedText
 from llm.types import Completion
+from research.cache import ResearchCache, cache_key
 from research.fetch import PageFetcher
 from research.search import SearchProvider, SearchResult
 from research.verify import Claim, cited_numbers, verify_claims
@@ -66,6 +67,54 @@ class Completer(Protocol):
         temperature: float = 0.7,
         max_tokens: int | None = None,
     ) -> Completion: ...
+
+
+def _objects(value: object) -> list[dict[str, object]]:
+    """The dicts in a stored list, refusing anything else.
+
+    The cache is a file on disk, so its contents are input like any other: a
+    hand-edited or half-written row must fail a validation, not a cast.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValidationError("expected a list")
+    items: list[dict[str, object]] = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise ValidationError("expected an object in the list")
+        items.append({str(key): entry for key, entry in item.items()})
+    return items
+
+
+def _strings(value: object) -> list[object]:
+    """The entries of a stored list of strings, refusing anything else."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValidationError("expected a list")
+    return list(value)
+
+
+def _numbers(value: object) -> list[object]:
+    """The entries of a stored list of numbers, refusing anything else."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValidationError("expected a list")
+    return list(value)
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValidationError("expected text")
+    return value
+
+
+def _number(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError("expected a whole number")
+    return value
 
 
 def _clean_queries(reply: str, *, limit: int) -> list[str]:
@@ -121,6 +170,8 @@ class ResearchAnswer:
     queries: tuple[str, ...] = ()
     model: str = ""
     claims: tuple[Claim, ...] = ()
+    # True when this came back from the cache: nothing was searched or read now.
+    cached: bool = False
 
     @property
     def cited_sources(self) -> tuple[Source, ...]:
@@ -140,7 +191,51 @@ class ResearchAnswer:
             "claims": [claim.to_dict() for claim in self.claims],
             "unsupported_claims": [claim.text for claim in self.unsupported_claims],
             "model": self.model,
+            "cached": self.cached,
         }
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, object]) -> ResearchAnswer:
+        """Rebuild a stored answer, or refuse a payload that is not one.
+
+        The passages are not kept in the cache — they exist to build a prompt,
+        and a cached answer is never prompted again — so each source comes back
+        with an empty body and its URL as the source label.
+        """
+        try:
+            sources = tuple(
+                Source(
+                    number=_number(source["number"]),
+                    title=_text(source.get("title")),
+                    url=_text(source["url"]),
+                    text=UntrustedText("", source=_text(source["url"])),
+                    engine=_text(source.get("engine")),
+                    cited=bool(source.get("cited")),
+                )
+                for source in _objects(payload["sources"])
+            )
+            claims = tuple(
+                Claim(
+                    text=_text(claim["text"]),
+                    sources=tuple(_number(number) for number in _numbers(claim.get("sources"))),
+                    supported=bool(claim.get("supported", True)),
+                )
+                for claim in _objects(payload.get("claims"))
+            )
+            answer = payload["answer"]
+        except (KeyError, TypeError, ValueError, ValidationError) as error:
+            raise ValidationError(f"that is not a stored research answer: {error}") from error
+        if not isinstance(answer, str):
+            raise ValidationError("that is not a stored research answer: no answer text")
+        return cls(
+            question=_text(payload.get("question")),
+            answer=answer,
+            sources=sources,
+            queries=tuple(_text(query) for query in _strings(payload.get("queries"))),
+            model=_text(payload.get("model")),
+            claims=claims,
+            cached=True,
+        )
 
     def to_markdown(self) -> str:
         """The answer with its links underneath, ready for a chat bubble or a file."""
@@ -174,6 +269,7 @@ class ResearchPipeline:
         max_sources: int = MAX_SOURCES,
         source_chars: int = SOURCE_CHARS,
         temperature: float = 0.2,
+        cache: ResearchCache | None = None,
         query_prompt: str | None = None,
         answer_prompt: str | None = None,
     ) -> None:
@@ -189,6 +285,7 @@ class ResearchPipeline:
         self._max_sources = max_sources
         self._source_chars = source_chars
         self._temperature = temperature
+        self._cache = cache
         self._query_prompt = query_prompt or load_prompt("research-queries")
         self._answer_prompt = answer_prompt or load_prompt("research-answer")
 
@@ -197,6 +294,22 @@ class ResearchPipeline:
         question = " ".join(question.split())
         if not question:
             raise ValidationError("a research turn needs a question")
+
+        key = cache_key(
+            question,
+            max_queries=self._max_queries,
+            results_per_query=self._results_per_query,
+            max_sources=self._max_sources,
+            source_chars=self._source_chars,
+        )
+        if self._cache is not None:
+            stored = self._cache.get(key)
+            if stored is not None:
+                try:
+                    return ResearchAnswer.from_dict(stored)
+                except ValidationError:
+                    # A damaged entry costs one fresh turn; it cannot cost the answer.
+                    pass
 
         queries = await self._write_queries(question)
         hits = await self._search_all(queries)
@@ -207,7 +320,7 @@ class ResearchPipeline:
         answer = await self._answer(question, sources)
         cited = set(cited_numbers(answer))
         numbered = tuple(replace(source, cited=source.number in cited) for source in sources)
-        return ResearchAnswer(
+        finished = ResearchAnswer(
             question=question,
             answer=answer,
             sources=numbered,
@@ -215,6 +328,9 @@ class ResearchPipeline:
             model=getattr(self._llm, "model", ""),
             claims=verify_claims(answer, numbered),
         )
+        if self._cache is not None:
+            self._cache.put(key, finished.to_dict())
+        return finished
 
     # --- step 1: the queries -----------------------------------------------
 
