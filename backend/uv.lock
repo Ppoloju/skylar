@@ -1648,6 +1648,18 @@ dev = [
 name = "skylar-agents"
 version = "0.0.0"
 source = { editable = "packages/agents" }
+dependencies = [
+    { name = "skylar-core" },
+    { name = "skylar-llm" },
+    { name = "skylar-tools" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "skylar-core", editable = "packages/core" },
+    { name = "skylar-llm", editable = "packages/llm" },
+    { name = "skylar-tools", editable = "packages/tools" },
+]
 
 [[package]]
 name = "skylar-api"

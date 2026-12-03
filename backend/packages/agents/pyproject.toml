@@ -3,6 +3,12 @@ name = "skylar-agents"
 version = "0.0.0"
 description = "Agent registry, runner, task board and coordinator."
 requires-python = ">=3.12"
+dependencies = ["skylar-core", "skylar-llm", "skylar-tools"]
+
+[tool.uv.sources]
+skylar-core = { workspace = true }
+skylar-llm = { workspace = true }
+skylar-tools = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
