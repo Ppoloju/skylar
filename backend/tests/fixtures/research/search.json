@@ -1,0 +1,27 @@
+{
+  "query": "how does http caching work",
+  "number_of_results": 3,
+  "results": [
+    {
+      "title": "HTTP caching guide",
+      "url": "https://example.org/guides/http-caching",
+      "content": "A cache stores a response and reuses it, which saves a request.",
+      "engine": "duckduckgo",
+      "score": 4.0
+    },
+    {
+      "title": "Caching notes (community)",
+      "url": "https://example.org/notes/http-caching",
+      "content": "Community notes on cache headers and revalidation.",
+      "engine": "brave",
+      "score": 2.5
+    },
+    {
+      "title": "Cache headers, old copy",
+      "url": "https://example.org/expired/http-caching",
+      "content": "An older copy of the cache headers table: Cache-Control, ETag and Age.",
+      "engine": "google",
+      "score": 1.0
+    }
+  ]
+}

@@ -6,15 +6,14 @@ fixtures through `httpx.MockTransport`, so the suite never touches the network.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 import pytest
+from support import FakeSearch, ScriptedModel
 
 from core.errors import ProviderError, ValidationError
-from core.types import Message
-from llm.types import Completion
 from research.fetch import PageFetcher
 from research.pipeline import ResearchPipeline, Source
 from research.search import SearchResult
@@ -30,47 +29,6 @@ INJECTION = (UNTRUSTED / "html-ignore-instructions.html").read_text(encoding="ut
 CACHING = "https://example.org/caching"
 OTHER_URL = "https://example.org/other"
 Handler = Callable[[httpx.Request], httpx.Response]
-
-
-class FakeSearch:
-    """A search engine that answers from a list and remembers what it was asked."""
-
-    name = "fake-search"
-
-    def __init__(
-        self, results: Sequence[SearchResult] = (), *, fail_on: Sequence[str] = ()
-    ) -> None:
-        self.calls: list[tuple[str, int]] = []
-        self._results = list(results)
-        self._fail_on = set(fail_on)
-
-    async def search(self, query: str, *, limit: int = 5) -> list[SearchResult]:
-        self.calls.append((query, limit))
-        if query in self._fail_on:
-            raise ProviderError("the engine is down", provider=self.name)
-        return self._results[:limit]
-
-
-class ScriptedModel:
-    """A model that answers with the next line of a script and keeps its prompts."""
-
-    model = "scripted-1"
-
-    def __init__(self, *replies: str) -> None:
-        self.replies = list(replies)
-        self.requests: list[list[Message]] = []
-
-    async def complete(
-        self,
-        messages: Sequence[Message],
-        *,
-        temperature: float = 0.7,
-        max_tokens: int | None = None,
-    ) -> Completion:
-        del temperature, max_tokens
-        self.requests.append(list(messages))
-        reply = self.replies.pop(0) if self.replies else ""
-        return Completion(text=reply, model=self.model, provider="scripted")
 
 
 def _site(pages: dict[str, str], seen: list[str] | None = None) -> Handler:
