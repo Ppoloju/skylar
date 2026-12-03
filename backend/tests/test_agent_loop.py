@@ -161,8 +161,14 @@ async def test_a_native_tool_call_runs_without_json_prose() -> None:
     definition = model.tools[0][0]["function"]
     assert definition["name"] == "echo"
     assert definition["parameters"]["properties"]["text"]["type"] == "string"
+    # The result goes back as a `tool` message named after the tool, paired with
+    # the assistant's own call; a `user` message leaves the model asking again.
+    second = model.requests[1]
+    assert [message.role for message in second] == ["system", "user", "assistant", "tool"]
+    assert second[2].tool_calls[0].name == "echo"
+    assert second[3].tool_name == "echo"
     # The result is still fenced data on the way back.
-    assert '<untrusted source="tool:echo">' in model.requests[1][-1].content
+    assert '<untrusted source="tool:echo">' in second[-1].content
 
 
 async def test_the_prompt_names_the_tools_and_their_arguments() -> None:

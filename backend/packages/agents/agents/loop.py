@@ -31,7 +31,7 @@ from typing import Any, Protocol
 
 from core.errors import PermissionDenied, ToolError, ValidationError
 from core.prompts import load_prompt
-from core.types import Message, ToolCall, ToolResult
+from core.types import Message, MessageToolCall, ToolCall, ToolResult
 from core.untrusted import UntrustedText
 from llm.types import Completion
 from tools.permissions import Approval, PermissionGate
@@ -87,6 +87,9 @@ class Reply:
     tool: str = ""
     arguments: dict[str, Any] = field(default_factory=dict)
     answer: str = ""
+    # The provider's own tool protocol produced this call, so its result goes
+    # back as a `tool` message instead of a quoted `user` one.
+    native: bool = False
 
     @property
     def is_call(self) -> bool:
@@ -184,7 +187,7 @@ def _reply_from(completion: Completion, text: str) -> Reply:
     """The model's native call if it made one, else the JSON-in-prose protocol."""
     if completion.tool_calls:
         first = completion.tool_calls[0]
-        return Reply(raw=text, tool=first.name, arguments=dict(first.arguments))
+        return Reply(raw=text, tool=first.name, arguments=dict(first.arguments), native=True)
     return parse_reply(text)
 
 
@@ -283,11 +286,18 @@ class AgentLoop:
             steps.append(step)
             if halt is not None:
                 return AgentRun(answer="", status=halt, steps=tuple(steps), approval=step.approval)
-            messages.append(Message(role="assistant", content=text))
+            calls = (
+                (MessageToolCall(name=reply.tool, arguments=reply.arguments),)
+                if reply.native
+                else ()
+            )
+            messages.append(Message(role="assistant", content=text, tool_calls=calls))
             if step.call is not None and step.result is not None:
-                messages.append(
-                    Message(role="user", content=_quoted_result(step.call, step.result))
-                )
+                quoted = _quoted_result(step.call, step.result)
+                if reply.native:
+                    messages.append(Message(role="tool", content=quoted, tool_name=step.call.tool))
+                else:
+                    messages.append(Message(role="user", content=quoted))
         return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps))
 
     async def _attempt(

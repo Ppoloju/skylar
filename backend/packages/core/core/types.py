@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 __all__ = [
     "Conversation",
     "Message",
+    "MessageToolCall",
     "Role",
     "Task",
     "TaskStatus",
@@ -37,6 +38,19 @@ def _new_id() -> str:
     return uuid4().hex
 
 
+class MessageToolCall(BaseModel):
+    """A call the model made in its own protocol, kept so the transcript replays.
+
+    Ollama needs the assistant's call beside its result (a `tool` message) or the
+    model never learns the tool answered and asks again.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
 class Message(BaseModel):
     """One turn in a conversation."""
 
@@ -48,6 +62,10 @@ class Message(BaseModel):
     content: str
     model: str = ""
     created_at: datetime = Field(default_factory=utc_now)
+    # Only a native tool turn uses these: the call on the assistant message, the
+    # tool's name on the message that carries its result.
+    tool_calls: tuple[MessageToolCall, ...] = ()
+    tool_name: str = ""
 
 
 class Conversation(BaseModel):

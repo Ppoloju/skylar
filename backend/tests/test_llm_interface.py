@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from core.errors import ConfigError, ProviderError
-from core.types import Message
+from core.types import Message, MessageToolCall
 from llm import Completion, FakeProvider, OllamaProvider, build_provider
 
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -112,6 +112,35 @@ async def test_ollama_sends_tool_definitions_and_reads_a_native_call() -> None:
     assert [call.name for call in completion.tool_calls] == ["word_count"]
     assert completion.tool_calls[0].arguments == {"text": "one two"}
     assert completion.text == ""
+
+
+async def test_a_native_call_and_its_result_keep_their_wire_fields() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        return httpx.Response(200, json={"message": {"content": "3"}})
+
+    messages = [
+        Message(role="user", content="count them"),
+        Message(
+            role="assistant",
+            content="",
+            tool_calls=(MessageToolCall(name="word_count", arguments={"text": "a b"}),),
+        ),
+        Message(role="tool", content="2", tool_name="word_count"),
+    ]
+
+    await _provider(handler).complete_with_tools(messages, TOOLS)
+
+    sent = seen["messages"]
+    assert sent[1]["tool_calls"][0]["function"] == {
+        "name": "word_count",
+        "arguments": {"text": "a b"},
+    }
+    assert sent[2] == {"role": "tool", "content": "2", "tool_name": "word_count"}
+    # A plain turn gains no new fields.
+    assert sent[0] == {"role": "user", "content": "count them"}
 
 
 async def test_ollama_reads_arguments_sent_as_a_json_string() -> None:

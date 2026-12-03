@@ -194,9 +194,7 @@ class OllamaProvider(LLMProvider):
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self.model,
-            "messages": [
-                {"role": message.role, "content": message.content} for message in messages
-            ],
+            "messages": [_wire_message(message) for message in messages],
             "stream": stream,
             "options": self._options(temperature, max_tokens),
         }
@@ -324,6 +322,22 @@ class OllamaProvider(LLMProvider):
             pass
         names.discard("")
         return sorted(names) or ([self.model] if self.model else [])
+
+
+def _wire_message(message: Message) -> dict[str, Any]:
+    """One message for Ollama: a native call and its result need their own fields."""
+    item: dict[str, Any] = {"role": message.role, "content": message.content}
+    if message.tool_calls:
+        item["tool_calls"] = [
+            {
+                "type": "function",
+                "function": {"name": call.name, "arguments": call.arguments},
+            }
+            for call in message.tool_calls
+        ]
+    if message.tool_name:
+        item["tool_name"] = message.tool_name
+    return item
 
 
 def _tool_calls(message: object) -> tuple[ToolCallRequest, ...]:
