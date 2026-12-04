@@ -57,6 +57,16 @@ class Tool(ABC):
             raise ValidationError(f"{cls.name}: {count} invalid argument(s)") from error
         return model.model_dump()
 
+    def guard(self, arguments: Mapping[str, Any]) -> None:
+        """Refuse arguments that no approval may make acceptable.
+
+        Called by the permission gate before its policy, so a call that can never
+        be allowed is never even offered for approval. Raise `PermissionDenied`:
+        that is a refusal, not a failure. The default accepts everything, because
+        a tool that cannot name a forbidden input should not pretend to.
+        """
+        del arguments
+
     @abstractmethod
     async def run(self, arguments: dict[str, Any]) -> str:
         """Do the work and return text for the model. Raising means the call failed."""

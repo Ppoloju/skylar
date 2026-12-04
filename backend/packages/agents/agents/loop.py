@@ -333,7 +333,12 @@ class AgentLoop:
             return AgentStep(text=text, call=call), RunStatus.DENIED
 
         if decision is Decision.ASK:
-            approval = self._gate.request_approval(call, run_id=run_id)
+            try:
+                approval = self._gate.request_approval(call, run_id=run_id)
+            except PermissionDenied:
+                # A tool's own guard refused it (a sensitive path, an unlisted
+                # command); there is nothing for a person to decide.
+                return AgentStep(text=text, call=call), RunStatus.DENIED
             if self._approver is None:
                 return AgentStep(text=text, call=call, approval=approval), RunStatus.NEEDS_APPROVAL
             if not await self._approver(approval):

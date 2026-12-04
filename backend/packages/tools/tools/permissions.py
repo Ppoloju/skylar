@@ -96,8 +96,10 @@ class PermissionGate:
     def request_approval(self, call: ToolCall, *, run_id: str = "") -> Approval:
         """Create a pending approval for an ask-level call. Never runs the tool."""
         tool = self._require_tool(call, run_id)
-        decision = self.decision_for(tool.risk)
         summary = summarise_arguments(call.arguments)
+        # A path no approval may allow is refused here, before an approval exists.
+        self._check_guard(tool, call, summary, run_id)
+        decision = self.decision_for(tool.risk)
         self.audit.record(
             tool=tool.name,
             state=AuditState.SUGGESTED,
@@ -194,6 +196,7 @@ class PermissionGate:
         self.expire(run_id=run_id)
         tool = self._require_tool(call, run_id)
         summary = summarise_arguments(call.arguments)
+        self._check_guard(tool, call, summary, run_id)
         decision = self.decision_for(tool.risk)
         if decision is Decision.ASK:
             # `request_approval` already recorded this call as suggested.
@@ -282,6 +285,14 @@ class PermissionGate:
         self._approvals[approval_id] = approval.model_copy(
             update={"status": ApprovalStatus.USED, "used_at": self._clock()}
         )
+
+    def _check_guard(self, tool: Tool, call: ToolCall, summary: str, run_id: str) -> None:
+        """The tool's own refusal, recorded as a denial before any approval exists."""
+        try:
+            tool.guard(call.arguments)
+        except PermissionDenied as error:
+            self._record_denied(tool.name, run_id, summary, "guard")
+            raise PermissionDenied(str(error), tool=tool.name) from error
 
     def _known(self, approval_id: str) -> Approval:
         try:
