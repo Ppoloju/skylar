@@ -119,6 +119,8 @@ async def test_a_plain_reply_is_the_answer() -> None:
     assert run.answer == "Caching stores copies."
     assert run.steps == ()
     assert len(model.requests) == 1
+    # A cap, so a confused model cannot generate for the whole provider timeout.
+    assert model.kwargs[0]["max_tokens"] == 512
 
 
 async def test_a_tool_call_runs_and_its_result_returns_to_the_model() -> None:

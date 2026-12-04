@@ -39,6 +39,7 @@ from tools.types import Decision
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
+    "DEFAULT_MAX_TOKENS",
     "AgentLoop",
     "AgentRun",
     "AgentStep",
@@ -52,6 +53,9 @@ __all__ = [
 DEFAULT_MAX_STEPS = 4
 # A tool may legitimately return a file; the model only needs the start of it.
 TOOL_OUTPUT_CHARS = 4_000
+# A proposal or a short answer fits well inside this. Without a cap, a confused
+# 1B model once generated for the full provider timeout on one turn.
+DEFAULT_MAX_TOKENS = 512
 
 
 class RunStatus(StrEnum):
@@ -209,6 +213,7 @@ class AgentLoop:
         gate: PermissionGate,
         llm: Completer,
         max_steps: int = DEFAULT_MAX_STEPS,
+        max_tokens: int | None = DEFAULT_MAX_TOKENS,
         temperature: float = 0.2,
         approver: Approver | None = None,
         system_prompt: str | None = None,
@@ -218,11 +223,11 @@ class AgentLoop:
         self._gate = gate
         self._llm = llm
         self._max_steps = max_steps
+        self._max_tokens = max_tokens
         self._temperature = temperature
         self._approver = approver
-        # v3 leads with worked examples: v2's rules alone did not make the live 1B
-        # call a tool, and its tool list made the model copy a JSON schema into
-        # the arguments (see the 9.1 ledger line).
+        # v4's arithmetic example did not stop the 1B calling `clock` for general
+        # knowledge, and measured worse (3/5) than v3 (4/5), so v3 stays the prompt.
         self._prompt = system_prompt or load_prompt("agent-loop", 3)
 
     @property
@@ -271,9 +276,16 @@ class AgentLoop:
         native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
             if definitions and callable(native):
-                completion = await native(messages, definitions, temperature=self._temperature)
+                completion = await native(
+                    messages,
+                    definitions,
+                    temperature=self._temperature,
+                    max_tokens=self._max_tokens,
+                )
             else:
-                completion = await self._llm.complete(messages, temperature=self._temperature)
+                completion = await self._llm.complete(
+                    messages, temperature=self._temperature, max_tokens=self._max_tokens
+                )
             text = completion.text.strip()
             reply = _reply_from(completion, text)
             if not reply.is_call:

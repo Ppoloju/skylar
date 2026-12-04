@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
+import json
 import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -142,13 +144,25 @@ def _called(run: AgentRun) -> list[str]:
     return [step.call.tool for step in run.steps if step.call is not None]
 
 
+def _answered(run: AgentRun) -> bool:
+    """A raw JSON blob is not an answer, however non-empty it looks."""
+    answer = run.answer.strip()
+    if not answer:
+        return False
+    if answer.startswith("{"):
+        with contextlib.suppress(json.JSONDecodeError):
+            json.loads(answer)
+            return False
+    return True
+
+
 def report(model: str, results: list[tuple[Case, AgentRun]]) -> int:
     """Print each case and return how many chose the expected tool."""
     passed = 0
     print(f"\n{model}")
     for case, run in results:
         calls = _called(run)
-        ok = calls == ([case.tool] if case.tool else []) and bool(run.answer)
+        ok = calls == ([case.tool] if case.tool else []) and _answered(run)
         passed += int(ok)
         expected = case.tool or "no tool"
         print(f"  {'ok  ' if ok else 'MISS'} expected {expected:<10} got {calls or 'none'}")
