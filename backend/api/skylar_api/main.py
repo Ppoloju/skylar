@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
@@ -92,12 +92,16 @@ class ChatRequest(BaseModel):
 
 
 class AgentRequest(BaseModel):
-    """One question the agent loop may answer with tools."""
+    """One question, and the mode that decides whether a tool may run."""
 
     model_config = ConfigDict(extra="forbid")
 
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
+    # `ask` is the safe default: no tools are offered, so nothing can act. `assist`
+    # offers them, and a call that changes something still waits for a person.
+    # Autonomous mode is not in the prototype.
+    mode: Literal["ask", "assist"] = "ask"
 
 
 class SpeakRequest(BaseModel):
@@ -303,6 +307,11 @@ def create_app(
         else default_tools(Workspace(settings.workspace_dir), PageFetcher())
     )
     gate = PermissionGate(registry, tool_audit, approval_ttl_s=settings.tool_approval_ttl_s)
+    # Ask mode's gate knows no tools at all, so a proposal is an unknown-tool error
+    # the model can read, never a call that runs. That is what "never acts" means.
+    ask_gate = PermissionGate(
+        ToolRegistry(), tool_audit, approval_ttl_s=settings.tool_approval_ttl_s
+    )
     desk = ApprovalDesk(gate)
 
     # Memory is local: the embedding model is the Ollama one already installed.
@@ -512,9 +521,15 @@ def create_app(
         a denial (recorded with `decided_by="stopped"`), the loop returns
         `denied`, and the stream closes with `{"stopped": true}`. An answer from
         the panel, or the approval's own expiry, releases the same wait.
+
+        In `ask` mode the loop is given a gate with no tools, so the model answers
+        from the conversation and a proposal becomes an error it can read; in
+        `assist` mode the tools are offered and the gate still asks before one
+        that changes anything runs.
         """
         run_id = uuid4().hex
         stopping = runs.open(run_id)
+        chosen = gate if body.mode == "assist" else ask_gate
 
         async def approver(approval: Approval) -> bool:
             return await desk.ask(approval, stop=stopping)
@@ -523,7 +538,7 @@ def create_app(
             try:
                 yield _event({"run_id": run_id})
                 await db.add_message(body.conversation_id, "user", body.message)
-                loop = AgentLoop(gate=gate, llm=engine, approver=approver)
+                loop = AgentLoop(gate=chosen, llm=engine, approver=approver)
                 run = await loop.run(body.message)
                 await tool_audit.flush()
                 stopped = stopping.is_set()
@@ -536,7 +551,12 @@ def create_app(
                 )
                 log.info(
                     "agent run",
-                    extra={"run_id": run_id, "status": run.status.value, "steps": len(run.steps)},
+                    extra={
+                        "run_id": run_id,
+                        "mode": body.mode,
+                        "status": run.status.value,
+                        "steps": len(run.steps),
+                    },
                 )
                 yield _event({"agent": run.to_dict()})
                 if stopped:

@@ -71,13 +71,15 @@ def _app(settings: Settings, provider: LLMProvider, tools: list[Any]) -> Any:
 
 
 def _start(
-    client: TestClient, message: str = "write a note"
+    client: TestClient, message: str = "write a note", *, mode: str = "assist"
 ) -> tuple[threading.Thread, dict[str, Any]]:
     """Run one agent turn in a thread and collect its server-sent events."""
     result: dict[str, Any] = {"events": []}
 
     def call() -> None:
-        with client.stream("POST", "/api/agent", json={"message": message}) as response:
+        with client.stream(
+            "POST", "/api/agent", json={"message": message, "mode": mode}
+        ) as response:
             for line in response.iter_lines():
                 if line.startswith("data: "):
                     result["events"].append(json.loads(line[len("data: ") :]))
@@ -231,6 +233,39 @@ def test_stopping_a_held_run_denies_the_approval_at_once(
     events = client.get("/api/audit").json()["events"]
     assert any(event["state"] == "denied" and event["decided_by"] == "stopped" for event in events)
     assert pending["tool"] == "create_file"
+
+
+def test_ask_mode_answers_without_running_a_tool(settings_factory: Any, tmp_path: Path) -> None:
+    settings = settings_factory()
+    workspace = _workspace(tmp_path)
+    provider = ScriptedProvider(_proposal(), '{"answer": "I would write note.txt."}')
+    client = TestClient(_app(settings, provider, [CreateFileTool(workspace)]), headers=AUTH)
+
+    worker, result = _start(client, mode="ask")
+    worker.join(10)
+
+    assert not worker.is_alive()
+    payload = _first_event(result, "agent")["agent"]
+    assert payload["status"] == RunStatus.ANSWERED.value
+    assert payload["answer"] == "I would write note.txt."
+    # Ask never acts: no file, no approval, and the proposal was an error the
+    # model could read rather than a call the gate offered to a person.
+    assert not (workspace.root / "note.txt").exists()
+    assert client.get("/api/approvals").json()["approvals"] == []
+    events = client.get("/api/audit").json()["events"]
+    assert any(event["tool"] == "create_file" and event["state"] == "denied" for event in events)
+
+
+def test_a_mode_that_does_not_exist_is_refused(settings_factory: Any, tmp_path: Path) -> None:
+    client = TestClient(
+        _app(settings_factory(), ScriptedProvider(), [CreateFileTool(_workspace(tmp_path))]),
+        headers=AUTH,
+    )
+
+    refused = client.post("/api/agent", json={"message": "hi", "mode": "autonomous"})
+
+    assert refused.status_code == 400
+    assert refused.json()["error"]["code"] == "invalid_request"
 
 
 def test_the_approval_routes_need_the_token_and_404_an_unknown_id(

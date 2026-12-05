@@ -45,6 +45,11 @@ export interface paths {
          *     a denial (recorded with `decided_by="stopped"`), the loop returns
          *     `denied`, and the stream closes with `{"stopped": true}`. An answer from
          *     the panel, or the approval's own expiry, releases the same wait.
+         *
+         *     In `ask` mode the loop is given a gate with no tools, so the model answers
+         *     from the conversation and a proposal becomes an error it can read; in
+         *     `assist` mode the tools are offered and the gate still asks before one
+         *     that changes anything runs.
          */
         post: operations["agent_turn_api_agent_post"];
         delete?: never;
@@ -528,7 +533,7 @@ export interface components {
     schemas: {
         /**
          * AgentRequest
-         * @description One question the agent loop may answer with tools.
+         * @description One question, and the mode that decides whether a tool may run.
          */
         AgentRequest: {
             /**
@@ -538,6 +543,12 @@ export interface components {
             conversation_id: string;
             /** Message */
             message: string;
+            /**
+             * Mode
+             * @default ask
+             * @enum {string}
+             */
+            mode: "ask" | "assist";
         };
         /**
          * ChatRequest

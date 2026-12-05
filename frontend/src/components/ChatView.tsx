@@ -52,7 +52,9 @@ export function ChatView({ onModelChanged }: Props) {
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [voice, setVoice] = useState<VoiceStatus | null>(null);
   const [speakReplies, setSpeakReplies] = useState(false);
-  const [useTools, setUseTools] = useState(false);
+  // Ask never acts: it answers through the chat route, which has no tools. Assist
+  // offers the tools, and a call that changes something still waits for approval.
+  const [mode, setMode] = useState<"ask" | "assist">("ask");
   const [speaking, setSpeaking] = useState(false);
   const [citations, setCitations] = useState<Citation[]>([]);
   const abort = useRef<AbortController | null>(null);
@@ -175,7 +177,7 @@ export function ChatView({ onModelChanged }: Props) {
     let denied = false;
     try {
       await streamAgent(
-        { message: text, conversation_id: activeId },
+        { message: text, conversation_id: activeId, mode: "assist" },
         {
           onEvent: (chunk) => {
             if (chunk.run_id) setRunId(chunk.run_id);
@@ -218,7 +220,7 @@ export function ChatView({ onModelChanged }: Props) {
     const text = draft.trim();
     if (!text || busy) return;
     stopSpeaking();
-    if (useTools) {
+    if (mode === "assist") {
       await sendWithTools(text);
       return;
     }
@@ -433,15 +435,20 @@ export function ChatView({ onModelChanged }: Props) {
           >
             Speak replies
           </button>
-          <button
-            type="button"
-            className="secondary small"
-            aria-pressed={useTools}
-            disabled={busy}
-            onClick={() => setUseTools((on) => !on)}
-          >
-            Use tools
-          </button>
+          <div className="row" role="group" aria-label="Mode">
+            {(["ask", "assist"] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className="secondary small"
+                aria-pressed={mode === choice}
+                disabled={busy}
+                onClick={() => setMode(choice)}
+              >
+                {choice === "ask" ? "Ask" : "Assist"}
+              </button>
+            ))}
+          </div>
           {speaking ? (
             <button type="button" className="secondary small" onClick={stopSpeaking}>
               Stop speaking

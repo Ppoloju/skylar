@@ -3,7 +3,7 @@
     "schemas": {
       "AgentRequest": {
         "additionalProperties": false,
-        "description": "One question the agent loop may answer with tools.",
+        "description": "One question, and the mode that decides whether a tool may run.",
         "properties": {
           "conversation_id": {
             "default": "default",
@@ -15,6 +15,15 @@
             "maxLength": 8000,
             "minLength": 1,
             "title": "Message",
+            "type": "string"
+          },
+          "mode": {
+            "default": "ask",
+            "enum": [
+              "ask",
+              "assist"
+            ],
+            "title": "Mode",
             "type": "string"
           }
         },
@@ -228,7 +237,7 @@
     },
     "/api/agent": {
       "post": {
-        "description": "One question with tools, streamed so Stop has a handle while it waits.\n\nThe first event carries the `run_id`, so `POST /api/runs/{run_id}/stop`\nworks even while a call is held for a person. Stopping ends that wait as\na denial (recorded with `decided_by=\"stopped\"`), the loop returns\n`denied`, and the stream closes with `{\"stopped\": true}`. An answer from\nthe panel, or the approval's own expiry, releases the same wait.",
+        "description": "One question with tools, streamed so Stop has a handle while it waits.\n\nThe first event carries the `run_id`, so `POST /api/runs/{run_id}/stop`\nworks even while a call is held for a person. Stopping ends that wait as\na denial (recorded with `decided_by=\"stopped\"`), the loop returns\n`denied`, and the stream closes with `{\"stopped\": true}`. An answer from\nthe panel, or the approval's own expiry, releases the same wait.\n\nIn `ask` mode the loop is given a gate with no tools, so the model answers\nfrom the conversation and a proposal becomes an error it can read; in\n`assist` mode the tools are offered and the gate still asks before one\nthat changes anything runs.",
         "operationId": "agent_turn_api_agent_post",
         "parameters": [
           {

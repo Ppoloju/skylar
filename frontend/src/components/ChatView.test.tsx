@@ -32,19 +32,22 @@ describe("ChatView", () => {
     await screen.findByText(/Hello from the fake model/);
     await screen.findByText(/Saved · fake-1/);
     expect(screen.getByText("hello there")).toBeInTheDocument();
+    // Ask is the default mode, so no tool run was started.
+    expect(api?.agentCalls).toEqual([]);
   });
 
-  it("runs a turn with tools when the toggle is on", async () => {
+  it("runs a turn with tools in Assist mode", async () => {
     api = installFakeApi({ agentAnswer: "Wrote notes.md." });
     const user = userEvent.setup();
     renderChat();
 
-    await user.click(await screen.findByRole("button", { name: "Use tools" }));
+    await user.click(await screen.findByRole("button", { name: "Assist" }));
     await user.type(screen.getByLabelText("Message"), "write notes");
     await user.click(screen.getByRole("button", { name: "Send" }));
 
     await screen.findByText("Wrote notes.md.");
     expect(api?.agentCalls).toEqual(["write notes"]);
+    expect(api?.agentModes).toEqual(["assist"]);
   });
 
   it("stops a tool run that is waiting for approval", async () => {
@@ -52,7 +55,7 @@ describe("ChatView", () => {
     const user = userEvent.setup();
     renderChat();
 
-    await user.click(await screen.findByRole("button", { name: "Use tools" }));
+    await user.click(await screen.findByRole("button", { name: "Assist" }));
     await user.type(screen.getByLabelText("Message"), "write notes");
     await user.click(screen.getByRole("button", { name: "Send" }));
 
