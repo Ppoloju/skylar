@@ -100,6 +100,12 @@ def _first_event(result: dict[str, Any], key: str, timeout_s: float = 5.0) -> di
     raise AssertionError(f"no {key!r} event arrived")
 
 
+def _tool_events(client: TestClient, tool: str) -> list[dict[str, Any]]:
+    """The stored audit events for one tool, oldest first."""
+    events = client.get("/api/audit", params={"limit": 50}).json()["events"]
+    return list(reversed([event for event in events if event["tool"] == tool]))
+
+
 def _wait_for_approval(client: TestClient, timeout_s: float = 5.0) -> dict[str, Any]:
     """The panel's own request: the first call waiting for a person."""
     deadline = time.monotonic() + timeout_s
@@ -147,11 +153,16 @@ def test_approving_a_call_runs_it_and_finishes_the_run(
     assert again.status_code == 409
     assert again.json()["error"]["code"] == "approval_not_pending"
 
-    # The decision and the run reach the stored log the Activity view reads.
-    events = client.get("/api/audit", params={"limit": 20}).json()["events"]
-    states = {(event["tool"], event["state"], event["decided_by"]) for event in events}
-    assert ("create_file", "approved", "user") in states
-    assert ("create_file", "completed", "") in states
+    # The whole chain reaches the stored log the Activity view reads, in order:
+    # Gate 9's approve half. A suggestion, a person's yes, an attempt, a finish.
+    audited = _tool_events(client, "create_file")
+    assert [event["state"] for event in audited] == [
+        "suggested",
+        "approved",
+        "attempted",
+        "completed",
+    ]
+    assert audited[1]["decided_by"] == "user"
 
 
 def test_denying_a_call_runs_nothing_and_stops_the_run(
@@ -176,8 +187,11 @@ def test_denying_a_call_runs_nothing_and_stops_the_run(
     saved = client.get("/api/messages").json()["messages"]
     assert saved[-1]["role"] == "assistant"
     assert "denied" in saved[-1]["content"]
-    events = client.get("/api/audit").json()["events"]
-    assert any(event["state"] == "denied" and event["decided_by"] == "user" for event in events)
+    # Gate 9's deny half: suggested, then a person's no — and no attempt or
+    # completion, because the tool never ran.
+    audited = _tool_events(client, "create_file")
+    assert [event["state"] for event in audited] == ["suggested", "denied"]
+    assert audited[-1]["decided_by"] == "user"
 
 
 def test_an_unanswered_approval_expires_as_denied(settings_factory: Any, tmp_path: Path) -> None:
