@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from core.config import Settings
 from core.errors import PermissionDenied, ToolError
 from core.types import ToolCall
 from core.untrusted import UntrustedText
@@ -35,6 +36,12 @@ def workspace(tmp_path: Path) -> Workspace:
     root = tmp_path / "workspace"
     root.mkdir()
     return Workspace(root)
+
+
+@pytest.fixture
+def clean_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the developer's own `.env` out of a settings test."""
+    monkeypatch.setattr("core.config.PROJECT_ROOT", tmp_path)
 
 
 def _gate(*tools: Tool, policy: dict[RiskLevel, Decision] | None = None) -> PermissionGate:
@@ -254,16 +261,21 @@ async def test_a_write_waits_for_approval_and_then_writes(workspace: Workspace) 
 # --- the network -------------------------------------------------------------
 
 
-async def test_open_url_returns_the_page_as_quoted_data() -> None:
+async def test_open_url_returns_the_page_under_one_fence() -> None:
     fetcher = StubFetcher()
     tool = OpenUrlTool(fetcher)
 
     output = await tool.run({"url": "https://example.com/a"})
 
     assert fetcher.asked == ["https://example.com/a"]
-    assert "Example" in output
-    assert "<untrusted" in output
+    # One fence carries the title, the address and the body; there is no second
+    # fence and no escaped copy of this one.
+    assert output.count("<untrusted ") == 1
+    assert output.count("</untrusted>") == 1
+    assert '<untrusted source="https://example.com/a">' in output
+    assert "Example (https://example.com/a)" in output
     assert "The page body." in output
+    assert tool.output_is_quoted is True
 
 
 async def test_open_url_asks_a_person_first() -> None:
@@ -350,11 +362,15 @@ async def test_run_command_refuses_a_sensitive_argument(workspace: Workspace) ->
         await tool.run({"argv": [sys.executable, "-c", "print(open('x').read())", ".env"]})
 
 
-async def test_run_command_times_out(workspace: Workspace) -> None:
+async def test_run_command_times_out_and_says_for_how_long(
+    workspace: Workspace,
+) -> None:
     tool = RunCommandTool(workspace, allowed=[sys.executable], timeout_s=0.2)
 
-    with pytest.raises(ToolError):
+    with pytest.raises(ToolError) as caught:
         await tool.run({"argv": [sys.executable, "-c", "import time; time.sleep(5)"]})
+
+    assert "did not finish within 0.2s" in str(caught.value)
 
 
 async def test_run_command_caps_its_output(workspace: Workspace) -> None:
@@ -364,6 +380,55 @@ async def test_run_command_caps_its_output(workspace: Workspace) -> None:
 
     assert "truncated at 50 characters" in output
     assert len(output) < 300
+
+
+async def test_run_command_caps_stderr_as_well_as_stdout(workspace: Workspace) -> None:
+    tool = RunCommandTool(workspace, allowed=[sys.executable], max_output_chars=40)
+
+    output = await tool.run(
+        {"argv": [sys.executable, "-c", "import sys; sys.stderr.write('e' * 500)"]}
+    )
+
+    assert "stderr:" in output
+    assert "truncated at 40 characters" in output
+
+
+async def test_an_empty_allow_list_refuses_every_program(workspace: Workspace) -> None:
+    tool = RunCommandTool(workspace, allowed=[])
+
+    with pytest.raises(PermissionDenied) as caught:
+        await tool.run({"argv": ["git", "--version"]})
+
+    assert "allowed: none" in str(caught.value)
+
+
+def test_a_shell_operator_in_the_program_name_is_not_an_allowed_program(
+    workspace: Workspace,
+) -> None:
+    tool = RunCommandTool(workspace, allowed=["git"])
+
+    # There is no shell: this is one program name, and it is not git.
+    with pytest.raises(PermissionDenied):
+        tool.guard({"argv": ["git; rm -rf /", "--version"]})
+
+
+def test_the_allow_list_a_person_configured_is_what_the_tool_uses(
+    workspace: Workspace, clean_env: None
+) -> None:
+    settings = Settings.from_env(env={"TOOL_COMMAND_ALLOWLIST": "git, uv"})
+    tools = {
+        tool.name: tool
+        for tool in default_tools(
+            workspace, StubFetcher(), allowed_commands=settings.tool_command_allowlist
+        )
+    }
+
+    # The configured names pass the guard; the tool's old default does not.
+    tools["run_command"].guard({"argv": ["uv", "--version"]})
+    with pytest.raises(PermissionDenied) as caught:
+        tools["run_command"].guard({"argv": ["python", "--version"]})
+
+    assert "allowed: git, uv" in str(caught.value)
 
 
 def test_default_tools_registers_the_five_names(workspace: Workspace) -> None:

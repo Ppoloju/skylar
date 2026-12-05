@@ -34,6 +34,11 @@ DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_CLOUD_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_CLOUD_MODEL = "gpt-4o-mini"
 
+# Phase 9.3: the programs `run_command` may start, by name. Anything else is
+# refused before a person is even asked. Names, not paths: a path would let a
+# copy of a listed program anywhere on disk slip through.
+DEFAULT_TOOL_COMMANDS: tuple[str, ...] = ("git", "python", "python3", "pytest", "uv")
+
 # The page the API serves, plus the Vite dev server the Phase 5 UI will use.
 DEFAULT_CORS_ORIGINS = (
     "http://127.0.0.1:5173",
@@ -55,6 +60,7 @@ ENV_NAMES: dict[str, str] = {
     "database_path": "SKYLAR_DATABASE",
     "database_url": "DATABASE_URL",
     "workspace_dir": "WORKSPACE_DIR",
+    "tool_command_allowlist": "TOOL_COMMAND_ALLOWLIST",
     "cors_origins": "CORS_ORIGINS",
     "max_request_bytes": "MAX_REQUEST_BYTES",
     "rate_limit_per_minute": "RATE_LIMIT_PER_MINUTE",
@@ -189,6 +195,9 @@ class Settings(BaseModel):
     # PostgreSQL URL when you run one; empty means "use the SQLite file above".
     database_url: str = ""
     workspace_dir: Path = Field(default_factory=_default_workspace)
+    # `run_command` starts only these programs. Stored lowercase and without
+    # duplicates, the way the tool compares them.
+    tool_command_allowlist: tuple[str, ...] = DEFAULT_TOOL_COMMANDS
     searxng_url: str = ""
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     max_request_bytes: int = Field(default=1_000_000, ge=1024)
@@ -261,6 +270,33 @@ class Settings(BaseModel):
         """The async SQLAlchemy URL: `DATABASE_URL` wins, else the SQLite file."""
         return self.database_url or default_database_url(self.database_path)
 
+    @field_validator("tool_command_allowlist")
+    @classmethod
+    def _tool_commands_are_names(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Keep program names only: a path or a whole command line would defeat the list.
+
+        `run_command` takes an argument list and never a shell, so one entry is
+        one program. Blank entries are dropped (a trailing comma is harmless) and
+        a list that ends up empty is refused rather than silently disabling the
+        tool.
+        """
+        names: list[str] = []
+        for raw in value:
+            name = raw.strip().casefold()
+            if not name:
+                continue
+            if any(separator in name for separator in ("/", "\\")) or any(
+                character.isspace() for character in name
+            ):
+                raise ValueError(
+                    f"{raw.strip()!r} must be a program name, not a path or a command line"
+                )
+            if name not in names:
+                names.append(name)
+        if not names:
+            raise ValueError("list at least one program, for example git, python, uv")
+        return tuple(names)
+
     @field_validator("database_path", "workspace_dir", "voice_dir", mode="before")
     @classmethod
     def _blank_path_means_default(cls, value: object, info: ValidationInfo) -> object:
@@ -303,6 +339,9 @@ class Settings(BaseModel):
             "database_path": _value(source, "SKYLAR_DATABASE", str(_default_database())),
             "database_url": _value(source, "DATABASE_URL", ""),
             "workspace_dir": _value(source, "WORKSPACE_DIR", str(_default_workspace())),
+            "tool_command_allowlist": _list(
+                source, "TOOL_COMMAND_ALLOWLIST", DEFAULT_TOOL_COMMANDS
+            ),
             "searxng_url": _value(source, "SEARXNG_URL", ""),
             "cors_origins": _list(source, "CORS_ORIGINS", DEFAULT_CORS_ORIGINS),
             "max_request_bytes": _value(source, "MAX_REQUEST_BYTES", "1000000"),

@@ -51,6 +51,29 @@ def test_environment_values_are_read(project: Path) -> None:
     assert settings.searxng_url == "http://127.0.0.1:8080"
 
 
+def test_the_command_allow_list_is_a_setting(project: Path) -> None:
+    default = Settings.from_env(env={})
+
+    assert default.tool_command_allowlist == ("git", "python", "python3", "pytest", "uv")
+
+    tuned = Settings.from_env(env={"TOOL_COMMAND_ALLOWLIST": " Git , uv,,git"})
+
+    # A name is compared lowercase, blanks and repeats are dropped.
+    assert tuned.tool_command_allowlist == ("git", "uv")
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["/usr/bin/git", "C:\\Tools\\git.exe", "git --version", "git; rm -rf /", " , "],
+)
+def test_a_command_allow_list_entry_must_be_a_program_name(project: Path, value: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"TOOL_COMMAND_ALLOWLIST": value})
+
+    # The message names the variable a person can fix, not a field name.
+    assert "TOOL_COMMAND_ALLOWLIST" in str(caught.value)
+
+
 def test_the_first_token_allowance_covers_a_cold_model_load(project: Path) -> None:
     assert Settings.from_env(env={}).first_token_timeout_s == 300
 

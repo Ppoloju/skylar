@@ -29,6 +29,10 @@ class Tool(ABC):
     risk: ClassVar[RiskLevel] = RiskLevel.READ
     # `None` means "no arguments". Otherwise a Pydantic model validates the input.
     input_model: ClassVar[type[BaseModel] | None] = None
+    # True when `run` returns an `UntrustedText` fence itself, so the agent loop
+    # passes it through instead of fencing it a second time. Such a tool has to
+    # bound its own output, which `open_url` does.
+    output_is_quoted: ClassVar[bool] = False
 
     @classmethod
     def spec(cls) -> ToolSpec:
@@ -69,7 +73,11 @@ class Tool(ABC):
 
     @abstractmethod
     async def run(self, arguments: dict[str, Any]) -> str:
-        """Do the work and return text for the model. Raising means the call failed."""
+        """Do the work and return text for the model. Raising means the call failed.
+
+        Whatever this returns is quoted data once it reaches a prompt: ordinarily
+        the loop fences it, and with `output_is_quoted` the tool has done so.
+        """
 
 
 class ToolRegistry:

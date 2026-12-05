@@ -26,6 +26,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
+from core.config import DEFAULT_TOOL_COMMANDS
 from core.errors import PermissionDenied, ToolError, ValidationError
 from core.untrusted import UntrustedText
 from tools.registry import Tool
@@ -57,9 +58,9 @@ OPEN_URL_CHARS = 4_000
 COMMAND_TIMEOUT_S = 10.0
 MAX_COMMAND_OUTPUT = 4_000
 
-# 9.3 turns this into a setting. Until an agent is wired up, the list is small
-# enough to read in one line, and a name not on it is refused before approval.
-DEFAULT_ALLOWED_COMMANDS: tuple[str, ...] = ("git", "python", "python3", "pytest", "uv")
+# The setting is `TOOL_COMMAND_ALLOWLIST`; this is the default it starts from, so
+# the config module owns the one list. A name not on it is refused before approval.
+DEFAULT_ALLOWED_COMMANDS: tuple[str, ...] = DEFAULT_TOOL_COMMANDS
 
 # Everything a program needs to start on Windows or POSIX, and nothing that is a
 # credential: no SKYLAR_*, no OPENAI_API_KEY, no DATABASE_URL.
@@ -245,6 +246,10 @@ class OpenUrlTool(Tool):
     description = "Fetch a public web page and return its readable text."
     risk = RiskLevel.EXTERNAL
     input_model = UrlInput
+    # The page is already an `UntrustedText`; rendering it here is what puts the
+    # title and address inside the same fence as the body. The loop must not
+    # fence it again, which would escape these tags and nest one fence in another.
+    output_is_quoted = True
 
     def __init__(self, fetcher: PageSource) -> None:
         self._fetcher = fetcher
@@ -252,8 +257,7 @@ class OpenUrlTool(Tool):
     async def run(self, arguments: dict[str, Any]) -> str:
         url = str(arguments["url"])
         page = await self._fetcher.fetch(url)
-        body = page.text.render(max_chars=OPEN_URL_CHARS)
-        return f"{page.title} <{page.url}>\n{body}"
+        return page.text.render(max_chars=OPEN_URL_CHARS, heading=f"{page.title} ({page.url})")
 
 
 def _program_name(program: str) -> str:
@@ -362,7 +366,11 @@ def default_tools(
     *,
     allowed_commands: Sequence[str] = DEFAULT_ALLOWED_COMMANDS,
 ) -> list[Tool]:
-    """The five Phase 9 tools, ready for a registry and the permission gate."""
+    """The five Phase 9 tools, ready for a registry and the permission gate.
+
+    Pass `Settings.tool_command_allowlist` as `allowed_commands`: that setting is
+    the list a person chose, and this default is only what an unconfigured tool uses.
+    """
     return [
         ReadFileTool(workspace),
         ListDirectoryTool(workspace),

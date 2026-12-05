@@ -13,8 +13,10 @@ from support import ScriptedModel
 from agents.loop import AgentLoop, RunStatus, parse_reply
 from core.errors import ValidationError
 from core.types import Message
+from core.untrusted import UntrustedText
 from llm.types import Completion, ToolCallRequest
 from tools.audit import InMemoryAuditLog
+from tools.builtin import OpenUrlTool
 from tools.permissions import PermissionGate
 from tools.registry import Tool, ToolRegistry
 from tools.types import AuditState, Decision, RiskLevel
@@ -56,6 +58,23 @@ class WriteNoteTool(Tool):
         path = Path(arguments["path"])
         path.write_text("note", encoding="utf-8")
         return f"wrote {path.name}"
+
+
+class StubPage:
+    """A fetched page, shaped like research's `Page` without a network."""
+
+    url = "https://example.com/a"
+    title = "Example"
+
+    def __init__(self) -> None:
+        self.text = UntrustedText("The page body.", source=self.url)
+
+
+class StubFetcher:
+    async def fetch(self, url: str, *, focus: Any = (), max_chars: int | None = None) -> StubPage:
+        del focus, max_chars
+        assert url == "https://example.com/a"
+        return StubPage()
 
 
 class NativeModel:
@@ -171,6 +190,24 @@ async def test_a_native_tool_call_runs_without_json_prose() -> None:
     assert second[3].tool_name == "echo"
     # The result is still fenced data on the way back.
     assert '<untrusted source="tool:echo">' in second[-1].content
+
+
+async def test_a_page_reaches_the_model_under_one_fence() -> None:
+    model = ScriptedModel(_call("open_url", url="https://example.com/a"), '{"answer": "Read it."}')
+
+    async def yes(approval: Any) -> bool:
+        return True
+
+    loop, _ = _loop(model, OpenUrlTool(StubFetcher()), approver=yes)
+
+    run = await loop.run("open the page")
+
+    assert run.status is RunStatus.ANSWERED
+    quoted = model.requests[1][-1].content
+    assert quoted.count("<untrusted ") == 1
+    assert quoted.count("</untrusted>") == 1
+    assert "&lt;untrusted" not in quoted
+    assert "The page body." in quoted
 
 
 async def test_the_prompt_names_the_tools_and_their_arguments() -> None:
