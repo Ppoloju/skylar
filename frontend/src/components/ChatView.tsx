@@ -5,7 +5,13 @@ import { api } from "../api/client";
 import { loadVoiceStatus, speak } from "../api/speech";
 import type { VoiceStatus } from "../api/speech";
 import { streamChat } from "../api/stream";
-import type { Citation, Conversation, Message, SettingsSnapshot } from "../api/types";
+import type {
+  AgentTurn,
+  Citation,
+  Conversation,
+  Message,
+  SettingsSnapshot,
+} from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
 import { VoiceControls } from "./VoiceControls";
@@ -52,6 +58,7 @@ export function ChatView({ onModelChanged }: Props) {
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [voice, setVoice] = useState<VoiceStatus | null>(null);
   const [speakReplies, setSpeakReplies] = useState(false);
+  const [useTools, setUseTools] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [citations, setCitations] = useState<Citation[]>([]);
   const abort = useRef<AbortController | null>(null);
@@ -147,11 +154,56 @@ export function ChatView({ onModelChanged }: Props) {
 
   useEffect(() => () => stopSpeaking(), [stopSpeaking]);
 
+  /** Phase 9.4: one turn through the agent loop, which may ask for approval. */
+  async function sendWithTools(text: string) {
+    setBusy(true);
+    setError("");
+    setDraft("");
+    setStatus("Running with tools…");
+    setMessages((previous) => [
+      ...previous,
+      {
+        id: -1,
+        conversation_id: activeId,
+        role: "user",
+        content: text,
+        model: "",
+        stopped: false,
+        created_at: "",
+      },
+    ]);
+    try {
+      const result = await api<AgentTurn>("/api/agent", {
+        method: "POST",
+        body: JSON.stringify({ message: text, conversation_id: activeId }),
+      });
+      if (result.status === "denied") {
+        setError("The tool call was denied or expired, so nothing ran.");
+        setStatus("Denied · nothing ran");
+      } else if (result.status === "answered") {
+        setStatus("Answered with tools");
+      } else {
+        setStatus(`Tools · ${result.status}`);
+      }
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "the tool run failed");
+      setStatus("Failed");
+    } finally {
+      setBusy(false);
+      await loadMessages(activeId).catch(() => undefined);
+      await loadConversations().catch(() => undefined);
+    }
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
     stopSpeaking();
+    if (useTools) {
+      await sendWithTools(text);
+      return;
+    }
     setBusy(true);
     setError("");
     setStreaming("");
@@ -337,7 +389,7 @@ export function ChatView({ onModelChanged }: Props) {
           ) : null}
         </div>
 
-        <ApprovalPanel pending={[]} />
+        <ApprovalPanel />
 
         <div className="voice-row">
           <VoiceControls
@@ -362,6 +414,15 @@ export function ChatView({ onModelChanged }: Props) {
             }}
           >
             Speak replies
+          </button>
+          <button
+            type="button"
+            className="secondary small"
+            aria-pressed={useTools}
+            disabled={busy}
+            onClick={() => setUseTools((on) => !on)}
+          >
+            Use tools
           </button>
           {speaking ? (
             <button type="button" className="secondary small" onClick={stopSpeaking}>

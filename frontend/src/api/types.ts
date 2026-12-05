@@ -130,5 +130,29 @@ export type MemoryCreateRequest = NonNullable<
 export interface PendingApproval {
   id: string;
   tool: string;
+  risk: string;
   summary: string;
+  status: string;
+  requested_at: string;
+  expires_at: string;
+  decided_by: string;
+}
+
+export interface ApprovalList {
+  approvals: PendingApproval[];
+}
+
+/** One agent turn: what the loop did, and where it ended. */
+export interface AgentTurn {
+  answer: string;
+  status: string;
+  steps: {
+    text: string;
+    tool: string;
+    ok: boolean | null;
+    output: string;
+    error: string;
+    approval: string;
+  }[];
+  approval: PendingApproval | null;
 }

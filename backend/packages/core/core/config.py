@@ -61,6 +61,7 @@ ENV_NAMES: dict[str, str] = {
     "database_url": "DATABASE_URL",
     "workspace_dir": "WORKSPACE_DIR",
     "tool_command_allowlist": "TOOL_COMMAND_ALLOWLIST",
+    "tool_approval_ttl_s": "TOOL_APPROVAL_TTL_S",
     "cors_origins": "CORS_ORIGINS",
     "max_request_bytes": "MAX_REQUEST_BYTES",
     "rate_limit_per_minute": "RATE_LIMIT_PER_MINUTE",
@@ -198,6 +199,9 @@ class Settings(BaseModel):
     # `run_command` starts only these programs. Stored lowercase and without
     # duplicates, the way the tool compares them.
     tool_command_allowlist: tuple[str, ...] = DEFAULT_TOOL_COMMANDS
+    # How long a tool call may wait for a person. At the deadline the gate records
+    # a denial, so an ignored approval can never be used later.
+    tool_approval_ttl_s: float = Field(default=300.0, gt=0, le=3600)
     searxng_url: str = ""
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     max_request_bytes: int = Field(default=1_000_000, ge=1024)
@@ -342,6 +346,7 @@ class Settings(BaseModel):
             "tool_command_allowlist": _list(
                 source, "TOOL_COMMAND_ALLOWLIST", DEFAULT_TOOL_COMMANDS
             ),
+            "tool_approval_ttl_s": _value(source, "TOOL_APPROVAL_TTL_S", "300"),
             "searxng_url": _value(source, "SEARXNG_URL", ""),
             "cors_origins": _list(source, "CORS_ORIGINS", DEFAULT_CORS_ORIGINS),
             "max_request_bytes": _value(source, "MAX_REQUEST_BYTES", "1000000"),

@@ -35,7 +35,7 @@ from core.types import Message, MessageToolCall, ToolCall, ToolResult
 from core.untrusted import UntrustedText
 from llm.types import Completion
 from tools.permissions import Approval, PermissionGate
-from tools.types import Decision
+from tools.types import ApprovalStatus, Decision
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
@@ -361,9 +361,21 @@ class AgentLoop:
             if self._approver is None:
                 return AgentStep(text=text, call=call, approval=approval), RunStatus.NEEDS_APPROVAL
             if not await self._approver(approval):
-                denied = self._gate.deny(approval.id, run_id=run_id)
+                try:
+                    denied = self._gate.deny(approval.id, run_id=run_id)
+                except PermissionDenied:
+                    # It expired while the person was deciding. The gate already
+                    # recorded that denial, and the run ends the same way a "no" does.
+                    denied = self._gate.approval(approval.id) or approval
                 return AgentStep(text=text, call=call, approval=denied), RunStatus.DENIED
-            self._gate.approve(approval.id, run_id=run_id)
+            try:
+                self._gate.approve(approval.id, run_id=run_id)
+            except PermissionDenied:
+                # An approver may record the yes itself, so the decision is stored
+                # before the run resumes; then the gate is already past `pending`.
+                current = self._gate.approval(approval.id)
+                if current is None or current.status is not ApprovalStatus.APPROVED:
+                    raise
             result = await self._gate.execute(call, approval_id=approval.id, run_id=run_id)
             return AgentStep(text=text, call=call, result=result, approval=approval), None
 

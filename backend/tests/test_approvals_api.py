@@ -1,0 +1,204 @@
+"""Phase 9.4: an approval reaches the page, and the page's answer reaches the run.
+
+The run that proposes a write holds its own request open while the call waits, so
+each test starts it in a thread, answers through a second request, and then reads
+what the run actually did. The last case never answers: the approval's own clock
+turns it into a denial, and the run ends as denied without a person.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+import time
+from collections.abc import AsyncIterator, Sequence
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+from support import AUTH, prepare_database
+
+from agents.loop import RunStatus
+from core.config import Settings
+from core.types import Message
+from llm import LLMProvider
+from llm.types import Completion
+from skylar_api.main import create_app
+from tools.builtin import CreateFileTool
+from tools.workspace import Workspace
+
+
+class ScriptedProvider(LLMProvider):
+    """Answers from a script: a tool proposal first, then the answer."""
+
+    name = "fake"
+
+    def __init__(self, *replies: str) -> None:
+        super().__init__("fake-1")
+        self.replies = list(replies)
+
+    async def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        del messages, temperature, max_tokens
+        return Completion(text=self.replies.pop(0), model="fake-1", provider="fake")
+
+    async def stream(self, messages: Sequence[Message], **_: Any) -> AsyncIterator[str]:
+        del messages
+        while self.replies:
+            yield self.replies.pop(0)
+
+
+def _proposal(path: str = "note.txt") -> str:
+    """The loop's prose protocol: a JSON object naming one tool call."""
+    return json.dumps({"tool": "create_file", "arguments": {"path": path, "content": "hi"}})
+
+
+def _workspace(tmp_path: Path) -> Workspace:
+    root = tmp_path / "workspace"
+    root.mkdir()
+    return Workspace(root)
+
+
+def _app(settings: Settings, provider: LLMProvider, tools: list[Any]) -> Any:
+    asyncio.run(prepare_database(settings.db_url))
+    return create_app(settings, provider=provider, tools=tools)
+
+
+def _start(
+    client: TestClient, message: str = "write a note"
+) -> tuple[threading.Thread, dict[str, Any]]:
+    """Run one agent turn in a thread, because it stays open while a call waits."""
+    result: dict[str, Any] = {}
+
+    def call() -> None:
+        result.update(client.post("/api/agent", json={"message": message}).json())
+
+    worker = threading.Thread(target=call, daemon=True)
+    worker.start()
+    return worker, result
+
+
+def _wait_for_approval(client: TestClient, timeout_s: float = 5.0) -> dict[str, Any]:
+    """The panel's own request: the first call waiting for a person."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        approvals = client.get("/api/approvals").json()["approvals"]
+        if approvals:
+            return approvals[0]
+        time.sleep(0.02)
+    raise AssertionError("no approval arrived")
+
+
+def test_approving_a_call_runs_it_and_finishes_the_run(
+    settings_factory: Any, tmp_path: Path
+) -> None:
+    settings = settings_factory()
+    workspace = _workspace(tmp_path)
+    provider = ScriptedProvider(_proposal(), '{"answer": "wrote it"}')
+    client = TestClient(_app(settings, provider, [CreateFileTool(workspace)]), headers=AUTH)
+
+    worker, result = _start(client)
+    pending = _wait_for_approval(client)
+
+    assert pending["tool"] == "create_file"
+    assert pending["risk"] == "write"
+    assert pending["status"] == "pending"
+    assert pending["expires_at"]
+    assert "note.txt" in pending["summary"]
+    # Nothing ran while the call was waiting.
+    assert not (workspace.root / "note.txt").exists()
+
+    approved = client.post(f"/api/approvals/{pending['id']}/approve")
+    assert approved.status_code == 200
+    assert approved.json()["approval"]["status"] == "approved"
+
+    worker.join(10)
+    assert not worker.is_alive()
+    assert result["status"] == RunStatus.ANSWERED.value
+    assert result["answer"] == "wrote it"
+    assert (workspace.root / "note.txt").read_text(encoding="utf-8") == "hi"
+    assert client.get("/api/approvals").json()["approvals"] == []
+
+    # A second answer is refused: the approval was already used.
+    again = client.post(f"/api/approvals/{pending['id']}/approve")
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "approval_not_pending"
+
+    # The decision and the run reach the stored log the Activity view reads.
+    events = client.get("/api/audit", params={"limit": 20}).json()["events"]
+    states = {(event["tool"], event["state"], event["decided_by"]) for event in events}
+    assert ("create_file", "approved", "user") in states
+    assert ("create_file", "completed", "") in states
+
+
+def test_denying_a_call_runs_nothing_and_stops_the_run(
+    settings_factory: Any, tmp_path: Path
+) -> None:
+    settings = settings_factory()
+    workspace = _workspace(tmp_path)
+    provider = ScriptedProvider(_proposal())  # the second reply is never needed
+    client = TestClient(_app(settings, provider, [CreateFileTool(workspace)]), headers=AUTH)
+
+    worker, result = _start(client)
+    pending = _wait_for_approval(client)
+    denied = client.post(f"/api/approvals/{pending['id']}/deny")
+
+    assert denied.status_code == 200
+    assert denied.json()["approval"]["status"] == "denied"
+    worker.join(10)
+    assert not worker.is_alive()
+    assert result["status"] == RunStatus.DENIED.value
+    assert not (workspace.root / "note.txt").exists()
+
+    saved = client.get("/api/messages").json()["messages"]
+    assert saved[-1]["role"] == "assistant"
+    assert "denied" in saved[-1]["content"]
+    events = client.get("/api/audit").json()["events"]
+    assert any(event["state"] == "denied" and event["decided_by"] == "user" for event in events)
+
+
+def test_an_unanswered_approval_expires_as_denied(settings_factory: Any, tmp_path: Path) -> None:
+    settings = settings_factory(tool_approval_ttl_s=0.75)
+    workspace = _workspace(tmp_path)
+    provider = ScriptedProvider(_proposal())
+    client = TestClient(_app(settings, provider, [CreateFileTool(workspace)]), headers=AUTH)
+
+    worker, result = _start(client)
+    pending = _wait_for_approval(client)
+
+    # Nobody answers: the run's own wait ends at the deadline.
+    worker.join(10)
+    assert not worker.is_alive()
+    assert result["status"] == RunStatus.DENIED.value
+    assert not (workspace.root / "note.txt").exists()
+    assert client.get("/api/approvals").json()["approvals"] == []
+
+    # An answer that arrives late cannot revive it.
+    late = client.post(f"/api/approvals/{pending['id']}/approve")
+    assert late.status_code == 409
+    assert late.json()["error"]["code"] == "approval_not_pending"
+
+    events = client.get("/api/audit").json()["events"]
+    assert any(event["state"] == "denied" and event["decided_by"] == "expiry" for event in events)
+
+
+def test_the_approval_routes_need_the_token_and_404_an_unknown_id(
+    settings_factory: Any, tmp_path: Path
+) -> None:
+    settings = settings_factory()
+    open_client = TestClient(
+        _app(settings, ScriptedProvider(), [CreateFileTool(_workspace(tmp_path))])
+    )
+    assert open_client.get("/api/approvals").status_code == 401
+    assert open_client.post("/api/approvals/anything/approve").status_code == 401
+    assert open_client.post("/api/agent", json={"message": "hi"}).status_code == 401
+
+    client = TestClient(create_app(settings, provider=ScriptedProvider()), headers=AUTH)
+    assert client.post("/api/approvals/never-issued/approve").status_code == 404
+    assert client.post("/api/approvals/never-issued/deny").status_code == 404

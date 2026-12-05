@@ -174,6 +174,10 @@ class PermissionGate:
                 expired.append(gone)
         return tuple(expired)
 
+    def approval(self, approval_id: str) -> Approval | None:
+        """One request the gate has seen, in whatever state it is now."""
+        return self._approvals.get(approval_id)
+
     def pending(self) -> tuple[Approval, ...]:
         """Every request still waiting for an answer, oldest first."""
         waiting = [

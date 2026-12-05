@@ -11,16 +11,22 @@ dependencies = [
     "httpx>=0.27",
     "sqlalchemy[asyncio]>=2.0",
     "uvicorn>=0.30",
+    "skylar-agents",
     "skylar-core",
     "skylar-llm",
     "skylar-memory",
+    "skylar-research",
+    "skylar-tools",
     "skylar-voice",
 ]
 
 [tool.uv.sources]
+skylar-agents = { workspace = true }
 skylar-core = { workspace = true }
 skylar-llm = { workspace = true }
 skylar-memory = { workspace = true }
+skylar-research = { workspace = true }
+skylar-tools = { workspace = true }
 skylar-voice = { workspace = true }
 
 [build-system]

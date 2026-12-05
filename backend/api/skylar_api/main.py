@@ -19,7 +19,7 @@ import os
 import platform
 import secrets
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,8 +31,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from agents.loop import AgentLoop, AgentRun, RunStatus
 from core.config import PROJECT_ROOT, Settings
-from core.errors import ConfigError
+from core.errors import ConfigError, PermissionDenied
 from core.logging import (
     configure_logging,
     current_request_id,
@@ -58,12 +59,18 @@ from memory import (
     explicit_memory,
     parse_scope,
 )
+from research import PageFetcher
 from skylar_api import __version__
+from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
 from skylar_api.errors import APIError, install_error_handlers
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.runs import RunRegistry
+from tools.builtin import default_tools
+from tools.permissions import Approval, PermissionGate
+from tools.registry import Tool, ToolRegistry
+from tools.workspace import Workspace
 from voice import AudioClip, VoiceEngines, build_voice
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -79,6 +86,15 @@ Next = Callable[[Request], Awaitable[Response]]
 
 class ChatRequest(BaseModel):
     """One message from the page."""
+
+    message: str = Field(min_length=1, max_length=8000)
+    conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
+
+
+class AgentRequest(BaseModel):
+    """One question the agent loop may answer with tools."""
+
+    model_config = ConfigDict(extra="forbid")
 
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
@@ -234,15 +250,27 @@ async def save_answer(
     )
 
 
+def _agent_answer(run: AgentRun) -> str:
+    """The answer, or an honest line when the run ended without one."""
+    if run.answer:
+        return run.answer
+    if run.status is RunStatus.DENIED:
+        return "The tool call was denied or expired, so nothing ran."
+    if run.status is RunStatus.STEP_LIMIT:
+        return "The run stopped at the step limit without an answer."
+    return "(no answer)"
+
+
 def create_app(
     settings: Settings | None = None,
     provider: LLMProvider | None = None,
     voice: VoiceEngines | None = None,
     embedder: Embedder | None = None,
+    tools: Sequence[Tool] | None = None,
 ) -> FastAPI:
-    """Build the app. Tests pass a `FakeProvider`, fake voice engines and the
-    offline embedder; the real app reads the environment and builds the local
-    speech and embedding engines."""
+    """Build the app. Tests pass a `FakeProvider`, fake voice engines, the offline
+    embedder and their own tools; the real app reads the environment and builds the
+    local speech and embedding engines and the five Phase 9 tools."""
     settings = settings or Settings.from_env()
     token = settings.access_token.get_secret_value()
     if not token and not settings.allow_unauthenticated:
@@ -263,6 +291,19 @@ def create_app(
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     runs = RunRegistry()
+
+    # Phase 9.4: the tools, the gate that decides, and the desk that turns a
+    # pending call into a question the page can answer. `open_url` gets research's
+    # fetcher, so Phase 8's page limits and private-address rules still apply.
+    tool_audit = DBAuditLog(db)
+    registry = ToolRegistry()
+    registry.register_all(
+        list(tools)
+        if tools is not None
+        else default_tools(Workspace(settings.workspace_dir), PageFetcher())
+    )
+    gate = PermissionGate(registry, tool_audit, approval_ttl_s=settings.tool_approval_ttl_s)
+    desk = ApprovalDesk(gate)
 
     # Memory is local: the embedding model is the Ollama one already installed.
     # Tests pass the hashing embedder, so nothing reaches the network.
@@ -340,6 +381,8 @@ def create_app(
     app.state.voice = speech
     app.state.memories = memories
     app.state.documents = documents
+    app.state.tools = registry
+    app.state.approvals = gate
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -411,6 +454,77 @@ def create_app(
     async def audit(limit: Annotated[int, Query(ge=1, le=500)] = 100) -> dict[str, Any]:
         """The stored tool log, newest first, for the activity view."""
         return {"events": await db.audit_events(limit=limit)}
+
+    # --- tools and approvals (Phase 9) ---------------------------------------
+
+    def approval_snapshot(approval: Approval) -> dict[str, Any]:
+        """What the panel shows: the summary, the deadline and the decision."""
+        return approval.model_dump(
+            mode="json",
+            include={
+                "id",
+                "tool",
+                "risk",
+                "summary",
+                "status",
+                "requested_at",
+                "expires_at",
+                "decided_by",
+            },
+        )
+
+    @api.get("/api/approvals")
+    async def approvals_list() -> dict[str, Any]:
+        """Every tool call waiting for a person; an overdue one is denied first."""
+        return {"approvals": [approval_snapshot(row) for row in desk.pending()]}
+
+    async def decide(approval_id: str, *, approved: bool) -> dict[str, Any]:
+        """Record one person's answer, which also releases the run that is waiting."""
+        try:
+            approval = desk.answer(approval_id, approved=approved)
+        except LookupError as error:
+            raise APIError(404, "not_found", str(error)) from error
+        except PermissionDenied as error:
+            raise APIError(409, "approval_not_pending", str(error)) from error
+        await tool_audit.flush()
+        log.info(
+            "approval decided",
+            extra={"approval_id": approval.id, "tool": approval.tool, "approved": approved},
+        )
+        return {"approval": approval_snapshot(approval)}
+
+    @api.post("/api/approvals/{approval_id}/approve")
+    async def approvals_approve(approval_id: str) -> dict[str, Any]:
+        """Let the waiting call run."""
+        return await decide(approval_id, approved=True)
+
+    @api.post("/api/approvals/{approval_id}/deny")
+    async def approvals_deny(approval_id: str) -> dict[str, Any]:
+        """Refuse it; a denied call never runs, even later."""
+        return await decide(approval_id, approved=False)
+
+    @api.post("/api/agent", dependencies=[Depends(chat_limit)])
+    async def agent_turn(body: AgentRequest) -> dict[str, Any]:
+        """One question with tools, held open while a call waits for a person.
+
+        The page learns about the waiting call from `GET /api/approvals`; an
+        approval, a denial or the approval's expiry all release this request with
+        the run's own outcome. The turn is saved like a chat turn, so a reload
+        shows what was asked and what was answered.
+        """
+        await db.add_message(body.conversation_id, "user", body.message)
+        loop = AgentLoop(gate=gate, llm=engine, approver=desk.ask)
+        run = await loop.run(body.message)
+        await tool_audit.flush()
+        await db.add_message(
+            body.conversation_id,
+            "assistant",
+            _agent_answer(run),
+            _answering(engine)[1],
+            stopped=run.status is not RunStatus.ANSWERED,
+        )
+        log.info("agent run", extra={"status": run.status.value, "steps": len(run.steps)})
+        return run.to_dict()
 
     # --- memory (Phase 7) ----------------------------------------------------
 

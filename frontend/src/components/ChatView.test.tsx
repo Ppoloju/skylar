@@ -34,6 +34,19 @@ describe("ChatView", () => {
     expect(screen.getByText("hello there")).toBeInTheDocument();
   });
 
+  it("runs a turn with tools when the toggle is on", async () => {
+    api = installFakeApi({ agentAnswer: "Wrote notes.md." });
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(await screen.findByRole("button", { name: "Use tools" }));
+    await user.type(screen.getByLabelText("Message"), "write notes");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("Wrote notes.md.");
+    expect(api?.agentCalls).toEqual(["write notes"]);
+  });
+
   it("shows the documents an answer cited", async () => {
     api = installFakeApi({
       citations: [

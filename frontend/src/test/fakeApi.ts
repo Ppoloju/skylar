@@ -6,6 +6,7 @@ import type {
   KnowledgeDocument,
   MemoryEntry,
   Message,
+  PendingApproval,
 } from "../api/types";
 
 interface Options {
@@ -16,18 +17,22 @@ interface Options {
   memories?: MemoryEntry[];
   documents?: KnowledgeDocument[];
   citations?: Citation[];
+  approvals?: PendingApproval[];
+  agentAnswer?: string;
 }
 
 export interface FakeApi {
   stopCalls: string[];
   settingsPuts: unknown[];
   speakCalls: unknown[];
+  approvalCalls: string[];
+  agentCalls: string[];
   restore: () => void;
 }
 
-function json(body: unknown): Response {
+function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { "Content-Type": "application/json" },
   });
 }
@@ -50,6 +55,9 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const documents: KnowledgeDocument[] = options.documents ? [...options.documents] : [];
   let documentSeq = documents.length;
   const speakCalls: unknown[] = [];
+  const approvals = options.approvals ? [...options.approvals] : [];
+  const approvalCalls: string[] = [];
+  const agentCalls: string[] = [];
   let conversation = "default";
   let selected = { provider: "fake", model: "fake-1" };
   let released = false;
@@ -138,6 +146,48 @@ export function installFakeApi(options: Options = {}): FakeApi {
     }
     if (url.startsWith("/api/audit")) {
       return json({ events: options.audit ?? [] });
+    }
+    if (url === "/api/approvals" && method === "GET") {
+      return json({ approvals });
+    }
+    const approvalMatch = url.match(/^\/api\/approvals\/([^/]+)\/(approve|deny)$/);
+    if (approvalMatch && method === "POST") {
+      const [, id, decision] = approvalMatch;
+      approvalCalls.push(`${decision}:${id}`);
+      const index = approvals.findIndex((item) => item.id === id);
+      if (index < 0) return json({ error: { code: "not_found" } }, 404);
+      const [item] = approvals.splice(index, 1);
+      return json({
+        approval: { ...item, status: decision === "approve" ? "approved" : "denied" },
+      });
+    }
+    if (url === "/api/agent" && method === "POST") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        message: string;
+        conversation_id?: string;
+      };
+      conversation = body.conversation_id ?? "default";
+      agentCalls.push(body.message);
+      stoppedMessages.push({
+        id: stoppedMessages.length + 1,
+        conversation_id: conversation,
+        role: "user",
+        content: body.message,
+        model: "",
+        stopped: false,
+        created_at: "",
+      });
+      const answer = options.agentAnswer ?? "Done with tools.";
+      stoppedMessages.push({
+        id: stoppedMessages.length + 1,
+        conversation_id: conversation,
+        role: "assistant",
+        content: answer,
+        model: "fake-1",
+        stopped: false,
+        created_at: "",
+      });
+      return json({ answer, status: "answered", steps: [], approval: null });
     }
     if (url.startsWith("/api/documents")) {
       const parsed = new URL(url, "http://localhost");
@@ -299,6 +349,8 @@ export function installFakeApi(options: Options = {}): FakeApi {
     stopCalls,
     settingsPuts,
     speakCalls,
+    approvalCalls,
+    agentCalls,
     restore: () => {
       globalThis.fetch = original;
     },
