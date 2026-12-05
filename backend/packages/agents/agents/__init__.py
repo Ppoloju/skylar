@@ -14,14 +14,28 @@ from agents.loop import (
     RunStatus,
     parse_reply,
 )
+from agents.spec import (
+    AgentLimits,
+    AgentMemory,
+    AgentSpec,
+    WakeReason,
+    load_agent_spec,
+    parse_agent_spec,
+)
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
+    "AgentLimits",
     "AgentLoop",
+    "AgentMemory",
     "AgentRun",
+    "AgentSpec",
     "AgentStep",
     "Reply",
     "RunStatus",
+    "WakeReason",
+    "load_agent_spec",
+    "parse_agent_spec",
     "parse_reply",
 ]
 

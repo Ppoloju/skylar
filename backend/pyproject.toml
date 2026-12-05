@@ -67,6 +67,11 @@ exclude = ["^reference/"]
 module = ["faster_whisper", "faster_whisper.*"]
 ignore_missing_imports = true
 
+# PyYAML ships no type information; `agents.spec` narrows what it returns.
+[[tool.mypy.overrides]]
+module = ["yaml", "yaml.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
