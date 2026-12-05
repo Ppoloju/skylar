@@ -142,6 +142,19 @@ export interface ApprovalList {
   approvals: PendingApproval[];
 }
 
+export type AgentRequest = NonNullable<
+  paths["/api/agent"]["post"]["requestBody"]
+>["content"]["application/json"];
+
+export interface AgentEvent {
+  run_id?: string;
+  agent?: AgentTurn;
+  stopped?: boolean;
+  done?: boolean;
+  model?: string;
+  error?: string;
+}
+
 /** One agent turn: what the loop did, and where it ended. */
 export interface AgentTurn {
   answer: string;

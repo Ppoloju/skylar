@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from core.errors import ValidationError
+from core.errors import PermissionDenied, ValidationError
 from core.types import utc_now
 from skylar_api.db import Database
 from tools.audit import AuditEvent
@@ -92,26 +92,41 @@ class ApprovalDesk:
         self._gate.expire()
         return self._gate.pending()
 
-    async def ask(self, approval: Approval) -> bool:
-        """Wait for the person's answer, or until the approval expires as a denial.
+    async def ask(self, approval: Approval, *, stop: asyncio.Event | None = None) -> bool:
+        """Wait for the person's answer, until the approval expires, or until `stop`.
 
         This is the loop's `approver`. The request that started the run stays open
         while it waits, which is what makes the decision reach the run that asked
-        for it rather than a run that has already finished.
+        for it rather than a run that has already finished. `stop` is the run's
+        own Stop flag: pressing it ends the wait as a denial, so a held run is not
+        something a person has to wait five minutes for.
         """
         loop = asyncio.get_running_loop()
         answer: asyncio.Future[bool] = loop.create_future()
         self._waiting[approval.id] = (loop, answer)
-        remaining = (approval.expires_at - utc_now()).total_seconds()
         try:
-            return await asyncio.wait_for(answer, timeout=max(remaining, 0.0))
-        except TimeoutError:
-            # Nobody answered in time. The gate turns the request into a denial
-            # and records it, which is the same outcome as a person's "no".
-            self._gate.expire()
-            return False
+            while True:
+                remaining = (approval.expires_at - utc_now()).total_seconds()
+                if remaining <= 0:
+                    # Nobody answered in time. The gate turns the request into a
+                    # denial and records it, the same outcome as a person's "no".
+                    self._gate.expire()
+                    return False
+                if stop is not None and stop.is_set():
+                    self._deny(approval, by="stopped")
+                    return False
+                # A short poll, so a Stop set on another loop is noticed; `wait`
+                # leaves the future intact, unlike a timeout on `wait_for`.
+                done, _ = await asyncio.wait({answer}, timeout=min(remaining, 0.2))
+                if answer in done:
+                    return answer.result()
         finally:
             self._waiting.pop(approval.id, None)
+
+    def _deny(self, approval: Approval, *, by: str) -> None:
+        """Record a denial the person did not make, such as a stop."""
+        with contextlib.suppress(PermissionDenied):
+            self._gate.deny(approval.id, by=by)
 
     def answer(self, approval_id: str, *, approved: bool, by: str = "user") -> Approval:
         """Record an answer and release the waiting run.

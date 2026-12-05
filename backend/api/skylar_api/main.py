@@ -504,27 +504,53 @@ def create_app(
         return await decide(approval_id, approved=False)
 
     @api.post("/api/agent", dependencies=[Depends(chat_limit)])
-    async def agent_turn(body: AgentRequest) -> dict[str, Any]:
-        """One question with tools, held open while a call waits for a person.
+    async def agent_turn(body: AgentRequest) -> StreamingResponse:
+        """One question with tools, streamed so Stop has a handle while it waits.
 
-        The page learns about the waiting call from `GET /api/approvals`; an
-        approval, a denial or the approval's expiry all release this request with
-        the run's own outcome. The turn is saved like a chat turn, so a reload
-        shows what was asked and what was answered.
+        The first event carries the `run_id`, so `POST /api/runs/{run_id}/stop`
+        works even while a call is held for a person. Stopping ends that wait as
+        a denial (recorded with `decided_by="stopped"`), the loop returns
+        `denied`, and the stream closes with `{"stopped": true}`. An answer from
+        the panel, or the approval's own expiry, releases the same wait.
         """
-        await db.add_message(body.conversation_id, "user", body.message)
-        loop = AgentLoop(gate=gate, llm=engine, approver=desk.ask)
-        run = await loop.run(body.message)
-        await tool_audit.flush()
-        await db.add_message(
-            body.conversation_id,
-            "assistant",
-            _agent_answer(run),
-            _answering(engine)[1],
-            stopped=run.status is not RunStatus.ANSWERED,
+        run_id = uuid4().hex
+        stopping = runs.open(run_id)
+
+        async def approver(approval: Approval) -> bool:
+            return await desk.ask(approval, stop=stopping)
+
+        async def events() -> AsyncIterator[str]:
+            try:
+                yield _event({"run_id": run_id})
+                await db.add_message(body.conversation_id, "user", body.message)
+                loop = AgentLoop(gate=gate, llm=engine, approver=approver)
+                run = await loop.run(body.message)
+                await tool_audit.flush()
+                stopped = stopping.is_set()
+                await db.add_message(
+                    body.conversation_id,
+                    "assistant",
+                    _agent_answer(run),
+                    _answering(engine)[1],
+                    stopped=stopped or run.status is not RunStatus.ANSWERED,
+                )
+                log.info(
+                    "agent run",
+                    extra={"run_id": run_id, "status": run.status.value, "steps": len(run.steps)},
+                )
+                yield _event({"agent": run.to_dict()})
+                if stopped:
+                    yield _event({"stopped": True})
+                else:
+                    yield _event({"done": True, "model": _answering(engine)[1]})
+            finally:
+                runs.close(run_id)
+
+        return StreamingResponse(
+            events(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
         )
-        log.info("agent run", extra={"status": run.status.value, "steps": len(run.steps)})
-        return run.to_dict()
 
     # --- memory (Phase 7) ----------------------------------------------------
 

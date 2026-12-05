@@ -1,9 +1,9 @@
 """Phase 9.4: an approval reaches the page, and the page's answer reaches the run.
 
-The run that proposes a write holds its own request open while the call waits, so
-each test starts it in a thread, answers through a second request, and then reads
-what the run actually did. The last case never answers: the approval's own clock
-turns it into a denial, and the run ends as denied without a person.
+The run that proposes a write holds its stream open while the call waits, so each
+test starts it in a thread, answers through a second request, and then reads what
+the run actually did. The unanswered case is the approval's own clock; the last
+case is Stop, which must end a held wait at once instead of leaving it to expire.
 """
 
 from __future__ import annotations
@@ -73,15 +73,29 @@ def _app(settings: Settings, provider: LLMProvider, tools: list[Any]) -> Any:
 def _start(
     client: TestClient, message: str = "write a note"
 ) -> tuple[threading.Thread, dict[str, Any]]:
-    """Run one agent turn in a thread, because it stays open while a call waits."""
-    result: dict[str, Any] = {}
+    """Run one agent turn in a thread and collect its server-sent events."""
+    result: dict[str, Any] = {"events": []}
 
     def call() -> None:
-        result.update(client.post("/api/agent", json={"message": message}).json())
+        with client.stream("POST", "/api/agent", json={"message": message}) as response:
+            for line in response.iter_lines():
+                if line.startswith("data: "):
+                    result["events"].append(json.loads(line[len("data: ") :]))
 
     worker = threading.Thread(target=call, daemon=True)
     worker.start()
     return worker, result
+
+
+def _first_event(result: dict[str, Any], key: str, timeout_s: float = 5.0) -> dict[str, Any]:
+    """One event of a given kind, waiting for it to arrive."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        for event in result["events"]:
+            if key in event:
+                return event
+        time.sleep(0.01)
+    raise AssertionError(f"no {key!r} event arrived")
 
 
 def _wait_for_approval(client: TestClient, timeout_s: float = 5.0) -> dict[str, Any]:
@@ -120,8 +134,9 @@ def test_approving_a_call_runs_it_and_finishes_the_run(
 
     worker.join(10)
     assert not worker.is_alive()
-    assert result["status"] == RunStatus.ANSWERED.value
-    assert result["answer"] == "wrote it"
+    payload = _first_event(result, "agent")["agent"]
+    assert payload["status"] == RunStatus.ANSWERED.value
+    assert payload["answer"] == "wrote it"
     assert (workspace.root / "note.txt").read_text(encoding="utf-8") == "hi"
     assert client.get("/api/approvals").json()["approvals"] == []
 
@@ -153,7 +168,7 @@ def test_denying_a_call_runs_nothing_and_stops_the_run(
     assert denied.json()["approval"]["status"] == "denied"
     worker.join(10)
     assert not worker.is_alive()
-    assert result["status"] == RunStatus.DENIED.value
+    assert _first_event(result, "agent")["agent"]["status"] == RunStatus.DENIED.value
     assert not (workspace.root / "note.txt").exists()
 
     saved = client.get("/api/messages").json()["messages"]
@@ -175,7 +190,7 @@ def test_an_unanswered_approval_expires_as_denied(settings_factory: Any, tmp_pat
     # Nobody answers: the run's own wait ends at the deadline.
     worker.join(10)
     assert not worker.is_alive()
-    assert result["status"] == RunStatus.DENIED.value
+    assert _first_event(result, "agent")["agent"]["status"] == RunStatus.DENIED.value
     assert not (workspace.root / "note.txt").exists()
     assert client.get("/api/approvals").json()["approvals"] == []
 
@@ -186,6 +201,36 @@ def test_an_unanswered_approval_expires_as_denied(settings_factory: Any, tmp_pat
 
     events = client.get("/api/audit").json()["events"]
     assert any(event["state"] == "denied" and event["decided_by"] == "expiry" for event in events)
+
+
+def test_stopping_a_held_run_denies_the_approval_at_once(
+    settings_factory: Any, tmp_path: Path
+) -> None:
+    settings = settings_factory()  # the full five minutes, so only Stop can end it
+    workspace = _workspace(tmp_path)
+    provider = ScriptedProvider(_proposal())
+    client = TestClient(_app(settings, provider, [CreateFileTool(workspace)]), headers=AUTH)
+
+    worker, result = _start(client)
+    pending = _wait_for_approval(client)
+    run_id = _first_event(result, "run_id")["run_id"]
+
+    stopped = client.post(f"/api/runs/{run_id}/stop")
+    assert stopped.status_code == 200
+    assert stopped.json() == {"run_id": run_id, "stopped": True}
+
+    worker.join(10)
+    assert not worker.is_alive()
+    assert _first_event(result, "agent")["agent"]["status"] == RunStatus.DENIED.value
+    assert any(event.get("stopped") is True for event in result["events"])
+    assert not any(event.get("done") for event in result["events"])
+    assert not (workspace.root / "note.txt").exists()
+    assert client.get("/api/approvals").json()["approvals"] == []
+
+    # The denial says why: a stop, not the clock and not the person.
+    events = client.get("/api/audit").json()["events"]
+    assert any(event["state"] == "denied" and event["decided_by"] == "stopped" for event in events)
+    assert pending["tool"] == "create_file"
 
 
 def test_the_approval_routes_need_the_token_and_404_an_unknown_id(

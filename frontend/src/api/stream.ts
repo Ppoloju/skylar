@@ -1,12 +1,12 @@
 import { ApiError, headers } from "./client";
-import type { ChatEvent, ChatRequest } from "./types";
+import type { AgentEvent, AgentRequest, ChatEvent, ChatRequest } from "./types";
 
 /**
  * Split a server-sent event buffer into complete events and the unfinished tail.
  * The server sends `data: {...}\n\n`; a chunk boundary can land anywhere.
  */
-export function takeEvents(buffer: string): { events: ChatEvent[]; rest: string } {
-  const events: ChatEvent[] = [];
+export function takeEvents<T = ChatEvent>(buffer: string): { events: T[]; rest: string } {
+  const events: T[] = [];
   const parts = buffer.split("\n\n");
   const rest = parts.pop() ?? "";
   for (const part of parts) {
@@ -14,7 +14,7 @@ export function takeEvents(buffer: string): { events: ChatEvent[]; rest: string 
       const trimmed = line.trim();
       if (!trimmed.startsWith("data:")) continue;
       try {
-        events.push(JSON.parse(trimmed.slice(5).trim()) as ChatEvent);
+        events.push(JSON.parse(trimmed.slice(5).trim()) as T);
       } catch {
         // A malformed event is skipped rather than killing the whole answer.
       }
@@ -27,17 +27,18 @@ export interface StreamHandlers {
   onEvent: (event: ChatEvent) => void;
 }
 
-/**
- * POST the message and read the answer as it streams. Aborting the signal stops
- * reading; the server also notices the closed connection and saves the partial
- * answer, exactly as the Phase 4 contract says.
- */
-export async function streamChat(
-  body: ChatRequest,
-  handlers: StreamHandlers,
+export interface AgentHandlers {
+  onEvent: (event: AgentEvent) => void;
+}
+
+/** POST to a streaming route and hand every complete event to `onEvent`. */
+async function readStream<T>(
+  path: string,
+  body: unknown,
+  onEvent: (event: T) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch("/api/chat", {
+  const response = await fetch(path, {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
@@ -64,10 +65,35 @@ export async function streamChat(
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    const split = takeEvents(buffer);
+    const split = takeEvents<T>(buffer);
     buffer = split.rest;
-    for (const event of split.events) handlers.onEvent(event);
+    for (const event of split.events) onEvent(event);
   }
   buffer += decoder.decode();
-  for (const event of takeEvents(buffer).events) handlers.onEvent(event);
+  for (const event of takeEvents<T>(buffer).events) onEvent(event);
+}
+
+/**
+ * POST the message and read the answer as it streams. Aborting the signal stops
+ * reading; the server also notices the closed connection and saves the partial
+ * answer, exactly as the Phase 4 contract says.
+ */
+export async function streamChat(
+  body: ChatRequest,
+  handlers: StreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  await readStream<ChatEvent>("/api/chat", body, handlers.onEvent, signal);
+}
+
+/**
+ * Run one agent turn. The first event carries the `run_id`, so Stop can end a
+ * turn that is waiting for an approval instead of leaving it to expire.
+ */
+export async function streamAgent(
+  body: AgentRequest,
+  handlers: AgentHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  await readStream<AgentEvent>("/api/agent", body, handlers.onEvent, signal);
 }

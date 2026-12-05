@@ -177,17 +177,43 @@ export function installFakeApi(options: Options = {}): FakeApi {
         stopped: false,
         created_at: "",
       });
-      const answer = options.agentAnswer ?? "Done with tools.";
-      stoppedMessages.push({
-        id: stoppedMessages.length + 1,
-        conversation_id: conversation,
-        role: "assistant",
-        content: answer,
-        model: "fake-1",
-        stopped: false,
-        created_at: "",
+      const encoder = new TextEncoder();
+      let push!: (event: object) => void;
+      let close!: () => void;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          push = (event) =>
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          close = () => controller.close();
+        },
       });
-      return json({ answer, status: "answered", steps: [], approval: null });
+      push({ run_id: "run-agent" });
+      void (async () => {
+        await sleep(5);
+        if (options.hold) await held;
+        const answer = options.agentAnswer ?? "Done with tools.";
+        if (released) {
+          push({ stopped: true });
+          close();
+          return;
+        }
+        stoppedMessages.push({
+          id: stoppedMessages.length + 1,
+          conversation_id: conversation,
+          role: "assistant",
+          content: answer,
+          model: "fake-1",
+          stopped: false,
+          created_at: "",
+        });
+        push({ agent: { answer, status: "answered", steps: [], approval: null } });
+        push({ done: true, model: "fake-1" });
+        close();
+      })();
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
     }
     if (url.startsWith("/api/documents")) {
       const parsed = new URL(url, "http://localhost");

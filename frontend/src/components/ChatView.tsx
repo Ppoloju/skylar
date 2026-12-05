@@ -4,14 +4,8 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { api } from "../api/client";
 import { loadVoiceStatus, speak } from "../api/speech";
 import type { VoiceStatus } from "../api/speech";
-import { streamChat } from "../api/stream";
-import type {
-  AgentTurn,
-  Citation,
-  Conversation,
-  Message,
-  SettingsSnapshot,
-} from "../api/types";
+import { streamAgent, streamChat } from "../api/stream";
+import type { Citation, Conversation, Message, SettingsSnapshot } from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
 import { VoiceControls } from "./VoiceControls";
@@ -154,7 +148,10 @@ export function ChatView({ onModelChanged }: Props) {
 
   useEffect(() => () => stopSpeaking(), [stopSpeaking]);
 
-  /** Phase 9.4: one turn through the agent loop, which may ask for approval. */
+  /**
+   * Phase 9.4: one turn through the agent loop. It is streamed, so the run_id
+   * arrives before the turn ends and Stop can end a held approval wait.
+   */
   async function sendWithTools(text: string) {
     setBusy(true);
     setError("");
@@ -172,23 +169,44 @@ export function ChatView({ onModelChanged }: Props) {
         created_at: "",
       },
     ]);
+    const controller = new AbortController();
+    abort.current = controller;
+    let stopped = false;
+    let denied = false;
     try {
-      const result = await api<AgentTurn>("/api/agent", {
-        method: "POST",
-        body: JSON.stringify({ message: text, conversation_id: activeId }),
-      });
-      if (result.status === "denied") {
+      await streamAgent(
+        { message: text, conversation_id: activeId },
+        {
+          onEvent: (chunk) => {
+            if (chunk.run_id) setRunId(chunk.run_id);
+            if (chunk.agent) {
+              denied = chunk.agent.status === "denied";
+              setStatus(
+                chunk.agent.status === "answered"
+                  ? "Answered with tools"
+                  : `Tools · ${chunk.agent.status}`,
+              );
+            }
+            if (chunk.stopped) {
+              stopped = true;
+              setStatus("Stopped · nothing ran");
+            }
+            if (chunk.error) setError(chunk.error);
+          },
+        },
+        controller.signal,
+      );
+      if (denied && !stopped) {
         setError("The tool call was denied or expired, so nothing ran.");
-        setStatus("Denied · nothing ran");
-      } else if (result.status === "answered") {
-        setStatus("Answered with tools");
-      } else {
-        setStatus(`Tools · ${result.status}`);
       }
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "the tool run failed");
-      setStatus("Failed");
+      if (!controller.signal.aborted) {
+        setError(problem instanceof Error ? problem.message : "the tool run failed");
+        setStatus("Failed");
+      }
     } finally {
+      abort.current = null;
+      setRunId(null);
       setBusy(false);
       await loadMessages(activeId).catch(() => undefined);
       await loadConversations().catch(() => undefined);
