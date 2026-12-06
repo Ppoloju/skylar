@@ -7,7 +7,8 @@ nothing else: every model here forbids unknown fields, so a typo or an idea from
 newer version of SKYLAR cannot quietly widen what an agent may do.
 
 This module only defines and checks the format. Loading a folder of agents at startup
-is 10.3, and `SKILL.md` packs are 10.2.
+is 10.3; `SKILL.md` packs are `skylar_agents.skills` (10.2). The front-matter cutting
+and the wording of its errors are shared with skills through `frontmatter`.
 """
 
 from __future__ import annotations
@@ -15,7 +16,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -28,6 +28,7 @@ from pydantic import (
 )
 
 from core.errors import ValidationError
+from skylar_agents.frontmatter import readable_errors, split_front_matter
 from tools.types import RiskLevel
 
 __all__ = [
@@ -156,32 +157,11 @@ def parse_agent_spec(text: str, *, source: str = "AGENTS.md") -> AgentSpec:
     Raises `core.errors.ValidationError` with the source and the field named, so a
     registry can refuse to start without the caller reading a traceback.
     """
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        raise ValidationError(
-            f"{source}: an agent file starts with YAML front matter between --- lines"
-        )
-    closing = next(
-        (index for index, line in enumerate(lines[1:], start=1) if line.strip() == "---"), None
-    )
-    if closing is None:
-        raise ValidationError(f"{source}: the front matter is not closed with a second --- line")
-    try:
-        fields = yaml.safe_load("\n".join(lines[1:closing]))
-    except yaml.YAMLError as error:
-        raise ValidationError(f"{source}: the front matter is not valid YAML: {error}") from error
-    if not isinstance(fields, dict):
-        raise ValidationError(f"{source}: the front matter must be a mapping of fields")
-    if "instructions" in fields:
-        raise ValidationError(
-            f"{source}: instructions belong in the body after the front matter, "
-            "not in the front matter"
-        )
-    body = "\n".join(lines[closing + 1 :])
+    fields, body = split_front_matter(text, source=source, label="an agent file")
     try:
         return AgentSpec(instructions=body, **fields)
     except PydanticValidationError as error:
-        raise ValidationError(f"{source}: {_readable(error)}") from error
+        raise ValidationError(f"{source}: {readable_errors(error)}") from error
 
 
 def load_agent_spec(path: Path) -> AgentSpec:
@@ -191,12 +171,3 @@ def load_agent_spec(path: Path) -> AgentSpec:
     except OSError as error:
         raise ValidationError(f"{path}: cannot read the agent file: {error}") from error
     return parse_agent_spec(text, source=str(path))
-
-
-def _readable(error: PydanticValidationError) -> str:
-    """Pydantic's errors as one line a person can act on."""
-    parts: list[str] = []
-    for item in error.errors():
-        location = ".".join(str(part) for part in item["loc"]) or "front matter"
-        parts.append(f"{location}: {item['msg']}")
-    return "; ".join(parts)

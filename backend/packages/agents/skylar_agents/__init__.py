@@ -1,4 +1,4 @@
-"""SKYLAR agents: the Phase 9 loop, and the Phase 10 registry and runner.
+"""SKYLAR agents: the Phase 9 loop, and the Phase 10 registry, skills and runner.
 
 Implemented in Phases 9 and 10. The code lives in ``packages/agents`` and
 imports as ``skylar_agents``, so the ``agents/`` folder of ``AGENTS.md``
@@ -14,6 +14,14 @@ from skylar_agents.loop import (
     RunStatus,
     parse_reply,
 )
+from skylar_agents.skills import (
+    SKILLS_DIR,
+    SkillSpec,
+    load_agent_skills,
+    load_skill,
+    load_skills,
+    parse_skill,
+)
 from skylar_agents.spec import (
     AgentLimits,
     AgentMemory,
@@ -25,6 +33,7 @@ from skylar_agents.spec import (
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
+    "SKILLS_DIR",
     "AgentLimits",
     "AgentLoop",
     "AgentMemory",
@@ -33,10 +42,15 @@ __all__ = [
     "AgentStep",
     "Reply",
     "RunStatus",
+    "SkillSpec",
     "WakeReason",
+    "load_agent_skills",
     "load_agent_spec",
+    "load_skill",
+    "load_skills",
     "parse_agent_spec",
     "parse_reply",
+    "parse_skill",
 ]
 
 __version__ = "0.0.0"
