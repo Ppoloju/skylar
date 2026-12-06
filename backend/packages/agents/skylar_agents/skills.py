@@ -14,6 +14,7 @@ permission gate still checks every call the model proposes.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import (
@@ -37,6 +38,7 @@ __all__ = [
     "load_skill",
     "load_skills",
     "parse_skill",
+    "resolve_skills",
 ]
 
 # `skills/` sits beside `api/` and `packages/` in the backend, like `prompts/`.
@@ -128,13 +130,24 @@ def load_agent_skills(agent: AgentSpec, *, directory: Path | None = None) -> tup
     """The packs one agent names, in the order it names them, or why it cannot have them."""
     folder = SKILLS_DIR if directory is None else directory
     available = {skill.name: skill for skill in load_skills(directory=folder)}
+    return resolve_skills(agent, available, source=str(folder))
+
+
+def resolve_skills(
+    agent: AgentSpec, available: Mapping[str, SkillSpec], *, source: str = "the skills folder"
+) -> tuple[SkillSpec, ...]:
+    """Pick one agent's packs out of a folder that is already loaded.
+
+    The registry loads the folder once and resolves every agent against it; scripts
+    and single-agent callers use `load_agent_skills` above.
+    """
     chosen: list[SkillSpec] = []
     for name in agent.skills:
         skill = available.get(name)
         if skill is None:
             listing = ", ".join(sorted(available)) or "none"
             raise ValidationError(
-                f"{agent.name}: skill {name!r} is not in {folder}; available: {listing}"
+                f"{agent.name}: skill {name!r} is not in {source}; available: {listing}"
             )
         missing = [tool for tool in skill.allowed_tools if tool not in agent.tools]
         if missing:

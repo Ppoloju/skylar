@@ -1,7 +1,7 @@
 ---
 name: cite-sources
 description: Use whenever an answer makes a claim that came from a page or a document, so every claim carries its source
-allowed_tools: [web_search, fetch_page, graph_query]
+allowed_tools: [open_url, read_file]
 ---
 Give every factual claim a source, and give the source where the claim is made rather
 than in a list at the end. Number sources in the order they are first used: `[1]`,

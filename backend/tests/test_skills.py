@@ -33,7 +33,7 @@ RESEARCH = dedent(
     role: researcher
     description: Finds information from permitted sources and reports it with citations
     skills: [summarize-page, cite-sources]
-    tools: [web_search, fetch_page, graph_query, memory_propose]
+    tools: [open_url, read_file]
     ---
     Answer using permitted sources and the graph. Cite every claim.
     """
@@ -59,7 +59,7 @@ def test_the_shipped_packs_are_the_two_the_research_agent_names() -> None:
     for skill in skills:
         assert skill.description.startswith(("Use whenever", "Use when"))
         assert skill.instructions
-        assert set(skill.allowed_tools) <= {"web_search", "fetch_page", "graph_query"}
+        assert set(skill.allowed_tools) <= {"open_url", "read_file"}
 
 
 def test_the_research_agent_loads_its_packs_in_the_order_it_names_them() -> None:

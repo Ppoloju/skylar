@@ -9,7 +9,7 @@ uses in its `AGENTS.md` (`skills: [cite-sources]`), and
 ---
 name: cite-sources
 description: Use whenever an answer makes a claim that came from a page
-allowed_tools: [web_search, fetch_page]
+allowed_tools: [open_url, read_file]
 ---
 Give every factual claim a source, where the claim is made.
 ```

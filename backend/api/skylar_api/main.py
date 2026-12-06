@@ -60,6 +60,7 @@ from memory import (
 )
 from research import PageFetcher
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
+from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
@@ -300,12 +301,17 @@ def create_app(
     # pending call into a question the page can answer. `open_url` gets research's
     # fetcher, so Phase 8's page limits and private-address rules still apply.
     tool_audit = DBAuditLog(db)
-    registry = ToolRegistry()
-    registry.register_all(
-        list(tools)
-        if tools is not None
-        else default_tools(Workspace(settings.workspace_dir), PageFetcher())
-    )
+    # The tools SKYLAR ships. Agent files are checked against this catalogue rather
+    # than a test's narrower registry, so a typo in a tool name stops startup.
+    shipped = ToolRegistry()
+    shipped.register_all(default_tools(Workspace(settings.workspace_dir), PageFetcher()))
+    registry = shipped
+    if tools is not None:
+        registry = ToolRegistry()
+        registry.register_all(list(tools))
+    # Phase 10.3: one folder per agent, checked while the app is built; a file that
+    # names a tool, skill, scope or field this version does not know stops the app.
+    agents = AgentRegistry.load(tools=shipped)
     gate = PermissionGate(registry, tool_audit, approval_ttl_s=settings.tool_approval_ttl_s)
     # Ask mode's gate knows no tools at all, so a proposal is an unknown-tool error
     # the model can read, never a call that runs. That is what "never acts" means.
@@ -391,6 +397,7 @@ def create_app(
     app.state.memories = memories
     app.state.documents = documents
     app.state.tools = registry
+    app.state.agents = agents
     app.state.approvals = gate
 
     @app.middleware("http")

@@ -1,7 +1,7 @@
 ---
 name: summarize-page
 description: Use when asked what a page or document says, rather than to answer a question from it
-allowed_tools: [fetch_page]
+allowed_tools: [open_url]
 ---
 Summarise what the page says, not what you expected it to say.
 

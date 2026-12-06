@@ -14,6 +14,7 @@ from skylar_agents.loop import (
     RunStatus,
     parse_reply,
 )
+from skylar_agents.registry import AGENTS_DIR, AgentDefinition, AgentRegistry
 from skylar_agents.skills import (
     SKILLS_DIR,
     SkillSpec,
@@ -21,6 +22,7 @@ from skylar_agents.skills import (
     load_skill,
     load_skills,
     parse_skill,
+    resolve_skills,
 )
 from skylar_agents.spec import (
     AgentLimits,
@@ -32,11 +34,14 @@ from skylar_agents.spec import (
 )
 
 __all__ = [
+    "AGENTS_DIR",
     "DEFAULT_MAX_STEPS",
     "SKILLS_DIR",
+    "AgentDefinition",
     "AgentLimits",
     "AgentLoop",
     "AgentMemory",
+    "AgentRegistry",
     "AgentRun",
     "AgentSpec",
     "AgentStep",
@@ -51,6 +56,7 @@ __all__ = [
     "parse_agent_spec",
     "parse_reply",
     "parse_skill",
+    "resolve_skills",
 ]
 
 __version__ = "0.0.0"

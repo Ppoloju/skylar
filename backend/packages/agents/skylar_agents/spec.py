@@ -6,9 +6,10 @@ and the body is its instructions. The fields are the ones Section 12.2 names, an
 nothing else: every model here forbids unknown fields, so a typo or an idea from a
 newer version of SKYLAR cannot quietly widen what an agent may do.
 
-This module only defines and checks the format. Loading a folder of agents at startup
-is 10.3; `SKILL.md` packs are `skylar_agents.skills` (10.2). The front-matter cutting
-and the wording of its errors are shared with skills through `frontmatter`.
+This module only defines and checks the format. `skylar_agents.registry` loads a
+folder of agents at startup (10.3); `SKILL.md` packs are `skylar_agents.skills`
+(10.2). The front-matter cutting and the wording of its errors are shared with
+skills through `frontmatter`.
 """
 
 from __future__ import annotations
