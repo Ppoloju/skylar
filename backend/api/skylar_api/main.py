@@ -490,7 +490,11 @@ def create_app(
     async def decide(approval_id: str, *, approved: bool) -> dict[str, Any]:
         """Record one person's answer, which also releases the run that is waiting."""
         try:
-            approval = desk.answer(approval_id, approved=approved)
+            # The decision is flushed before the run is released, so the stored log
+            # always reads `approved` before the `attempted` it allowed.
+            approval = await desk.answer(
+                approval_id, approved=approved, before_release=tool_audit.flush
+            )
         except LookupError as error:
             raise APIError(404, "not_found", str(error)) from error
         except PermissionDenied as error:

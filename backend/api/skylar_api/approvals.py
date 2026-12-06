@@ -9,13 +9,16 @@ ignored request and a refused one end the run the same way.
 `DBAuditLog` keeps the gate's synchronous log and writes it to `audit_events`
 after a request, so the Activity view shows the decisions this panel made. The
 gate cannot await a database write, so the events queue here and are flushed by
-the endpoint that knows when the request is over.
+the endpoint that knows when the request is over. `ApprovalDesk.answer` flushes
+the decision before it releases the waiting run, so the log can never show a
+tool running before the person's `approved` row was written.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Awaitable, Callable
 
 from core.errors import PermissionDenied, ValidationError
 from core.types import utc_now
@@ -128,8 +131,20 @@ class ApprovalDesk:
         with contextlib.suppress(PermissionDenied):
             self._gate.deny(approval.id, by=by)
 
-    def answer(self, approval_id: str, *, approved: bool, by: str = "user") -> Approval:
-        """Record an answer and release the waiting run.
+    async def answer(
+        self,
+        approval_id: str,
+        *,
+        approved: bool,
+        by: str = "user",
+        before_release: Callable[[], Awaitable[object]] | None = None,
+    ) -> Approval:
+        """Record an answer, write it down, then release the waiting run.
+
+        `before_release` runs once the decision is recorded and before the run is
+        woken, so the person's `approved` or `denied` row reaches the stored log
+        before the tool it allows can run: the activity view never shows an
+        `attempted` above the decision that permitted it.
 
         Raises `LookupError` for an id the gate never issued and `PermissionDenied`
         for one that is no longer pending (already answered, used or expired).
@@ -142,6 +157,8 @@ class ApprovalDesk:
             )
         except ValidationError as error:
             raise LookupError(str(error)) from error
+        if before_release is not None:
+            await before_release()
         waiting = self._waiting.get(approval_id)
         if waiting is not None:
             waiting_loop, future = waiting
