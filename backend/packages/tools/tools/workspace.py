@@ -1,4 +1,4 @@
-"""Phase 9.2: the one folder file tools may touch, and the names they never may.
+r"""Phase 9.2: the one folder file tools may touch, and the names they never may.
 
 A tool that can read a file can read `~/.ssh/id_rsa` if the model asks for it, so
 the workspace is enforced in one place instead of in each tool. Two rules, both
@@ -6,7 +6,10 @@ checked before the permission gate looks at the call:
 
 - A path must stay inside the workspace. Absolute paths, drive letters, `..` and
   symlinks that point out are refused after the path is resolved, so
-  `notes/../../secret.txt` and a link to the parent folder both fail.
+  `notes/../../secret.txt` and a link to the parent folder both fail. A backslash
+  is read as a separator on every host, because Windows treats it as one: on
+  Linux, reading `..\secret.txt` as a single filename would let a Windows-style
+  spelling through the guard that the same text cannot use on Windows.
 - A sensitive name is refused even when a person would approve the call: keys,
   certificates, `.env` files, SSH and GPG folders, browser profiles. ADR-016 took
   the idea from OpenJarvis's `is_sensitive_file()`. A read that could return a
@@ -144,6 +147,10 @@ class Workspace:
         raw = relative.strip()
         if "\x00" in raw:
             raise ValidationError("a path cannot contain a null byte")
+        # One spelling of a path on every host: a backslash separates parts even where
+        # the file system would not, so a path cannot mean an escape on Windows and an
+        # ordinary file name on Linux. Forward slashes work on both.
+        raw = raw.replace("\\", "/")
         if _is_absolute(raw):
             raise PermissionDenied(f"file tools stay inside the workspace: {raw!r} is absolute")
         root = self._root.resolve()

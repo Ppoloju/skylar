@@ -89,6 +89,17 @@ async def test_a_path_outside_the_workspace_is_refused(workspace: Workspace, pat
         await ReadFileTool(workspace).run({"path": path})
 
 
+def test_a_backslash_is_a_separator_on_every_host(workspace: Workspace) -> None:
+    # On Linux a backslash is an ordinary character, so without this rule
+    # `notes\\plan.md` would name a different file there than on Windows — and
+    # `..\\outside.txt` would name an ordinary file rather than a climb-out.
+    (workspace.root / "notes").mkdir()
+
+    assert workspace.resolve("notes\\plan.md") == workspace.resolve("notes/plan.md")
+    with pytest.raises(PermissionDenied):
+        workspace.resolve("..\\outside.txt")
+
+
 async def test_a_path_that_stays_inside_is_allowed(workspace: Workspace) -> None:
     (workspace.root / "notes").mkdir()
     (workspace.root / "notes" / "plan.md").write_text("inside", encoding="utf-8")
