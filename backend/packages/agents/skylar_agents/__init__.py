@@ -1,11 +1,11 @@
 """SKYLAR agents: the Phase 9 loop, and the Phase 10 registry and runner.
 
-Implemented in Phases 9 and 10. Note the code lives in ``packages/agents``;
-the agent definition files live in ``agents/`` at the repository root.
-See ``idea/``.
+Implemented in Phases 9 and 10. The code lives in ``packages/agents`` and
+imports as ``skylar_agents``, so the ``agents/`` folder of ``AGENTS.md``
+definitions at the repository root can never shadow it. See ``idea/``.
 """
 
-from agents.loop import (
+from skylar_agents.loop import (
     DEFAULT_MAX_STEPS,
     AgentLoop,
     AgentRun,
@@ -14,7 +14,7 @@ from agents.loop import (
     RunStatus,
     parse_reply,
 )
-from agents.spec import (
+from skylar_agents.spec import (
     AgentLimits,
     AgentMemory,
     AgentSpec,

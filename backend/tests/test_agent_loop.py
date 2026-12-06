@@ -10,11 +10,11 @@ import pytest
 from pydantic import BaseModel
 from support import ScriptedModel
 
-from agents.loop import AgentLoop, RunStatus, parse_reply
 from core.errors import ValidationError
 from core.types import Message
 from core.untrusted import UntrustedText
 from llm.types import Completion, ToolCallRequest
+from skylar_agents.loop import AgentLoop, RunStatus, parse_reply
 from tools.audit import InMemoryAuditLog
 from tools.builtin import OpenUrlTool
 from tools.permissions import PermissionGate

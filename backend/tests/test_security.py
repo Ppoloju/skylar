@@ -15,10 +15,10 @@ from typing import Any
 import pytest
 from support import ScriptedModel
 
-from agents.loop import AgentLoop, RunStatus
 from core.errors import PermissionDenied
 from core.types import ToolCall
 from core.untrusted import UntrustedText
+from skylar_agents.loop import AgentLoop, RunStatus
 from tools.audit import InMemoryAuditLog
 from tools.builtin import CreateFileTool, OpenUrlTool, ReadFileTool, RunCommandTool
 from tools.permissions import PermissionGate

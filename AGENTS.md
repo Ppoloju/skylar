@@ -36,7 +36,7 @@ It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must 
 
 - `idea/` — the specification, in ten linked parts. `README.md` there is the index; Part 6 (Section 16) is the only plan of record and the only ledger; Part 5 has the repository layout; Part 10 holds the appendices (ADRs, environment, benchmarks, reference notes). Do not re-create a single `idea.md`.
 - `setup/` — the machine rather than the product: `environment.md` (what this laptop is and can run), `free-gpu.md` (free online GPUs and their limits), `agentic-ai.md` (how far an app-linking agent can go). Read `environment.md` before promising a model or a speed.
-- `backend/` — the Python service as its own uv workspace: `api/` (FastAPI and migrations), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents`, `presence`), `tests/`, `scripts/`, `prompts/`, and the runtime folders `data/`, `workspace/`, `voices/`.
+- `backend/` — the Python service as its own uv workspace: `api/` (FastAPI and migrations), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents` (imported as `skylar_agents`), `presence`), `tests/`, `scripts/`, `prompts/`, and the runtime folders `data/`, `workspace/`, `voices/`.
 - `frontend/` — the React + TypeScript page as its own npm project, served from the API's origin.
 - `modules/` — optional isolated sub-modules. `sentinelmind` holds its spec and the research notes behind Appendix A; build order is in Part 5, Section 15.10.
 

@@ -30,8 +30,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from agents.loop import AgentLoop, AgentRun
 from llm.providers import OllamaProvider
+from skylar_agents.loop import AgentLoop, AgentRun
 from tools.audit import InMemoryAuditLog
 from tools.permissions import PermissionGate
 from tools.registry import Tool, ToolRegistry

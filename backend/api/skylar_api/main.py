@@ -31,7 +31,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from agents.loop import AgentLoop, AgentRun, RunStatus
 from core.config import PROJECT_ROOT, Settings
 from core.errors import ConfigError, PermissionDenied
 from core.logging import (
@@ -60,6 +59,7 @@ from memory import (
     parse_scope,
 )
 from research import PageFetcher
+from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_api import __version__
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context

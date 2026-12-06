@@ -19,11 +19,11 @@ from typing import Any
 from fastapi.testclient import TestClient
 from support import AUTH, prepare_database
 
-from agents.loop import RunStatus
 from core.config import Settings
 from core.types import Message
 from llm import LLMProvider
 from llm.types import Completion
+from skylar_agents.loop import RunStatus
 from skylar_api.main import create_app
 from tools.builtin import CreateFileTool
 from tools.workspace import Workspace

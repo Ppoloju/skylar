@@ -48,7 +48,7 @@ skylar/
       memory/               scopes, embeddings, ranking, chunking, document storage
       voice/                Whisper in, Piper out behind two interfaces
       presence/             the little desktop sprite's mood, blink and drift
-      research/ agents/     later phases (8 and 10)
+      research/ agents/     later phases (8 and 10); agents imports as skylar_agents
     tests/                  tests across packages, plus fixtures/untrusted/
                             (the injection corpus)
     scripts/                task runner, benchmarks, OpenAPI export, retrieval

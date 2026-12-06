@@ -244,7 +244,7 @@ skylar/
       tools/                tool registry, permission gate, audit log
       memory/               scopes, embeddings, ranking, chunking, document storage
       voice/                Whisper in, Piper out behind two interfaces
-      research/ agents/     later phases (8 and 10)
+      research/ agents/     later phases (8 and 10); agents imports as skylar_agents
     tests/                  tests across packages, plus fixtures/untrusted/
     scripts/                task runner, benchmarks, OpenAPI export, evaluation
     prompts/                the instructions given to the model, as files

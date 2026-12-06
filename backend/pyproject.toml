@@ -54,7 +54,7 @@ extend-exclude = ["reference"]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "agents", "presence", "skylar_api"]
+known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "skylar_agents", "presence", "skylar_api"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -67,7 +67,7 @@ exclude = ["^reference/"]
 module = ["faster_whisper", "faster_whisper.*"]
 ignore_missing_imports = true
 
-# PyYAML ships no type information; `agents.spec` narrows what it returns.
+# PyYAML ships no type information; `skylar_agents.spec` narrows what it returns.
 [[tool.mypy.overrides]]
 module = ["yaml", "yaml.*"]
 ignore_missing_imports = true

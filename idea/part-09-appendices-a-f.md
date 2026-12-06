@@ -282,7 +282,7 @@ SKYLAR is a **modular monolith**: one backend process with clean package boundar
 | Shared memory and KB | `memory` | Scoped memories (`user`, `shared`, `agent`, `task`), document chunks, embeddings, retrieval with citations |
 | Research | `research` | Search provider, page fetcher, cited answer pipeline |
 | Voice | `voice` | Speech-to-text and text-to-speech interfaces |
-| Agents | `agents` | `AGENTS.md` files, registry, runner, task board, budgets, coordinator |
+| Agents | `skylar_agents` | `AGENTS.md` files, registry, runner, task board, budgets, coordinator |
 
 ### Request flow (a typical chat turn)
 

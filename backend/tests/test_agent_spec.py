@@ -14,8 +14,8 @@ from textwrap import dedent
 import pytest
 from pydantic import ValidationError as PydanticError
 
-from agents.spec import AgentSpec, load_agent_spec, parse_agent_spec
 from core.errors import ValidationError
+from skylar_agents.spec import AgentSpec, load_agent_spec, parse_agent_spec
 from tools.types import RiskLevel
 
 # The example in Section 12.2, verbatim.
