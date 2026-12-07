@@ -14,7 +14,14 @@ from skylar_agents.loop import (
     RunStatus,
     parse_reply,
 )
-from skylar_agents.registry import AGENTS_DIR, AgentDefinition, AgentRegistry
+from skylar_agents.registry import AGENTS_DIR, AgentDefinition, AgentRegistry, check_tools
+from skylar_agents.runner import (
+    AgentMemoryView,
+    AgentRunner,
+    MemoryReader,
+    compose_prompt,
+    runner_tools,
+)
 from skylar_agents.skills import (
     SKILLS_DIR,
     SkillSpec,
@@ -52,10 +59,13 @@ __all__ = [
     "AgentLimits",
     "AgentLoop",
     "AgentMemory",
+    "AgentMemoryView",
     "AgentRegistry",
     "AgentRun",
+    "AgentRunner",
     "AgentSpec",
     "AgentStep",
+    "MemoryReader",
     "Reply",
     "RunStatus",
     "SkillSpec",
@@ -63,6 +73,8 @@ __all__ = [
     "WakeReason",
     "check_assignment",
     "check_creator",
+    "check_tools",
+    "compose_prompt",
     "load_agent_skills",
     "load_agent_spec",
     "load_skill",
@@ -71,6 +83,7 @@ __all__ = [
     "parse_reply",
     "parse_skill",
     "resolve_skills",
+    "runner_tools",
 ]
 
 __version__ = "0.0.0"

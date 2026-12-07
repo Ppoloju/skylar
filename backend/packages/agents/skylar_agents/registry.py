@@ -26,7 +26,7 @@ from skylar_agents.spec import AgentSpec, load_agent_spec
 from tools.registry import ToolRegistry
 from tools.types import RiskLevel
 
-__all__ = ["AGENTS_DIR", "AgentDefinition", "AgentRegistry"]
+__all__ = ["AGENTS_DIR", "AgentDefinition", "AgentRegistry", "check_tools"]
 
 # `agents/` sits beside `skills/` and `prompts/` in the backend.
 AGENTS_DIR = Path(__file__).resolve().parents[3] / "agents"
@@ -87,7 +87,7 @@ class AgentRegistry:
                 raise ValidationError(
                     f"{path}: the folder {child.name!r} and the agent name {spec.name!r} must match"
                 )
-            _check_tools(spec, tools)
+            check_tools(spec, tools)
             definitions[spec.name] = AgentDefinition(
                 spec=spec,
                 skills=resolve_skills(spec, available, source=str(skills_folder)),
@@ -117,7 +117,7 @@ class AgentRegistry:
         return len(self._agents)
 
 
-def _check_tools(spec: AgentSpec, tools: ToolRegistry) -> None:
+def check_tools(spec: AgentSpec, tools: ToolRegistry) -> None:
     """Every tool exists, and none of them is above the risk the agent declared."""
     unknown = [name for name in spec.tools if name not in tools]
     if unknown:

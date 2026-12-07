@@ -1652,6 +1652,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "skylar-core" },
     { name = "skylar-llm" },
+    { name = "skylar-memory" },
     { name = "skylar-tools" },
 ]
 
@@ -1660,6 +1661,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "skylar-core", editable = "packages/core" },
     { name = "skylar-llm", editable = "packages/llm" },
+    { name = "skylar-memory", editable = "packages/memory" },
     { name = "skylar-tools", editable = "packages/tools" },
 ]
 

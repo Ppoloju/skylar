@@ -91,6 +91,22 @@ class PermissionGate:
         """The configured decision, or `deny` when the policy says nothing."""
         return self.policy.get(risk, Decision.DENY)
 
+    def narrowed(self, registry: ToolRegistry) -> PermissionGate:
+        """A second gate over fewer tools: the same log, policy and clock.
+
+        The agent runner uses this so one agent's gate knows only its own tools
+        while the audit trail stays a single history. Approvals belong to the gate
+        that asked for them, so a pending request made here is not visible from
+        the gate this one came from; only the registry is narrowed.
+        """
+        return PermissionGate(
+            registry,
+            self.audit,
+            policy=self.policy,
+            approval_ttl_s=self.approval_ttl_s,
+            clock=self._clock,
+        )
+
     # --- approvals ----------------------------------------------------------
 
     def request_approval(self, call: ToolCall, *, run_id: str = "") -> Approval:
