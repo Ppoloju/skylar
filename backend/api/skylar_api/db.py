@@ -11,7 +11,7 @@ assistant, and it keeps a slow model call from holding a database lock open.
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import uuid4
@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from core.types import Message
 from memory import ACTIVE, Chunk, Document, MemoryEntry
+from skylar_agents.runs import ACTIVE_STATUSES, RUNNING, Run, check_final_status
 from skylar_agents.tasks import Task
 from skylar_api.models import (
     AuditEventRow,
@@ -31,6 +32,7 @@ from skylar_api.models import (
     DocumentRow,
     MemoryRow,
     MessageRow,
+    RunRow,
     SettingRow,
     TaskRow,
 )
@@ -116,6 +118,36 @@ def _json_list(raw: str) -> list[Any]:
     except ValueError:
         return []
     return data if isinstance(data, list) else []
+
+
+def _json_object(raw: str) -> dict[str, Any]:
+    """A JSON object back from its column; an unreadable one is simply empty."""
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _as_run(row: RunRow) -> Run:
+    return Run(
+        id=row.id,
+        agent=row.agent,
+        task_id=row.task_id,
+        status=row.status,
+        steps=row.steps,
+        turns=row.turns,
+        tokens_in=row.tokens_in,
+        tokens_out=row.tokens_out,
+        cost_usd=row.cost_usd,
+        ttft_ms=row.ttft_ms,
+        tools={str(name): int(count) for name, count in _json_object(row.tools).items()},
+        memory_read=tuple(str(item) for item in _json_list(row.memory_read)),
+        memory_written=tuple(str(item) for item in _json_list(row.memory_written)),
+        errors=tuple(str(item) for item in _json_list(row.errors)),
+        started_at=row.started_at,
+        finished_at=row.finished_at,
+    )
 
 
 def _as_task(row: TaskRow) -> Task:
@@ -562,6 +594,93 @@ class Database:
         if not finished:
             return None
         return await self.get_task(task_id)
+
+    # --- runs (Phase 10.6) ---------------------------------------------------
+
+    async def create_run(self, *, agent: str, task_id: str | None = None) -> Run:
+        """Open a run record. It starts `running`; only a finish may end it."""
+        row = RunRow(id=uuid4().hex, agent=agent, task_id=task_id, status=RUNNING)
+        async with self.sessions() as session:
+            session.add(row)
+            await session.commit()
+            await session.refresh(row)
+            return _as_run(row)
+
+    async def get_run(self, run_id: str) -> Run | None:
+        async with self.sessions() as session:
+            row = await session.get(RunRow, run_id)
+            return None if row is None else _as_run(row)
+
+    async def list_runs(
+        self,
+        *,
+        agent: str | None = None,
+        status: str | None = None,
+        task_id: str | None = None,
+        limit: int = 100,
+    ) -> list[Run]:
+        """Newest first, optionally narrowed to one agent, status or task."""
+        statement = select(RunRow)
+        if agent:
+            statement = statement.where(RunRow.agent == agent)
+        if status:
+            statement = statement.where(RunRow.status == status)
+        if task_id:
+            statement = statement.where(RunRow.task_id == task_id)
+        statement = statement.order_by(RunRow.started_at.desc(), RunRow.id.desc()).limit(
+            max(1, min(limit, 1000))
+        )
+        async with self.sessions() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_as_run(row) for row in rows]
+
+    async def finish_run(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        steps: int = 0,
+        turns: int = 0,
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        cost_usd: float = 0.0,
+        ttft_ms: int = 0,
+        tools: Mapping[str, int] | None = None,
+        memory_read: Sequence[str] = (),
+        memory_written: Sequence[str] = (),
+        errors: Sequence[str] = (),
+    ) -> Run | None:
+        """Write one run's outcome, once, and only while the run is still active.
+
+        The conditional `UPDATE` is what makes the record honest: a run that was
+        already finished (or never existed) matches no row, so a late or second
+        result returns None instead of overwriting the first one.
+        """
+        check_final_status(status)
+        statement = (
+            update(RunRow)
+            .where(RunRow.id == run_id, RunRow.status.in_(ACTIVE_STATUSES))
+            .values(
+                status=status,
+                steps=max(steps, 0),
+                turns=max(turns, 0),
+                tokens_in=max(tokens_in, 0),
+                tokens_out=max(tokens_out, 0),
+                cost_usd=max(cost_usd, 0.0),
+                ttft_ms=max(ttft_ms, 0),
+                tools=json.dumps(dict(tools or {})),
+                memory_read=json.dumps(list(memory_read)),
+                memory_written=json.dumps(list(memory_written)),
+                errors=json.dumps(list(errors)),
+                finished_at=datetime.now(UTC),
+            )
+        )
+        async with self.sessions() as session:
+            finished = cast(CursorResult[Any], await session.execute(statement)).rowcount
+            await session.commit()
+        if not finished:
+            return None
+        return await self.get_run(run_id)
 
     # --- settings and spend --------------------------------------------------
 

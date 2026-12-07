@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 __all__ = [
@@ -25,6 +25,7 @@ __all__ = [
     "DocumentRow",
     "MemoryRow",
     "MessageRow",
+    "RunRow",
     "SettingRow",
     "TaskRow",
 ]
@@ -173,6 +174,46 @@ class TaskRow(Base):
     __table_args__ = (
         Index("ix_tasks_status", "status"),
         Index("ix_tasks_assigned_agent", "assigned_agent"),
+    )
+
+
+class RunRow(Base):
+    """One agent run (Phase 10.6), from its start to the way it ended.
+
+    The counts are columns so the runs list is one query: `steps` is the tool steps
+    the loop took, `turns` the model calls (ADR-016), `tokens_in`/`tokens_out` and
+    `cost_usd` what it spent, and `ttft_ms` how long the first token took. The names
+    and lists are JSON, so SQLite and PostgreSQL store them the same way. `status`
+    is written to a final value once; the update only matches a row that is still
+    active, so a late result cannot rewrite a finished run.
+    """
+
+    __tablename__ = "runs"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    agent: Mapped[str] = mapped_column(String(32), nullable=False)
+    task_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(24), default="running")
+    steps: Mapped[int] = mapped_column(Integer, default=0)
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    ttft_ms: Mapped[int] = mapped_column(Integer, default=0)
+    # Tool name to call count, as a JSON object.
+    tools: Mapped[str] = mapped_column(Text, default="{}")
+    memory_read: Mapped[str] = mapped_column(Text, default="[]")
+    memory_written: Mapped[str] = mapped_column(Text, default="[]")
+    errors: Mapped[str] = mapped_column(Text, default="[]")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_runs_agent", "agent"),
+        Index("ix_runs_status", "status"),
+        Index("ix_runs_task_id", "task_id"),
     )
 
 

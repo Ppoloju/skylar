@@ -59,6 +59,7 @@ from memory import (
     parse_scope,
 )
 from research import PageFetcher
+from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
@@ -676,6 +677,33 @@ def create_app(
             extra={"task_id": task.id, "run_id": body.run_id, "status": task.status},
         )
         return {"task": task_snapshot(task)}
+
+    # --- runs (Phase 10.6) ---------------------------------------------------
+
+    @api.get("/api/runs")
+    async def runs_list(
+        agent: Annotated[str | None, Query(max_length=32)] = None,
+        status: Annotated[str | None, Query(max_length=24)] = None,
+        task: Annotated[str | None, Query(max_length=32)] = None,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        """What each agent run spent and how it ended, newest first."""
+        if status is not None and status not in run_log.STATUSES:
+            raise APIError(
+                400,
+                "invalid_request",
+                f"status must be one of: {', '.join(run_log.STATUSES)}",
+            )
+        rows = await db.list_runs(agent=agent, status=status, task_id=task, limit=limit)
+        return {"runs": [run.to_dict() for run in rows], "count": len(rows)}
+
+    @api.get("/api/runs/{run_id}")
+    async def runs_get(run_id: str) -> dict[str, Any]:
+        """One run, with the tools it used, the memories it touched and its errors."""
+        run = await db.get_run(run_id)
+        if run is None:
+            raise APIError(404, "not_found", "no run with that id")
+        return {"run": run.to_dict()}
 
     @api.post("/api/agent", dependencies=[Depends(chat_limit)])
     async def agent_turn(body: AgentRequest) -> StreamingResponse:
