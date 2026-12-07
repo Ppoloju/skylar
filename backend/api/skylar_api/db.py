@@ -12,15 +12,17 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, cast
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from core.types import Message
 from memory import ACTIVE, Chunk, Document, MemoryEntry
+from skylar_agents.tasks import Task
 from skylar_api.models import (
     AuditEventRow,
     Base,
@@ -30,6 +32,7 @@ from skylar_api.models import (
     MemoryRow,
     MessageRow,
     SettingRow,
+    TaskRow,
 )
 
 __all__ = ["Database"]
@@ -113,6 +116,25 @@ def _json_list(raw: str) -> list[Any]:
     except ValueError:
         return []
     return data if isinstance(data, list) else []
+
+
+def _as_task(row: TaskRow) -> Task:
+    return Task(
+        id=row.id,
+        title=row.title,
+        description=row.description,
+        assigned_agent=row.assigned_agent,
+        created_by=row.created_by,
+        parent_task=row.parent_task,
+        status=row.status,
+        result_summary=row.result_summary,
+        memory_refs=tuple(str(item) for item in _json_list(row.memory_refs)),
+        checked_out_by_run=row.checked_out_by_run or "",
+        locked_at=row.locked_at,
+        status_version=row.status_version,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 class Database:
@@ -423,6 +445,123 @@ class Database:
         async with self.sessions() as session:
             rows = (await session.execute(statement)).all()
         return [(_as_chunk(chunk, name), _vector(chunk.embedding)) for chunk, name in rows]
+
+    # --- task board (Phase 10.4) ---------------------------------------------
+
+    async def create_task(
+        self,
+        *,
+        title: str,
+        assigned_agent: str,
+        created_by: str,
+        description: str = "",
+        parent_task: str | None = None,
+    ) -> Task:
+        """Put one task on the board, open and unclaimed."""
+        row = TaskRow(
+            id=uuid4().hex,
+            title=title,
+            description=description,
+            assigned_agent=assigned_agent,
+            created_by=created_by,
+            parent_task=parent_task,
+        )
+        async with self.sessions() as session:
+            session.add(row)
+            await session.commit()
+            await session.refresh(row)
+            return _as_task(row)
+
+    async def list_tasks(
+        self,
+        *,
+        status: str | None = None,
+        assigned_agent: str | None = None,
+        limit: int = 100,
+    ) -> list[Task]:
+        """Newest first, optionally narrowed to one status or one agent."""
+        statement = select(TaskRow)
+        if status:
+            statement = statement.where(TaskRow.status == status)
+        if assigned_agent:
+            statement = statement.where(TaskRow.assigned_agent == assigned_agent)
+        statement = statement.order_by(TaskRow.created_at.desc(), TaskRow.id.desc()).limit(
+            max(1, min(limit, 1000))
+        )
+        async with self.sessions() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_as_task(row) for row in rows]
+
+    async def get_task(self, task_id: str) -> Task | None:
+        async with self.sessions() as session:
+            row = await session.get(TaskRow, task_id)
+            return None if row is None else _as_task(row)
+
+    async def checkout_task(self, task_id: str, run_id: str) -> Task | None:
+        """Claim an open, unclaimed task for one run; None means another run has it.
+
+        The claim is one conditional `UPDATE`, not a read and then a write: the
+        database decides which of two racing runs wins, by the row count of a
+        statement that can only match while the lock is still NULL. A task that is
+        missing, already held or already finished matches nothing.
+        """
+        statement = (
+            update(TaskRow)
+            .where(
+                TaskRow.id == task_id,
+                TaskRow.status == "open",
+                TaskRow.checked_out_by_run.is_(None),
+            )
+            .values(
+                checked_out_by_run=run_id,
+                locked_at=datetime.now(UTC),
+                status="checked_out",
+                status_version=TaskRow.status_version + 1,
+            )
+        )
+        async with self.sessions() as session:
+            claimed = cast(CursorResult[Any], await session.execute(statement)).rowcount
+            await session.commit()
+        if not claimed:
+            return None
+        return await self.get_task(task_id)
+
+    async def finish_task(
+        self,
+        task_id: str,
+        *,
+        run_id: str,
+        status: str,
+        result_summary: str = "",
+        expected_version: int,
+    ) -> Task | None:
+        """Record one run's result, and only if that run still holds the task.
+
+        `expected_version` is the version the run read when it claimed the task, so
+        a run whose task was already finished (or handed on) cannot overwrite the
+        newer outcome with its own.
+        """
+        statement = (
+            update(TaskRow)
+            .where(
+                TaskRow.id == task_id,
+                TaskRow.checked_out_by_run == run_id,
+                TaskRow.status_version == expected_version,
+            )
+            .values(
+                status=status,
+                result_summary=result_summary,
+                checked_out_by_run=None,
+                locked_at=None,
+                status_version=TaskRow.status_version + 1,
+            )
+        )
+        async with self.sessions() as session:
+            finished = cast(CursorResult[Any], await session.execute(statement)).rowcount
+            await session.commit()
+        if not finished:
+            return None
+        return await self.get_task(task_id)
 
     # --- settings and spend --------------------------------------------------
 

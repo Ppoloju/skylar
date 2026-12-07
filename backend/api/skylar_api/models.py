@@ -26,6 +26,7 @@ __all__ = [
     "MemoryRow",
     "MessageRow",
     "SettingRow",
+    "TaskRow",
 ]
 
 
@@ -135,6 +136,44 @@ class ChunkRow(Base):
     embedding: Mapped[str] = mapped_column(Text, default="[]")
 
     __table_args__ = (Index("ix_chunks_document_id", "document_id"),)
+
+
+class TaskRow(Base):
+    """One task on the board (Phase 10.4).
+
+    `checked_out_by_run` is the lock: a NULL means the task is free, and a run id
+    means that run holds it. Checkout is one conditional `UPDATE` that only touches
+    a row whose lock is still NULL, so two runs racing cannot both win. `status_version`
+    moves on every claim and result, so a stale run cannot overwrite a newer outcome.
+    """
+
+    __tablename__ = "tasks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    assigned_agent: Mapped[str] = mapped_column(String(32), nullable=False)
+    # `user`, `coordinator`, or the id of an agent that may delegate this work.
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    parent_task: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    result_summary: Mapped[str] = mapped_column(Text, default="")
+    # Which memories the run used or created, as a JSON list of ids.
+    memory_refs: Mapped[str] = mapped_column(Text, default="[]")
+    checked_out_by_run: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status_version: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+    __table_args__ = (
+        Index("ix_tasks_status", "status"),
+        Index("ix_tasks_assigned_agent", "assigned_agent"),
+    )
 
 
 class SettingRow(Base):

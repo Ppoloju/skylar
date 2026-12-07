@@ -32,11 +32,22 @@ from skylar_agents.spec import (
     load_agent_spec,
     parse_agent_spec,
 )
+from skylar_agents.tasks import (
+    FINAL_STATUSES,
+    MAX_DEPTH,
+    STATUSES,
+    Task,
+    check_assignment,
+    check_creator,
+)
 
 __all__ = [
     "AGENTS_DIR",
     "DEFAULT_MAX_STEPS",
+    "FINAL_STATUSES",
+    "MAX_DEPTH",
     "SKILLS_DIR",
+    "STATUSES",
     "AgentDefinition",
     "AgentLimits",
     "AgentLoop",
@@ -48,7 +59,10 @@ __all__ = [
     "Reply",
     "RunStatus",
     "SkillSpec",
+    "Task",
     "WakeReason",
+    "check_assignment",
+    "check_creator",
     "load_agent_skills",
     "load_agent_spec",
     "load_skill",

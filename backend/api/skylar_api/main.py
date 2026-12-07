@@ -59,6 +59,7 @@ from memory import (
     parse_scope,
 )
 from research import PageFetcher
+from skylar_agents import tasks as task_board
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
@@ -129,6 +130,37 @@ class MemoryUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=4000)
+
+
+class TaskCreate(BaseModel):
+    """One piece of work for one agent; `parent_task` makes it a subtask."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    assigned_agent: str = Field(min_length=1, max_length=32)
+    description: str = Field(default="", max_length=4000)
+    created_by: str = Field(default="user", max_length=64)
+    parent_task: str | None = Field(default=None, max_length=32)
+
+
+class TaskCheckout(BaseModel):
+    """Which run claims the task; that run id is what the lock stores."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(min_length=1, max_length=64)
+
+
+class TaskFinish(BaseModel):
+    """One run's outcome, with the version it read when it claimed the task."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(min_length=1, max_length=64)
+    status: Literal["done", "failed", "stopped"]
+    status_version: int = Field(ge=0)
+    result_summary: str = Field(default="", max_length=2000)
 
 
 class SettingsUpdate(BaseModel):
@@ -522,6 +554,128 @@ def create_app(
     async def approvals_deny(approval_id: str) -> dict[str, Any]:
         """Refuse it; a denied call never runs, even later."""
         return await decide(approval_id, approved=False)
+
+    # --- task board (Phase 10.4) ---------------------------------------------
+
+    def task_snapshot(task: task_board.Task) -> dict[str, Any]:
+        return task.to_dict()
+
+    async def parent_depth(task_id: str) -> int:
+        """How deep a task sits, by walking up its parents; a loop is refused."""
+        depth = 0
+        seen: set[str] = set()
+        current: str | None = task_id
+        while current is not None:
+            if current in seen:
+                raise APIError(409, "conflict", "the parent chain loops")
+            seen.add(current)
+            parent = await db.get_task(current)
+            if parent is None:
+                raise APIError(404, "not_found", f"no task with id {current}")
+            depth += 1
+            current = parent.parent_task
+        return depth
+
+    @api.get("/api/tasks")
+    async def tasks_list(
+        status: Annotated[str | None, Query(max_length=16)] = None,
+        agent: Annotated[str | None, Query(max_length=32)] = None,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        """The board, newest first, optionally narrowed to one status or agent."""
+        if status is not None and status not in task_board.STATUSES:
+            raise APIError(
+                400,
+                "invalid_request",
+                "status must be open, checked_out, done, failed or stopped",
+            )
+        rows = await db.list_tasks(status=status, assigned_agent=agent, limit=limit)
+        return {"tasks": [task_snapshot(row) for row in rows], "count": len(rows)}
+
+    @api.get("/api/tasks/{task_id}")
+    async def tasks_get(task_id: str) -> dict[str, Any]:
+        """One task, including the run that holds it while it is checked out."""
+        task = await db.get_task(task_id)
+        if task is None:
+            raise APIError(404, "not_found", "no task with that id")
+        return {"task": task_snapshot(task)}
+
+    @api.post("/api/tasks")
+    async def tasks_create(body: TaskCreate) -> dict[str, Any]:
+        """Put work on the board for an agent that was loaded at startup.
+
+        An agent-created task is checked against its own `can_delegate_to`, so an
+        agent cannot hand work to someone it was never allowed to use. A subtask
+        may only sit under a task that exists, and never deeper than two levels.
+        """
+        task_board.check_creator(body.created_by, agents)
+        task_board.check_assignment(body.assigned_agent, body.created_by, agents)
+        if (
+            body.parent_task is not None
+            and await parent_depth(body.parent_task) + 1 > task_board.MAX_DEPTH
+        ):
+            raise APIError(400, "invalid_request", "subtasks stop at two levels")
+        task = await db.create_task(
+            title=body.title,
+            description=body.description,
+            assigned_agent=body.assigned_agent,
+            created_by=body.created_by,
+            parent_task=body.parent_task,
+        )
+        log.info(
+            "task created",
+            extra={"task_id": task.id, "agent": task.assigned_agent, "by": task.created_by},
+        )
+        return {"task": task_snapshot(task)}
+
+    @api.post("/api/tasks/{task_id}/checkout")
+    async def tasks_checkout(task_id: str, body: TaskCheckout) -> dict[str, Any]:
+        """Claim a task for one run; a second run holding it is a 409, never a queue."""
+        task = await db.checkout_task(task_id, body.run_id)
+        if task is None:
+            existing = await db.get_task(task_id)
+            if existing is None:
+                raise APIError(404, "not_found", "no task with that id")
+            if existing.checked_out_by_run:
+                raise APIError(
+                    409,
+                    "conflict",
+                    f"task is already checked out by run {existing.checked_out_by_run}",
+                )
+            raise APIError(409, "conflict", f"task is {existing.status}, not open")
+        log.info("task checked out", extra={"task_id": task.id, "run_id": body.run_id})
+        return {"task": task_snapshot(task)}
+
+    @api.post("/api/tasks/{task_id}/finish")
+    async def tasks_finish(task_id: str, body: TaskFinish) -> dict[str, Any]:
+        """Record the holding run's result and release the lock.
+
+        Only the run that claimed the task, at the version it read, can finish it:
+        a different run is a 409, and so is a version that has already moved on.
+        """
+        task = await db.finish_task(
+            task_id,
+            run_id=body.run_id,
+            status=body.status,
+            result_summary=body.result_summary,
+            expected_version=body.status_version,
+        )
+        if task is None:
+            existing = await db.get_task(task_id)
+            if existing is None:
+                raise APIError(404, "not_found", "no task with that id")
+            if existing.checked_out_by_run != body.run_id:
+                raise APIError(409, "conflict", "that run does not hold this task")
+            raise APIError(
+                409,
+                "conflict",
+                f"the task has moved on to version {existing.status_version}",
+            )
+        log.info(
+            "task finished",
+            extra={"task_id": task.id, "run_id": body.run_id, "status": task.status},
+        )
+        return {"task": task_snapshot(task)}
 
     @api.post("/api/agent", dependencies=[Depends(chat_limit)])
     async def agent_turn(body: AgentRequest) -> StreamingResponse:
