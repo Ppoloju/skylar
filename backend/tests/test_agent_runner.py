@@ -23,11 +23,12 @@ from memory.types import MemoryEntry
 from skylar_agents.loop import RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_agents.runner import AgentMemoryView, AgentRunner
+from skylar_api.approvals import ApprovalDesk
 from tools.audit import InMemoryAuditLog
 from tools.builtin import OpenUrlTool, default_tools
 from tools.permissions import PermissionGate
 from tools.registry import Tool, ToolRegistry
-from tools.types import AuditState, RiskLevel
+from tools.types import ApprovalStatus, AuditState, RiskLevel
 from tools.workspace import Workspace
 
 
@@ -226,6 +227,27 @@ async def test_an_approved_write_runs_once_and_is_audited(tmp_path: Path) -> Non
         AuditState.ATTEMPTED,
         AuditState.COMPLETED,
     )
+
+
+async def test_an_agents_pending_approval_reaches_the_desk(tmp_path: Path) -> None:
+    catalogue = _catalogue(tmp_path)
+    agents = AgentRegistry.load(tools=catalogue)
+    gate = PermissionGate(catalogue, InMemoryAuditLog())
+    desk = ApprovalDesk(gate)
+    model = ScriptedModel(_call("create_file", path="notes/tuesday.md", content="hello"))
+    runner = AgentRunner(agents.get("notes"), tools=catalogue, gate=gate, llm=model)
+
+    run = await runner.run("write the note", run_id="run-7")
+
+    assert run.status is RunStatus.NEEDS_APPROVAL
+    assert run.approval is not None
+    # One approval store: the request the agent's narrowed gate raised is the one
+    # request the desk lists, and the desk's answer is the one the agent's gate has.
+    assert [approval.id for approval in desk.pending()] == [run.approval.id]
+    decision = await desk.answer(run.approval.id, approved=True)
+    assert decision.status is ApprovalStatus.APPROVED
+    assert runner.gate.approval(run.approval.id) is decision
+    assert desk.gate.pending() == ()
 
 
 def test_memory_reads_are_the_agents_own_scopes(tmp_path: Path) -> None:

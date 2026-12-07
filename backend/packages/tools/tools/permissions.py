@@ -92,20 +92,23 @@ class PermissionGate:
         return self.policy.get(risk, Decision.DENY)
 
     def narrowed(self, registry: ToolRegistry) -> PermissionGate:
-        """A second gate over fewer tools: the same log, policy and clock.
+        """A second gate over fewer tools: one log, policy, clock and approval store.
 
-        The agent runner uses this so one agent's gate knows only its own tools
-        while the audit trail stays a single history. Approvals belong to the gate
-        that asked for them, so a pending request made here is not visible from
-        the gate this one came from; only the registry is narrowed.
+        The agent runner uses this so one agent's gate knows only its own tools,
+        while the audit trail and the approvals stay the app's. Sharing the store
+        is what makes the desk work: a request an agent's gate raises is the same
+        request the panel lists, and the answer the panel records is the one the
+        agent's gate then runs (or refuses) on.
         """
-        return PermissionGate(
+        gate = PermissionGate(
             registry,
             self.audit,
             policy=self.policy,
             approval_ttl_s=self.approval_ttl_s,
             clock=self._clock,
         )
+        gate._approvals = self._approvals
+        return gate
 
     # --- approvals ----------------------------------------------------------
 
