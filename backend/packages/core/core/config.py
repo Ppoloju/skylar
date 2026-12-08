@@ -90,6 +90,9 @@ ENV_NAMES: dict[str, str] = {
     "knowledge_min_score": "KNOWLEDGE_MIN_SCORE",
     "max_document_bytes": "MAX_DOCUMENT_BYTES",
     "allow_unauthenticated": "SKYLAR_ALLOW_UNAUTHENTICATED",
+    "max_concurrent_runs": "SKYLAR_MAX_CONCURRENT_RUNS",
+    "agent_tokens_per_day": "SKYLAR_AGENT_TOKENS_PER_DAY",
+    "agent_runs_per_day": "SKYLAR_AGENT_RUNS_PER_DAY",
     "searxng_url": "SEARXNG_URL",
     "access_token": "SKYLAR_ACCESS_TOKEN",
     "openai_api_key": "OPENAI_API_KEY",
@@ -241,6 +244,12 @@ class Settings(BaseModel):
     knowledge_max_items: int = Field(default=4, ge=0, le=20)
     knowledge_min_score: float = Field(default=0.2, ge=-1, le=1)
     max_document_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
+    # Phase 10.8: two agent runs at once is what a 2-core laptop carries
+    # (Appendix H), and the day's caps are a few dozen runs at an agent's own
+    # per-run token budget, so a loop or a stuck coordinator cannot bill the day.
+    max_concurrent_runs: int = Field(default=2, ge=1, le=16)
+    agent_tokens_per_day: int = Field(default=150_000, ge=1)
+    agent_runs_per_day: int = Field(default=50, ge=1)
     # A token is required; this switch exists so a developer can opt out on purpose.
     allow_unauthenticated: bool = False
     # Secrets, so that printing or logging the settings object cannot leak them.
@@ -376,6 +385,9 @@ class Settings(BaseModel):
             "knowledge_min_score": _value(source, "KNOWLEDGE_MIN_SCORE", "0.2"),
             "max_document_bytes": _value(source, "MAX_DOCUMENT_BYTES", str(20 * 1024 * 1024)),
             "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
+            "max_concurrent_runs": _value(source, "SKYLAR_MAX_CONCURRENT_RUNS", "2"),
+            "agent_tokens_per_day": _value(source, "SKYLAR_AGENT_TOKENS_PER_DAY", "150000"),
+            "agent_runs_per_day": _value(source, "SKYLAR_AGENT_RUNS_PER_DAY", "50"),
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),
             "anthropic_api_key": _value(source, "ANTHROPIC_API_KEY", ""),

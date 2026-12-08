@@ -34,6 +34,7 @@ from core.prompts import load_prompt
 from core.types import Message, MessageToolCall, ToolCall, ToolResult
 from core.untrusted import UntrustedText
 from llm.types import Completion
+from skylar_agents.budgets import BudgetStop, RunBudget
 from tools.permissions import Approval, PermissionGate
 from tools.types import ApprovalStatus, Decision
 
@@ -65,6 +66,9 @@ class RunStatus(StrEnum):
     NEEDS_APPROVAL = "needs_approval"
     DENIED = "denied"
     STEP_LIMIT = "step_limit"
+    # Phase 10.8: a step, token, time or daily limit ended the run; `budget` says
+    # which one and how much it allowed.
+    BUDGET_STOPPED = "budget_stopped"
 
 
 class Completer(Protocol):
@@ -118,6 +122,7 @@ class AgentRun:
     status: RunStatus
     steps: tuple[AgentStep, ...] = ()
     approval: Approval | None = None
+    budget: BudgetStop | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -135,6 +140,7 @@ class AgentRun:
                 for step in self.steps
             ],
             "approval": self.approval.model_dump(mode="json") if self.approval else None,
+            "budget": self.budget.to_dict() if self.budget is not None else None,
         }
 
 
@@ -226,12 +232,16 @@ class AgentLoop:
         temperature: float = 0.2,
         approver: Approver | None = None,
         system_prompt: str | None = None,
+        budget: RunBudget | None = None,
     ) -> None:
         if max_steps < 1:
             raise ValidationError("the agent loop needs at least one step")
         self._gate = gate
         self._llm = llm
         self._max_steps = max_steps
+        # Phase 10.8: asked before every model call and every tool call, and told
+        # what each completion cost. Without one the loop behaves as Phase 9 did.
+        self._budget = budget
         self._max_tokens = max_tokens
         self._temperature = temperature
         self._approver = approver
@@ -290,6 +300,11 @@ class AgentLoop:
         definitions = self.tool_definitions()
         native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
+            stop = self._budget.check() if self._budget is not None else None
+            if stop is not None:
+                return AgentRun(
+                    answer="", status=RunStatus.BUDGET_STOPPED, steps=tuple(steps), budget=stop
+                )
             if definitions and callable(native):
                 completion = await native(
                     messages,
@@ -303,14 +318,25 @@ class AgentLoop:
                 )
             text = completion.text.strip()
             reply = _reply_from(completion, text)
+            if self._budget is not None:
+                # Counted after the call, because that is when the count is known;
+                # an answer already produced is never thrown away by a budget.
+                self._budget.spend(tokens=completion.usage.total_tokens)
             if not reply.is_call:
                 return AgentRun(answer=reply.answer, status=RunStatus.ANSWERED, steps=tuple(steps))
             if len(steps) >= self._max_steps:
                 # One request more than the loop allows is still a step limit.
                 return AgentRun(answer=text, status=RunStatus.STEP_LIMIT, steps=tuple(steps))
+            stop = self._budget.check() if self._budget is not None else None
+            if stop is not None:
+                return AgentRun(
+                    answer=text, status=RunStatus.BUDGET_STOPPED, steps=tuple(steps), budget=stop
+                )
 
             step, halt = await self._attempt(reply, text, run_id=run_id)
             steps.append(step)
+            if self._budget is not None:
+                self._budget.spend(steps=1)
             if halt is not None:
                 return AgentRun(answer="", status=halt, steps=tuple(steps), approval=step.approval)
             calls = (

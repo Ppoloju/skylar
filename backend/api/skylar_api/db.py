@@ -16,12 +16,13 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from core.types import Message
 from memory import ACTIVE, Chunk, Document, MemoryEntry
+from skylar_agents.budgets import DailyUsage
 from skylar_agents.runs import ACTIVE_STATUSES, RUNNING, Run, check_final_status
 from skylar_agents.tasks import Task
 from skylar_api.models import (
@@ -681,6 +682,21 @@ class Database:
         if not finished:
             return None
         return await self.get_run(run_id)
+
+    async def usage_on(self, day: str) -> DailyUsage:
+        """Runs started on one UTC day, and the tokens they have spent so far.
+
+        Counted from the record rather than a counter in memory, so a restart does
+        not hand the day a fresh budget. `date()` works on SQLite and PostgreSQL;
+        a few dozen rows a day do not need an index of their own.
+        """
+        statement = select(
+            func.count(RunRow.id),
+            func.coalesce(func.sum(RunRow.tokens_in + RunRow.tokens_out), 0),
+        ).where(func.date(RunRow.started_at) == day)
+        async with self.sessions() as session:
+            row = (await session.execute(statement)).one()
+        return DailyUsage(day=day, runs=int(row[0] or 0), tokens=int(row[1] or 0))
 
     # --- settings and spend --------------------------------------------------
 

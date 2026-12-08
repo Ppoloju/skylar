@@ -61,6 +61,7 @@ from memory import (
 from research import PageFetcher
 from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
+from skylar_agents.budgets import ConcurrencyLimiter, DailyBudget, day_key
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
@@ -296,6 +297,8 @@ def _agent_answer(run: AgentRun) -> str:
         return "The tool call was denied or expired, so nothing ran."
     if run.status is RunStatus.STEP_LIMIT:
         return "The run stopped at the step limit without an answer."
+    if run.status is RunStatus.BUDGET_STOPPED:
+        return f"{run.budget.message}." if run.budget is not None else "A budget stopped the run."
     return "(no answer)"
 
 
@@ -329,6 +332,13 @@ def create_app(
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     runs = RunRegistry()
+    # Phase 10.8: two agent runs at once on this laptop, and a cap on the day.
+    # The coordinator holds a slot around each run (10.9); the caps are read here
+    # so `/api/runs/limits` and the coordinator cannot disagree about them.
+    run_slots = ConcurrencyLimiter(settings.max_concurrent_runs)
+    daily_budget = DailyBudget(
+        max_tokens=settings.agent_tokens_per_day, max_runs=settings.agent_runs_per_day
+    )
 
     # Phase 9.4: the tools, the gate that decides, and the desk that turns a
     # pending call into a question the page can answer. `open_url` gets research's
@@ -432,6 +442,8 @@ def create_app(
     app.state.tools = registry
     app.state.agents = agents
     app.state.approvals = gate
+    app.state.run_slots = run_slots
+    app.state.daily_budget = daily_budget
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -696,6 +708,29 @@ def create_app(
             )
         rows = await db.list_runs(agent=agent, status=status, task_id=task, limit=limit)
         return {"runs": [run.to_dict() for run in rows], "count": len(rows)}
+
+    @api.get("/api/runs/limits")
+    async def runs_limits() -> dict[str, Any]:
+        """What the machine and today have left for agent runs.
+
+        Counted from the `runs` table, so the page shows the same numbers the
+        coordinator must obey instead of a second guess at them.
+        """
+        usage = await db.usage_on(day_key())
+        return {
+            "limits": {
+                "max_concurrent": run_slots.max_concurrent,
+                "max_tokens_per_day": daily_budget.max_tokens,
+                "max_runs_per_day": daily_budget.max_runs,
+            },
+            "used": {
+                "day": usage.day,
+                "runs": usage.runs,
+                "tokens": usage.tokens,
+                "running": run_slots.active,
+            },
+            "full": run_slots.full,
+        }
 
     @api.get("/api/runs/{run_id}")
     async def runs_get(run_id: str) -> dict[str, Any]:

@@ -26,6 +26,7 @@ from typing import Protocol
 from core.errors import ValidationError
 from memory.retrieval import block_for_prompt
 from memory.types import SHARED, USER, MemoryEntry, parse_scope
+from skylar_agents.budgets import RunBudget
 from skylar_agents.loop import AgentLoop, AgentRun, Approver, Completer
 from skylar_agents.registry import AgentDefinition, check_tools
 from skylar_agents.spec import AgentSpec
@@ -317,6 +318,7 @@ class AgentRunner:
         task_id: str = "",
         approver: Approver | None = None,
         max_steps: int | None = None,
+        budget: RunBudget | None = None,
         temperature: float = 0.2,
     ) -> None:
         self.definition = definition
@@ -337,7 +339,21 @@ class AgentRunner:
         )
         self._task_id = task_id.strip()
         self._approver = approver
-        self._max_steps = definition.spec.limits.max_steps if max_steps is None else max_steps
+        # Phase 10.8: the agent's own step, token and time limits are a budget, so
+        # a run that hits one ends `budget_stopped` naming the limit it hit. A
+        # caller may pass a budget that also carries today's usage; without one a
+        # fresh budget is made per run, and the step limit stays the file's.
+        limits = definition.spec.limits
+        if max_steps is not None:
+            limits = limits.model_copy(update={"max_steps": max_steps})
+        self._limits = limits
+        self._budget = budget
+        if max_steps is not None:
+            self._max_steps = max_steps
+        elif budget is not None:
+            self._max_steps = budget.max_steps
+        else:
+            self._max_steps = self._limits.max_steps
         self._temperature = temperature
 
     @property
@@ -347,6 +363,11 @@ class AgentRunner:
     @property
     def max_steps(self) -> int:
         return self._max_steps
+
+    @property
+    def budget(self) -> RunBudget:
+        """The budget this runner's next run starts with (a fresh one unless given)."""
+        return self._budget or RunBudget(self._limits)
 
     @property
     def task_id(self) -> str:
@@ -371,5 +392,6 @@ class AgentRunner:
             temperature=self._temperature,
             approver=self._approver,
             system_prompt=prompt,
+            budget=self._budget or RunBudget(self._limits),
         )
         return await loop.run(question, run_id=run_id)
