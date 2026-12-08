@@ -14,7 +14,8 @@ from typing import Any, Protocol
 
 from memory.embed import Embedder, EmbeddingError
 from memory.retrieval import fit_budget, hybrid_rank
-from memory.types import ACTIVE, ARCHIVED, PROPOSED, SHARED, USER, MemoryEntry, parse_scope
+from memory.types import ACTIVE, ARCHIVED, PROPOSED, SHARED, USER, MemoryEntry
+from memory.writes import plan_write
 
 __all__ = [
     "MemoryRepository",
@@ -106,29 +107,40 @@ class MemoryService:
         text: str,
         *,
         scope: str = USER,
-        source: str = "user",
+        source: str = "",
+        writer: str = USER,
+        task_id: str = "",
+        approved: bool = False,
         untrusted: bool = False,
         supersedes_id: str | None = None,
     ) -> MemoryEntry:
-        """Save a fact. A write to `shared` becomes a proposal, never active.
+        """Save a fact under the Phase 10.7 rules.
 
-        That rule (ADR-007) is what stops one wrong or injected entry from
-        misleading every agent without review.
+        A write to `shared` becomes a proposal, never active (ADR-007), and an
+        agent writes its own notes and its task's notes only. A write to `user`
+        by an agent needs the person's approval; `approved` is that answer, and no
+        agent-facing path sets it. A `web:` or `document:` source is always
+        stored `untrusted`, because that is where the text came from.
         """
         cleaned = " ".join(text.split()).strip()
         if not cleaned:
             raise ValueError("a memory needs some text")
         if len(cleaned) > MAX_TEXT:
             raise ValueError(f"a memory must be at most {MAX_TEXT} characters")
-        canonical = parse_scope(scope)
-        status = PROPOSED if canonical == SHARED else ACTIVE
+        plan = plan_write(
+            scope=scope,
+            writer=writer,
+            source=source,
+            task_id=task_id,
+            approved=approved,
+        )
         embedding = await self._embed(cleaned)
         return await self.repository.insert_memory(
-            scope=canonical,
+            scope=plan.scope,
             text=cleaned,
-            source=source[:200],
-            status=status,
-            untrusted=untrusted,
+            source=plan.source[:200],
+            status=plan.status,
+            untrusted=untrusted or plan.untrusted,
             supersedes_id=supersedes_id,
             embedding=embedding,
         )
@@ -190,7 +202,11 @@ class MemoryService:
         return await self.repository.delete_memory(memory_id)
 
     async def review(self, memory_id: str, *, approve: bool) -> MemoryEntry | None:
-        """Accept a proposed entry, or archive it. Only proposals can be reviewed."""
+        """Accept a proposed entry, or archive it. Only proposals can be reviewed.
+
+        This is the one way a proposed `shared` fact (or an agent's proposed
+        `user` fact) becomes readable by every agent.
+        """
         entry = await self.repository.get_memory(memory_id)
         if entry is None or entry.status != PROPOSED:
             return None

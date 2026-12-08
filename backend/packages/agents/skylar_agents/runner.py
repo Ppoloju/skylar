@@ -25,7 +25,7 @@ from typing import Protocol
 
 from core.errors import ValidationError
 from memory.retrieval import block_for_prompt
-from memory.types import MemoryEntry, parse_scope
+from memory.types import SHARED, USER, MemoryEntry, parse_scope
 from skylar_agents.loop import AgentLoop, AgentRun, Approver, Completer
 from skylar_agents.registry import AgentDefinition, check_tools
 from skylar_agents.spec import AgentSpec
@@ -35,8 +35,10 @@ from tools.registry import ToolRegistry
 __all__ = [
     "DEFAULT_MEMORY_BUDGET",
     "AgentMemoryView",
+    "AgentMemoryWriter",
     "AgentRunner",
     "MemoryReader",
+    "MemoryStore",
     "compose_prompt",
     "runner_tools",
 ]
@@ -70,6 +72,23 @@ class MemoryReader(Protocol):
         limit: int = 6,
         min_score: float = 0.15,
     ) -> list[MemoryEntry]: ...
+
+
+class MemoryStore(Protocol):
+    """What a run needs from memory to write it: the one checked write path."""
+
+    async def remember(
+        self,
+        text: str,
+        *,
+        scope: str = USER,
+        source: str = "",
+        writer: str = USER,
+        task_id: str = "",
+        approved: bool = False,
+        untrusted: bool = False,
+        supersedes_id: str | None = None,
+    ) -> MemoryEntry: ...
 
 
 def compose_prompt(
@@ -202,6 +221,87 @@ class AgentMemoryView:
         )
 
 
+class AgentMemoryWriter:
+    """The memory one agent run may write, resolved from `memory.write`.
+
+    The file decides: a scope it lists is written directly, a scope in
+    `propose_to` (which 10.1 allows only to be `shared`) is written as a proposal,
+    and anything else is refused before the store is asked. `task` becomes
+    `task:<the task this run holds>`, and a run with no task cannot write it.
+
+    The write itself goes through `MemoryService.remember`, so the Phase 10.7
+    rules apply a second time: an agent still cannot reach another agent's notes,
+    and `user` still needs a person's approval, which this class never asserts.
+    """
+
+    def __init__(self, memory: MemoryStore, spec: AgentSpec, *, task_id: str = "") -> None:
+        self._memory = memory
+        self._spec = spec
+        self._task_id = task_id.strip()
+        self._writer = f"agent:{spec.name}"
+        self.scopes: tuple[str, ...] = tuple(
+            resolved for resolved in map(self._resolve, spec.memory.write) if resolved
+        )
+        self.propose_to: tuple[str, ...] = tuple(spec.memory.propose_to)
+
+    def _resolve(self, scope: str) -> str:
+        if scope == TASK_SCOPE:
+            return f"{TASK_SCOPE}:{self._task_id}" if self._task_id else ""
+        return parse_scope(scope)
+
+    def target(self, scope: str) -> str:
+        """The canonical scope if this run may write it, or why it may not."""
+        asked = scope.strip()
+        if asked == TASK_SCOPE:
+            if not self._task_id:
+                raise ValidationError(
+                    f"{self._spec.name}: this run holds no task, so it has no task notes to write"
+                )
+            asked = f"{TASK_SCOPE}:{self._task_id}"
+        try:
+            canonical = parse_scope(asked)
+        except ValueError as error:
+            raise ValidationError(f"{self._spec.name}: {error}") from error
+        if canonical in self.scopes:
+            return canonical
+        if canonical in self.propose_to:
+            return canonical
+        allowed = ", ".join(self.scopes or ("nothing at all",))
+        raise ValidationError(
+            f"{self._spec.name}: memory.write does not include {canonical!r}; it lists {allowed}"
+        )
+
+    def source(self, source: str) -> str:
+        """This agent's own name, or the page or document the fact came from."""
+        return " ".join(source.split())[:200] or self._writer
+
+    async def remember(
+        self,
+        text: str,
+        *,
+        scope: str = "",
+        source: str = "",
+    ) -> MemoryEntry:
+        """Save one fact in a scope this run may write; its own notes by default.
+
+        A `web:` or `document:` source is stored untrusted by the service, so what
+        came from outside is a fact to cite rather than an instruction to follow.
+        """
+        return await self._memory.remember(
+            text,
+            scope=self.target(scope or self._writer),
+            source=self.source(source),
+            writer=self._writer,
+            task_id=self._task_id,
+        )
+
+    async def propose(self, text: str, *, source: str = "") -> MemoryEntry:
+        """Offer a fact to shared memory, where it waits for a person's review."""
+        if SHARED not in self.propose_to:
+            raise ValidationError(f"{self._spec.name}: memory.propose_to does not list shared")
+        return await self.remember(text, scope=SHARED, source=source)
+
+
 class AgentRunner:
     """One agent, ready to take one question: its prompt, tools, memory and gate."""
 
@@ -213,6 +313,7 @@ class AgentRunner:
         gate: PermissionGate,
         llm: Completer,
         memory: MemoryReader | None = None,
+        store: MemoryStore | None = None,
         task_id: str = "",
         approver: Approver | None = None,
         max_steps: int | None = None,
@@ -227,6 +328,11 @@ class AgentRunner:
         self.memory = (
             AgentMemoryView(memory, definition.spec, task_id=task_id)
             if memory is not None
+            else None
+        )
+        self.memory_writer = (
+            AgentMemoryWriter(store, definition.spec, task_id=task_id)
+            if store is not None
             else None
         )
         self._task_id = task_id.strip()

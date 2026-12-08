@@ -44,6 +44,7 @@ from memory.types import (
     MemoryEntry,
     parse_scope,
 )
+from memory.writes import MemoryWrite, plan_write, source_is_untrusted
 
 __all__ = [
     "ACTIVE",
@@ -66,6 +67,7 @@ __all__ = [
     "MemoryEntry",
     "MemoryRepository",
     "MemoryService",
+    "MemoryWrite",
     "OllamaEmbedder",
     "Page",
     "block_for_prompt",
@@ -79,6 +81,8 @@ __all__ = [
     "hybrid_order",
     "hybrid_rank",
     "parse_scope",
+    "plan_write",
+    "source_is_untrusted",
 ]
 
 __version__ = "0.1.0"
