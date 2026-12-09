@@ -121,6 +121,9 @@ class AgentRun:
     answer: str
     status: RunStatus
     steps: tuple[AgentStep, ...] = ()
+    # Model calls this run made. ADR-016 keeps turns beside steps because a model
+    # can answer twice as often as it acts; the run record stores both.
+    turns: int = 0
     approval: Approval | None = None
     budget: BudgetStop | None = None
 
@@ -128,6 +131,7 @@ class AgentRun:
         return {
             "answer": self.answer,
             "status": self.status.value,
+            "turns": self.turns,
             "steps": [
                 {
                     "text": step.text,
@@ -297,13 +301,18 @@ class AgentLoop:
             Message(role="user", content=question),
         ]
         steps: list[AgentStep] = []
+        turns = 0
         definitions = self.tool_definitions()
         native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
             stop = self._budget.check() if self._budget is not None else None
             if stop is not None:
                 return AgentRun(
-                    answer="", status=RunStatus.BUDGET_STOPPED, steps=tuple(steps), budget=stop
+                    answer="",
+                    status=RunStatus.BUDGET_STOPPED,
+                    steps=tuple(steps),
+                    turns=turns,
+                    budget=stop,
                 )
             if definitions and callable(native):
                 completion = await native(
@@ -317,20 +326,38 @@ class AgentLoop:
                     messages, temperature=self._temperature, max_tokens=self._max_tokens
                 )
             text = completion.text.strip()
+            turns += 1
             reply = _reply_from(completion, text)
             if self._budget is not None:
                 # Counted after the call, because that is when the count is known;
                 # an answer already produced is never thrown away by a budget.
-                self._budget.spend(tokens=completion.usage.total_tokens)
+                usage = completion.usage
+                self._budget.spend(
+                    tokens_in=usage.prompt_tokens, tokens_out=usage.completion_tokens
+                )
             if not reply.is_call:
-                return AgentRun(answer=reply.answer, status=RunStatus.ANSWERED, steps=tuple(steps))
+                return AgentRun(
+                    answer=reply.answer,
+                    status=RunStatus.ANSWERED,
+                    steps=tuple(steps),
+                    turns=turns,
+                )
             if len(steps) >= self._max_steps:
                 # One request more than the loop allows is still a step limit.
-                return AgentRun(answer=text, status=RunStatus.STEP_LIMIT, steps=tuple(steps))
+                return AgentRun(
+                    answer=text,
+                    status=RunStatus.STEP_LIMIT,
+                    steps=tuple(steps),
+                    turns=turns,
+                )
             stop = self._budget.check() if self._budget is not None else None
             if stop is not None:
                 return AgentRun(
-                    answer=text, status=RunStatus.BUDGET_STOPPED, steps=tuple(steps), budget=stop
+                    answer=text,
+                    status=RunStatus.BUDGET_STOPPED,
+                    steps=tuple(steps),
+                    turns=turns,
+                    budget=stop,
                 )
 
             step, halt = await self._attempt(reply, text, run_id=run_id)
@@ -338,7 +365,13 @@ class AgentLoop:
             if self._budget is not None:
                 self._budget.spend(steps=1)
             if halt is not None:
-                return AgentRun(answer="", status=halt, steps=tuple(steps), approval=step.approval)
+                return AgentRun(
+                    answer="",
+                    status=halt,
+                    steps=tuple(steps),
+                    turns=turns,
+                    approval=step.approval,
+                )
             calls = (
                 (MessageToolCall(name=reply.tool, arguments=reply.arguments),)
                 if reply.native
@@ -355,7 +388,7 @@ class AgentLoop:
                     messages.append(Message(role="tool", content=quoted, tool_name=step.call.tool))
                 else:
                     messages.append(Message(role="user", content=quoted))
-        return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps))
+        return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps), turns=turns)
 
     async def _attempt(
         self, reply: Reply, text: str, *, run_id: str

@@ -598,9 +598,13 @@ class Database:
 
     # --- runs (Phase 10.6) ---------------------------------------------------
 
-    async def create_run(self, *, agent: str, task_id: str | None = None) -> Run:
-        """Open a run record. It starts `running`; only a finish may end it."""
-        row = RunRow(id=uuid4().hex, agent=agent, task_id=task_id, status=RUNNING)
+    async def create_run(self, *, agent: str, task_id: str | None = None, run_id: str = "") -> Run:
+        """Open a run record. It starts `running`; only a finish may end it.
+
+        `run_id` lets a caller that already reserved a concurrency slot (10.9's
+        coordinator) open the row under the id it holds.
+        """
+        row = RunRow(id=run_id or uuid4().hex, agent=agent, task_id=task_id, status=RUNNING)
         async with self.sessions() as session:
             session.add(row)
             await session.commit()

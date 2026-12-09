@@ -61,7 +61,8 @@ from memory import (
 from research import PageFetcher
 from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
-from skylar_agents.budgets import ConcurrencyLimiter, DailyBudget, day_key
+from skylar_agents.budgets import ConcurrencyLimit, ConcurrencyLimiter, DailyBudget, day_key
+from skylar_agents.coordinator import Coordinator
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
@@ -106,6 +107,17 @@ class AgentRequest(BaseModel):
     # offers them, and a call that changes something still waits for a person.
     # Autonomous mode is not in the prototype.
     mode: Literal["ask", "assist"] = "ask"
+
+
+class CoordinatorAsk(BaseModel):
+    """One request for the coordinator: a task, one agent, and its answer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request: str = Field(min_length=1, max_length=8000)
+    # Optional: a caller that already knows which agent should do the work.
+    agent: str | None = Field(default=None, max_length=32)
+    title: str = Field(default="", max_length=200)
 
 
 class SpeakRequest(BaseModel):
@@ -444,6 +456,21 @@ def create_app(
     app.state.approvals = gate
     app.state.run_slots = run_slots
     app.state.daily_budget = daily_budget
+    # Phase 10.9: the coordinator is core, not an agent. It writes the request on
+    # the board, routes it to one loaded agent, and keeps that agent's run record
+    # — so a run only ever starts here, under the slot and day caps above.
+    coordinator = Coordinator(
+        agents,
+        store=db,
+        tools=registry,
+        gate=gate,
+        llm=engine,
+        memory=memories,
+        memory_store=memories,
+        limiter=run_slots,
+        daily=daily_budget,
+    )
+    app.state.coordinator = coordinator
 
     @app.middleware("http")
     async def with_request_id(request: Request, call_next: Next) -> Response:
@@ -739,6 +766,34 @@ def create_app(
         if run is None:
             raise APIError(404, "not_found", "no run with that id")
         return {"run": run.to_dict()}
+
+    # --- coordinator (Phase 10.9) --------------------------------------------
+
+    @api.post("/api/coordinator", dependencies=[Depends(chat_limit)])
+    async def coordinator_request(body: CoordinatorAsk) -> dict[str, Any]:
+        """One request becomes one task for one agent, and its answer comes back.
+
+        Routing is rule first and model second; naming `agent` skips both. The
+        answer carries the pages and files the run actually opened. A call that
+        needs a person is not waited for on this route: the run ends `stopped`
+        with the pending approval named, and the desk keeps it for
+        `/api/approvals`. A full machine is a 409 instead of a queued task.
+        """
+        try:
+            result = await coordinator.handle(body.request, agent=body.agent, title=body.title)
+        except ConcurrencyLimit as error:
+            raise APIError(409, "busy", str(error)) from error
+        log.info(
+            "coordinator routed",
+            extra={
+                "task_id": result.task.id,
+                "agent": result.route.agent,
+                "via": result.route.reason,
+                "status": result.task.status,
+                "sources": len(result.sources),
+            },
+        )
+        return {"result": result.to_dict()}
 
     @api.post("/api/agent", dependencies=[Depends(chat_limit)])
     async def agent_turn(body: AgentRequest) -> StreamingResponse:
