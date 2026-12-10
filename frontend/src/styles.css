@@ -641,3 +641,99 @@ button.ptt.listening {
     animation: none;
   }
 }
+
+/* --- agents (Phase 10.11) ---------------------------------------------- */
+
+.agent-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease;
+}
+
+.agent-avatar .eye {
+  width: 5px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--text);
+  margin-top: 4px;
+}
+
+.agent-avatar .mouth {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--muted);
+  transform: translateX(-50%);
+}
+
+.agent-avatar.working {
+  border-color: #6fb3ff;
+  animation: agent-breathe 1.6s ease-in-out infinite;
+}
+
+.agent-avatar.working .mouth {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6fb3ff;
+}
+
+.agent-avatar.waiting {
+  border-color: #f0c674;
+}
+
+.agent-avatar.waiting .eye {
+  background: #f0c674;
+}
+
+.agent-avatar.stopped {
+  border-color: var(--danger);
+}
+
+.agent-avatar.stopped .mouth {
+  background: var(--danger);
+  transform: translateX(-50%) rotate(-8deg);
+}
+
+.agent-waiting {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.agent-waiting li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+@keyframes agent-breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-avatar.working {
+    animation: none;
+  }
+}

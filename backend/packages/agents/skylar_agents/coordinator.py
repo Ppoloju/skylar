@@ -30,6 +30,7 @@ result, so the board and the run record agree.
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
@@ -336,6 +337,8 @@ def _stop_line(loop_run: AgentRun) -> str:
         if approval is not None:
             return f"The tool call {approval.tool!r} is waiting for approval ({approval.id})."
         return "The run is waiting for approval and did not finish."
+    if loop_run.status is RunStatus.STOPPED:
+        return "The run was stopped before it answered."
     if loop_run.status is RunStatus.DENIED:
         return "A tool call was denied, so nothing ran."
     return "The run stopped at its step limit without an answer."
@@ -421,6 +424,9 @@ class Coordinator:
         created_by: str = "coordinator",
         parent_task: str | None = None,
         title: str = "",
+        run_id: str = "",
+        approver: Approver | None = None,
+        stop: asyncio.Event | None = None,
     ) -> CoordinatorResult:
         """Put one request on the board, route it, run it, and keep the record.
 
@@ -428,6 +434,11 @@ class Coordinator:
         rules and the model are skipped. `created_by` is `coordinator` for a
         person's request and an agent's name when it is passing work down, which
         is also what limits the route to that agent's `can_delegate_to`.
+
+        `run_id` lets a caller reserve the id before the run starts, which is what
+        gives the page's Stop button something to name; `approver` and `stop` are
+        this request's own answer channel and Stop flag, so one held run cannot
+        answer another (Phase 10.11).
         """
         text = " ".join(request.split())
         if not text:
@@ -438,12 +449,13 @@ class Coordinator:
         check_assignment(route.agent, created_by, self.agents)
 
         definition = self.agents.get(route.agent)
-        run_id = uuid4().hex
+        # A caller may reserve the run id so it can be stopped while it runs.
+        chosen_run_id = run_id.strip() or uuid4().hex
         # The slot is taken before the task is written, so a full machine refuses
         # the request instead of leaving a task nothing will pick up.
         slot: AbstractContextManager[None] = nullcontext()
         if self._limiter is not None:
-            slot = self._limiter.hold(run_id)
+            slot = self._limiter.hold(chosen_run_id)
         with slot:
             task = await self._store.create_task(
                 title=_title(title, text),
@@ -455,7 +467,9 @@ class Coordinator:
             # Read before the run row exists, so the run does not count itself
             # against the day's run limit.
             usage = await self._store.usage_on(day_key())
-            run = await self._store.create_run(agent=route.agent, task_id=task.id, run_id=run_id)
+            run = await self._store.create_run(
+                agent=route.agent, task_id=task.id, run_id=chosen_run_id
+            )
             held = await self._store.checkout_task(task.id, run.id)
             if held is None:
                 message = f"task {task.id} was already held, so run {run.id} could not take it"
@@ -470,10 +484,10 @@ class Coordinator:
                 memory=self._memory,
                 store=self._memory_store,
                 task_id=task.id,
-                approver=self._approver,
+                approver=approver or self._approver,
                 budget=budget,
             )
-            loop_run = await runner.run(text, run_id=run.id)
+            loop_run = await runner.run(text, run_id=run.id, stop=stop)
             return await self._record(held, run, route, loop_run, budget)
 
     async def _parent(self, parent_task: str | None) -> Task | None:
@@ -509,6 +523,7 @@ class Coordinator:
             turns=loop_run.turns,
             tokens_in=budget.tokens_in,
             tokens_out=budget.tokens_out,
+            cost_usd=budget.cost_usd,
             tools=_tools_used(loop_run.steps),
             errors=errors,
         )

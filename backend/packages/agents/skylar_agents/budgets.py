@@ -174,6 +174,9 @@ class RunBudget:
         # run record keep the split; `tokens` stays the total either way.
         self.tokens_in = 0
         self.tokens_out = 0
+        # What the run has cost so far; a local model reports zero, and the run
+        # record keeps the number the provider reported (Phase 10.11).
+        self.cost_usd = 0.0
         self._stop: BudgetStop | None = None
 
     @property
@@ -196,19 +199,28 @@ class RunBudget:
         return self._stop
 
     def spend(
-        self, *, tokens: int = 0, steps: int = 0, tokens_in: int = 0, tokens_out: int = 0
+        self,
+        *,
+        tokens: int = 0,
+        steps: int = 0,
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        cost_usd: float = 0.0,
     ) -> BudgetStop | None:
         """Record what one turn cost and report the limit it reached, if any.
 
         `tokens` is a total for a caller that has only that; a provider reporting
         prompt and completion tokens separately passes `tokens_in`/`tokens_out`,
         which the run record keeps (Phase 10.9). Both add up to the same total.
+        `cost_usd` is what the provider said the call cost, so the run's own cost
+        is the sum of its calls rather than a guess at a price table.
         """
         spent_in = max(tokens_in, 0)
         spent_out = max(tokens_out, 0)
         self.tokens += max(tokens, 0) + spent_in + spent_out
         self.tokens_in += spent_in
         self.tokens_out += spent_out
+        self.cost_usd += max(cost_usd, 0.0)
         self.steps += max(steps, 0)
         return self.check()
 

@@ -20,6 +20,7 @@ task's notes are refused rather than quietly narrowed.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -378,7 +379,9 @@ class AgentRunner:
         scopes = self.memory.scopes if self.memory is not None else ()
         return compose_prompt(self.definition, memory_scopes=scopes, memory_block=memory_block)
 
-    async def run(self, question: str, *, run_id: str = "") -> AgentRun:
+    async def run(
+        self, question: str, *, run_id: str = "", stop: asyncio.Event | None = None
+    ) -> AgentRun:
         """One question through this agent's prompt, tools, memory and gate."""
         prompt = self.system_prompt()
         if self.memory is not None and self.memory.scopes:
@@ -393,5 +396,6 @@ class AgentRunner:
             approver=self._approver,
             system_prompt=prompt,
             budget=self._budget or RunBudget(self._limits),
+            stop=stop,
         )
         return await loop.run(question, run_id=run_id)

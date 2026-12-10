@@ -775,14 +775,34 @@ def create_app(
 
         Routing is rule first and model second; naming `agent` skips both. The
         answer carries the pages and files the run actually opened. A call that
-        needs a person is not waited for on this route: the run ends `stopped`
-        with the pending approval named, and the desk keeps it for
-        `/api/approvals`. A full machine is a 409 instead of a queued task.
+        needs a person holds this request open while `ApprovalDesk.ask` waits, the
+        same way `/api/agent` does, so a Notes write approved from the page
+        finishes here instead of ending `stopped` (Phase 10.11). The run id is
+        reserved before the agent starts, which is what the page's Stop button
+        names. A full machine is a 409 instead of a queued task.
         """
+        run_id = uuid4().hex
+        stopping = runs.open(run_id)
+
+        async def approver(approval: Approval) -> bool:
+            return await desk.ask(approval, stop=stopping)
+
         try:
-            result = await coordinator.handle(body.request, agent=body.agent, title=body.title)
+            result = await coordinator.handle(
+                body.request,
+                agent=body.agent,
+                title=body.title,
+                run_id=run_id,
+                approver=approver,
+                stop=stopping,
+            )
         except ConcurrencyLimit as error:
             raise APIError(409, "busy", str(error)) from error
+        finally:
+            runs.close(run_id)
+            # The audit rows this request queued belong to the page's Activity
+            # view; a run that ended `stopped` must still show its denial.
+            await tool_audit.flush()
         log.info(
             "coordinator routed",
             extra={

@@ -155,6 +155,62 @@ export interface AgentEvent {
   error?: string;
 }
 
+/** Phase 10.11: one piece of work on the task board. */
+export interface AgentTask {
+  id: string;
+  title: string;
+  description: string;
+  assigned_agent: string;
+  created_by: string;
+  parent_task: string | null;
+  status: "open" | "checked_out" | "done" | "failed" | "stopped";
+  result_summary: string;
+  memory_refs: string[];
+  checked_out_by_run: string;
+  locked_at: string;
+  status_version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskList {
+  tasks: AgentTask[];
+  count: number;
+}
+
+/** One agent run as the runs table stores it: what it spent and how it ended. */
+export interface AgentRun {
+  id: string;
+  agent: string;
+  task_id: string;
+  status: string;
+  steps: number;
+  turns: number;
+  tokens_in: number;
+  tokens_out: number;
+  total_tokens: number;
+  cost_usd: number;
+  ttft_ms: number;
+  tools: Record<string, number>;
+  memory_read: string[];
+  memory_written: string[];
+  errors: string[];
+  started_at: string;
+  finished_at: string;
+}
+
+export interface RunList {
+  runs: AgentRun[];
+  count: number;
+}
+
+/** The machine's and today's room for runs, as `/api/runs/limits` counts it. */
+export interface RunLimits {
+  limits: { max_concurrent: number; max_tokens_per_day: number; max_runs_per_day: number };
+  used: { day: string; runs: number; tokens: number; running: number };
+  full: boolean;
+}
+
 /** One agent turn: what the loop did, and where it ended. */
 export interface AgentTurn {
   answer: string;

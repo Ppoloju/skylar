@@ -3,16 +3,18 @@ import { useCallback, useEffect, useState } from "react";
 import { api, clearSkip, clearToken, getToken, onUnauthorized, skippedAuthentication } from "./api/client";
 import type { Health } from "./api/types";
 import { ActivityView } from "./components/ActivityView";
+import { AgentBoard } from "./components/AgentBoard";
 import { ChatView } from "./components/ChatView";
 import { KnowledgeView } from "./components/KnowledgeView";
 import { MemoryView } from "./components/MemoryView";
 import { SettingsView } from "./components/SettingsView";
 import { TokenGate } from "./components/TokenGate";
 
-type View = "chat" | "memory" | "knowledge" | "activity" | "settings";
+type View = "chat" | "agents" | "memory" | "knowledge" | "activity" | "settings";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "chat", label: "Chat" },
+  { id: "agents", label: "Agents" },
   { id: "memory", label: "Memory" },
   { id: "knowledge", label: "Knowledge" },
   { id: "activity", label: "Activity" },
@@ -78,6 +80,7 @@ export default function App() {
 
       <main className="workspace">
         {view === "chat" ? <ChatView onModelChanged={() => void loadHealth()} /> : null}
+        {view === "agents" ? <AgentBoard /> : null}
         {view === "memory" ? <MemoryView /> : null}
         {view === "knowledge" ? <KnowledgeView /> : null}
         {view === "activity" ? <ActivityView /> : null}

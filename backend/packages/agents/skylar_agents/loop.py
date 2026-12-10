@@ -22,6 +22,7 @@ loop stops at the step limit whether or not the model produced an answer.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 from collections.abc import Awaitable, Callable, Sequence
@@ -69,6 +70,8 @@ class RunStatus(StrEnum):
     # Phase 10.8: a step, token, time or daily limit ended the run; `budget` says
     # which one and how much it allowed.
     BUDGET_STOPPED = "budget_stopped"
+    # Phase 10.11: a person pressed Stop, so the run ended before its next call.
+    STOPPED = "stopped"
 
 
 class Completer(Protocol):
@@ -237,6 +240,7 @@ class AgentLoop:
         approver: Approver | None = None,
         system_prompt: str | None = None,
         budget: RunBudget | None = None,
+        stop: asyncio.Event | None = None,
     ) -> None:
         if max_steps < 1:
             raise ValidationError("the agent loop needs at least one step")
@@ -249,6 +253,9 @@ class AgentLoop:
         self._max_tokens = max_tokens
         self._temperature = temperature
         self._approver = approver
+        # Phase 10.11: the Stop button's flag, checked before every model call and
+        # every tool call so a stopped run spends nothing more.
+        self._stop = stop
         # v4's arithmetic example did not stop the 1B calling `clock` for general
         # knowledge, and measured worse (3/5) than v3 (4/5), so v3 stays the prompt.
         self._prompt = system_prompt or load_prompt("agent-loop", 3)
@@ -305,6 +312,15 @@ class AgentLoop:
         definitions = self.tool_definitions()
         native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
+            # A reply already produced is still the answer; Stop only ends the run
+            # before the next call, where nothing has been spent yet.
+            if self._stop is not None and self._stop.is_set():
+                return AgentRun(
+                    answer="",
+                    status=RunStatus.STOPPED,
+                    steps=tuple(steps),
+                    turns=turns,
+                )
             stop = self._budget.check() if self._budget is not None else None
             if stop is not None:
                 return AgentRun(
@@ -333,7 +349,9 @@ class AgentLoop:
                 # an answer already produced is never thrown away by a budget.
                 usage = completion.usage
                 self._budget.spend(
-                    tokens_in=usage.prompt_tokens, tokens_out=usage.completion_tokens
+                    tokens_in=usage.prompt_tokens,
+                    tokens_out=usage.completion_tokens,
+                    cost_usd=usage.cost_usd,
                 )
             if not reply.is_call:
                 return AgentRun(
@@ -358,6 +376,14 @@ class AgentLoop:
                     steps=tuple(steps),
                     turns=turns,
                     budget=stop,
+                )
+
+            if self._stop is not None and self._stop.is_set():
+                return AgentRun(
+                    answer="",
+                    status=RunStatus.STOPPED,
+                    steps=tuple(steps),
+                    turns=turns,
                 )
 
             step, halt = await self._attempt(reply, text, run_id=run_id)

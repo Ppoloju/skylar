@@ -1,6 +1,8 @@
 import { vi } from "vitest";
 
 import type {
+  AgentRun,
+  AgentTask,
   AuditEvent,
   Citation,
   KnowledgeDocument,
@@ -19,6 +21,8 @@ interface Options {
   citations?: Citation[];
   approvals?: PendingApproval[];
   agentAnswer?: string;
+  tasks?: AgentTask[];
+  runs?: AgentRun[];
 }
 
 export interface FakeApi {
@@ -60,6 +64,8 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const approvalCalls: string[] = [];
   const agentCalls: string[] = [];
   const agentModes: string[] = [];
+  const tasks = options.tasks ? [...options.tasks] : [];
+  const runs = options.runs ? [...options.runs] : [];
   let conversation = "default";
   let selected = { provider: "fake", model: "fake-1" };
   let released = false;
@@ -306,6 +312,19 @@ export function installFakeApi(options: Options = {}): FakeApi {
           return json({ memory: memories[index] });
         }
       }
+    }
+    if (url === "/api/runs/limits") {
+      return json({
+        limits: { max_concurrent: 2, max_tokens_per_day: 200000, max_runs_per_day: 40 },
+        used: { day: "2026-12-09", runs: runs.length, tokens: 0, running: 0 },
+        full: false,
+      });
+    }
+    if (url.startsWith("/api/runs?")) {
+      return json({ runs, count: runs.length });
+    }
+    if (url.startsWith("/api/tasks?")) {
+      return json({ tasks, count: tasks.length });
     }
     if (url.startsWith("/api/runs/") && url.endsWith("/stop") && method === "POST") {
       const runId = url.slice("/api/runs/".length, -"/stop".length);
