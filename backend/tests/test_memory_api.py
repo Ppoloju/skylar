@@ -155,6 +155,24 @@ def test_export_returns_every_memory(settings_factory: Any) -> None:
     assert {row["text"] for row in exported["memories"]} == {"one", "two"}
 
 
+def test_a_deleted_memory_leaves_the_export_too(settings_factory: Any) -> None:
+    client = _client(settings_factory())
+    kept = client.post("/api/memories", json={"text": "the user prefers green tea"}).json()[
+        "memory"
+    ]
+    removed = client.post("/api/memories", json={"text": "the office is in Bristol"}).json()[
+        "memory"
+    ]
+    assert client.get("/api/memories/export").json()["count"] == 2
+
+    assert client.delete(f"/api/memories/{removed['id']}").json()["deleted"] is True
+
+    exported = client.get("/api/memories/export").json()
+    assert exported["count"] == 1
+    assert [row["id"] for row in exported["memories"]] == [kept["id"]]
+    assert client.get("/api/memories", params={"q": "Bristol"}).json()["count"] == 0
+
+
 def test_every_memory_route_needs_the_token(settings_factory: Any) -> None:
     settings = settings_factory()
     asyncio.run(prepare_database(settings.db_url))
