@@ -9,10 +9,10 @@
 
 [Report a Bug](https://github.com/Ppoloju/skylar/issues)
 
-> **Building in progress.** The backend, the chat API and the React web interface
-> work and are tested, with voice in and out, scoped memory and document Q&A.
-> Web research, tools and agents are still to come. This README says exactly what
-> works today and what does not.
+> **Prototype.** The backend, the React web interface, voice, scoped memory,
+> document Q&A, web research, approval-gated tools and five agents work and are
+> tested. The tag is `v0.1-prototype`. This README says exactly what works today
+> and what does not.
 
 ## About the Project
 
@@ -26,11 +26,12 @@ What exists today is the backend and the web interface: a FastAPI service that
 streams a local model's answer token by token, saves every message, keeps the
 prompt small by summarising old turns, and refuses to answer anyone without the
 access token, plus a React app that shows the streamed reply, the saved threads,
-the model selector, the audit log and settings. Voice runs in the same page:
-push-to-talk through Whisper and spoken replies through Piper. Memory is scoped
-and reviewable, and an uploaded PDF or DOCX is searched locally and cited by file
-and page. Both halves are served from one origin, by one process, started with
-one command on Windows.
+the model selector, the audit log, settings and an agent board. Voice runs in the
+same page: push-to-talk through Whisper and spoken replies through Piper. Memory
+is scoped and reviewable, and an uploaded PDF or DOCX is searched locally and
+cited by file and page. Research answers cite numbered pages, and five small
+agents share a task board behind a coordinator. Both halves are served from one
+origin, by one process, started with one command on Windows.
 
 Building it also meant solving practical problems: a workspace where the root
 package installs nothing, a SQLite file that resets a spending cap on every
@@ -69,6 +70,15 @@ error shape for a page that should never have to read a traceback.
 - **Document Q&A with citations.** Upload a PDF or DOCX, ask about it, and the answer
   names the file and page. Document text enters the prompt only inside the untrusted
   fence, so an instruction hidden in a file stays quoted data.
+- **Web research with sources.** A question becomes queries, the pages are
+  fetched and read, and the answer carries numbered links. A lexical pass flags
+  claims the cited text does not support. Page text enters the prompt only inside
+  the untrusted fence.
+- **Five agents and a task board.** Research, Document, Notes, a Memory Keeper and
+  a Verifier each have their own file, tools, scopes and budgets. A coordinator
+  routes one request to one agent, opens a run under the machine's limits and
+  returns the pages and files it actually opened; the Agents tab shows cost per
+  run and can stop one.
 - **Small prompts.** The newest 20 turns are sent as they are; older ones are
   folded into a summary stored on the conversation, so answers stay fast on a
   CPU-only model.
@@ -81,9 +91,10 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap to leave running.** One worker, one API process, per-client rate limits,
   and migrations applied at start.
-- **Honest tests.** 257 Python tests (2 Dec 2026), no network and no model cost, including a
-  socket guard that fails if a chat makes an outbound connection; 27 Vitest
-  component tests and 2 Playwright end-to-end tests for the page.
+- **Honest tests.** 613 Python tests (11 Dec 2026, one skipped), no network and
+  no model cost, including a socket guard that fails if a chat makes an outbound
+  connection; 39 Vitest component tests and 2 Playwright end-to-end tests for the
+  page. The suite also passes inside a fresh export of the committed tree.
 
 ## Getting Started
 
@@ -364,9 +375,10 @@ large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model do
 
 ## Limitations
 
-- **Web research, tools and agents do not exist yet.** Phase 8 adds search and page
-  reading; Phase 9 adds the permission-gated tools and one agent loop; Phase 10 adds
-  the small agents and the task board. Nothing here claims otherwise.
+- **The Figma avatar (6B) is not built.** The page and the agent board draw their
+  own small faces, and the desktop sprite is drawn in code; the four-pose Figma
+  avatar is still open. Backups are not encrypted, and the PostgreSQL restore path
+  is written but untested. The unsupported-claim check is lexical, not entailment.
 - **The avatar is not built.** Phase 6B designs it in Figma; the page has a text
   status instead. A small desktop companion (the floating sprite) is a separate
   script — it is drawn in code tonight, off by default, and it is not the Figma
@@ -416,10 +428,10 @@ large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model do
 - [x] React web interface: chat, threads, model selector, activity, settings, Stop
 - [x] Voice in and out (the friendly avatar is still open)
 - [x] Shared memory and document Q&A with citations
-- [ ] Web research with injection defences
-- [ ] Safe tools and one agent loop
-- [ ] Small agents, task board and coordinator
-- [ ] Hardening, backups and a one-command start
+- [x] Web research with injection defences
+- [x] Safe tools and one agent loop
+- [x] Small agents, task board and coordinator
+- [x] Hardening, backups and a one-command start
 
 ## Licence
 
