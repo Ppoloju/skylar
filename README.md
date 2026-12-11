@@ -151,6 +151,24 @@ For hot reload while working on the page, leave `tasks.py run` going and start
 `npm run dev` in `frontend/`; open <http://127.0.0.1:5173>. Vite proxies `/api`,
 `/health` and `/version` to the API, so there is still one origin.
 
+### Backup and restore
+
+One database holds every conversation, memory, audit event and uploaded document,
+so one copy of it is the whole of SKYLAR's data. A backup is a folder with the copy
+and a manifest carrying its size and sha256.
+
+```bash
+cd backend
+uv run python scripts/backup.py backup                 # writes backups/skylar-<time>/
+uv run python scripts/backup.py verify --from backups/skylar-<time>
+uv run python scripts/backup.py restore --from backups/skylar-<time>
+```
+
+SQLite is copied through its own backup API, so a running API is safe; PostgreSQL
+uses `pg_dump` and `pg_restore`. A restore checks the hash first, and it will not
+replace an existing database unless you add `--force`. Point `--database-url` at
+another file to restore a copy somewhere else.
+
 ## Scripts
 
 Every Python command runs from `backend/`; every npm command runs from `frontend/`.
@@ -166,6 +184,9 @@ Every Python command runs from `backend/`; every npm command runs from `frontend
 | `uv run python scripts/tasks.py migrate` (in `backend`) | Apply the database migrations |
 | `uv run python scripts/tasks.py run` (in `backend`) | Migrate, then serve on `127.0.0.1:8000` |
 | `uv run python scripts/clean_check.py` (in `backend`) | Prove a fresh export of HEAD installs, migrates with `DATABASE_URL` set, and serves end to end |
+| `uv run python scripts/backup.py backup` (in `backend`) | Copy the database and write a manifest with its sha256 |
+| `uv run python scripts/backup.py verify --from DIR` (in `backend`) | Check a backup against its manifest |
+| `uv run python scripts/backup.py restore --from DIR` (in `backend`) | Restore a backup; `--force` replaces an existing database |
 | `uv run python scripts/tasks.py bench` (in `backend`) | Measure the local models again |
 | `uv run python scripts/tasks.py clean` (in `backend`) | Remove tool caches |
 | `uv run python scripts/tasks.py companion` (in `backend`) | Open the small floating Sky sprite on the desktop |
