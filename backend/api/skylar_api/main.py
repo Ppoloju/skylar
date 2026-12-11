@@ -914,6 +914,26 @@ def create_app(
         """Everything, as JSON the user can keep or move to another machine."""
         return await memories.export()
 
+    # --- export and delete everything (Phase 11.3) ---------------------------
+
+    @api.get("/api/export")
+    async def export_all() -> dict[str, Any]:
+        """Every conversation, memory, document, task, run and audit row as JSON."""
+        return await db.export_all()
+
+    @api.delete("/api/data")
+    async def delete_all(confirm: Annotated[str, Query()] = "") -> dict[str, Any]:
+        """Delete every stored row; the query string is the confirmation."""
+        if confirm != "delete-everything":
+            raise APIError(
+                400,
+                "confirmation_required",
+                "pass ?confirm=delete-everything to delete every stored row",
+            )
+        counts = await db.delete_all()
+        log.warning("all data deleted", extra={"rows": counts})
+        return {"deleted": counts, "total": sum(counts.values())}
+
     @api.post("/api/memories")
     async def memories_create(body: MemoryCreate) -> dict[str, Any]:
         """Save a memory on purpose. A `shared` write lands in the review queue."""

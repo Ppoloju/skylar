@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import uuid4
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -778,6 +778,63 @@ class Database:
             }
             for row in rows
         ]
+
+    # --- export and delete everything (Phase 11.3) ---------------------------
+
+    async def export_all(self) -> dict[str, Any]:
+        """Every stored row as JSON, with the vectors a person cannot use left out."""
+        tables = (
+            ("conversations", ConversationRow),
+            ("messages", MessageRow),
+            ("memories", MemoryRow),
+            ("documents", DocumentRow),
+            ("chunks", ChunkRow),
+            ("tasks", TaskRow),
+            ("runs", RunRow),
+            ("audit_events", AuditEventRow),
+            ("settings", SettingRow),
+        )
+        data: dict[str, Any] = {
+            "version": 1,
+            "exported_at": datetime.now(UTC).isoformat(),
+        }
+        async with self.sessions() as session:
+            for name, model in tables:
+                rows = (await session.scalars(select(model))).all()
+                data[name] = [_row_dict(row) for row in rows]
+        return data
+
+    async def delete_all(self) -> dict[str, int]:
+        """Delete every row this app wrote, children first; the schema stays."""
+        order = (
+            ChunkRow,
+            DocumentRow,
+            MessageRow,
+            ConversationRow,
+            RunRow,
+            TaskRow,
+            MemoryRow,
+            AuditEventRow,
+            SettingRow,
+        )
+        counts: dict[str, int] = {}
+        async with self.sessions() as session:
+            for model in order:
+                result = await session.execute(delete(model))
+                counts[model.__tablename__] = int(getattr(result, "rowcount", 0) or 0)
+            await session.commit()
+        return counts
+
+
+def _row_dict(row: Any) -> dict[str, Any]:
+    """One ORM row as JSON: datetimes as ISO text, embeddings left out."""
+    data: dict[str, Any] = {}
+    for column in row.__table__.columns:
+        if column.name == "embedding":
+            continue
+        value = getattr(row, column.name)
+        data[column.name] = value.isoformat() if isinstance(value, datetime) else value
+    return data
 
 
 def _as_float(raw: str | None) -> float:

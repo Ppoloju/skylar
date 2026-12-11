@@ -334,6 +334,8 @@ the token field can appear.
 | POST | `/api/runs/{run_id}/stop` | Ask one run to stop |
 | GET | `/api/memories?scope=&status=&q=` | Memories, newest first, narrowed by substring |
 | GET | `/api/memories/export` | Every memory as JSON, without the vectors |
+| GET | `/api/export` | Every conversation, message, memory, document, task, run and audit row as JSON, without the vectors |
+| DELETE | `/api/data?confirm=delete-everything` | Delete every stored row; the query string is the confirmation |
 | POST | `/api/memories` | Save a memory; a `shared` write becomes a proposal |
 | PUT | `/api/memories/{id}` | Edit a memory's text and re-embed it |
 | DELETE | `/api/memories/{id}` | Delete a memory; retrieval cannot find it afterwards |
