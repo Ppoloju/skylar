@@ -442,7 +442,25 @@ def test_the_allow_list_a_person_configured_is_what_the_tool_uses(
     assert "allowed: git, uv" in str(caught.value)
 
 
-def test_default_tools_registers_the_five_names(workspace: Workspace) -> None:
+def test_default_tools_registers_the_shipped_names(workspace: Workspace) -> None:
     names = {tool.name for tool in default_tools(workspace, StubFetcher())}
 
-    assert names == {"read_file", "list_directory", "create_file", "open_url", "run_command"}
+    assert names == {
+        "read_file",
+        "list_directory",
+        "create_file",
+        "open_url",
+        "run_command",
+        "list_proposals",
+        "review_memory",
+    }
+
+
+async def test_the_memory_tools_say_what_is_missing(workspace: Workspace) -> None:
+    tools = {tool.name: tool for tool in default_tools(workspace, StubFetcher())}
+
+    # The tools exist so an agent file can name them; without a service they explain.
+    with pytest.raises(ToolError, match="no memory store is connected"):
+        await tools["list_proposals"].run({"limit": 50})
+    with pytest.raises(ToolError, match="no memory store is connected"):
+        await tools["review_memory"].run({"memory_id": "m1", "approve": True})

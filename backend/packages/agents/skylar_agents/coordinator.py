@@ -8,12 +8,13 @@ that agent's run under the machine's limits. What comes back is the answer plus
 the pages and files the run actually opened.
 
 Routing runs in two passes. `RULES` is a short ordered table of the words that
-name one agent's job — a request that says "search" or "latest" is Research,
-"write" or "save" is Notes, "file" or "workspace" is Document — which places
-most requests without spending a token. When no rule fits, `Router` asks the
-model, giving it only the loaded agents' names, roles and descriptions, and the
-answer must name exactly one of them: a model cannot route to an agent that does
-not exist.
+name one agent's job — a request that says "memory proposals" is the Memory
+Keeper, "verify" or "citation" is the Verifier, "search" or "latest" is
+Research, "write" or "save" is Notes, "file" or "workspace" is Document —
+which places most requests without spending a token. When no rule fits, `Router`
+asks the model, giving it only the loaded agents' names, roles and descriptions,
+and the answer must name exactly one of them: a model cannot route to an agent
+that does not exist.
 
 Delegation stays flat. A task sits at depth one, and a task put under it at depth
 two; nothing may be put under that, so a request can be traced from what a person
@@ -88,10 +89,36 @@ class RouteRule:
     keywords: tuple[str, ...]
 
 
-# Ordered, first match wins: a research verb beats the "notes" in "research and
-# save notes", a write verb beats the "file" in "write this to a file", and
-# Document takes what is left. A request none of them place goes to the model.
+# Ordered, first match wins: a review verb beats the "source" in "review the
+# shared memory", a checking verb beats the "file" in "verify this file", a
+# research verb beats the "notes" in "research and save notes", a write verb
+# beats the "file" in "write this to a file", and Document takes what is left.
+# A request none of them place goes to the model.
 RULES: tuple[RouteRule, ...] = (
+    RouteRule(
+        agent="memory-keeper",
+        keywords=(
+            "memory proposals",
+            "memory proposal",
+            "proposed memories",
+            "proposed memory",
+            "review the proposals",
+            "shared memory",
+            "approve the proposal",
+            "reject the proposal",
+        ),
+    ),
+    RouteRule(
+        agent="verifier",
+        keywords=(
+            "verification",
+            "verify",
+            "fact-check",
+            "fact check",
+            "citations",
+            "citation",
+        ),
+    ),
     RouteRule(
         agent="research",
         keywords=(

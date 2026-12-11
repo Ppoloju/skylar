@@ -1,4 +1,4 @@
-"""Phase 9.2: the five tools the loop may offer, and how far each one reaches.
+"""Phase 9.2: the tools the loop may offer, and how far each one reaches.
 
 `read_file` and `list_directory` only read, so the gate runs them without a
 prompt. `create_file` writes, `open_url` reaches the network and `run_command`
@@ -38,13 +38,18 @@ __all__ = [
     "DEFAULT_ALLOWED_COMMANDS",
     "MAX_COMMAND_OUTPUT",
     "MAX_LIST_ENTRIES",
+    "MAX_PROPOSALS",
     "MAX_READ_BYTES",
     "MAX_WRITE_CHARS",
     "OPEN_URL_CHARS",
     "CreateFileTool",
     "ListDirectoryTool",
+    "ListProposalsTool",
+    "MemoryAdmin",
     "OpenUrlTool",
+    "ProposedMemory",
     "ReadFileTool",
+    "ReviewMemoryTool",
     "RunCommandTool",
     "default_tools",
 ]
@@ -57,6 +62,13 @@ MAX_LIST_ENTRIES = 200
 OPEN_URL_CHARS = 4_000
 COMMAND_TIMEOUT_S = 10.0
 MAX_COMMAND_OUTPUT = 4_000
+# A keeper reviews a queue, not a library: this is how many proposals one look sees.
+MAX_PROPOSALS = 200
+
+# The source families a keeper may approve alone: text that came from a page or a
+# document can be checked against it. Anything else is the person's to accept.
+_CITABLE_SOURCES = ("web:", "document:")
+_NO_MEMORY = "no memory store is connected; this tool needs the app's memory service"
 
 # The setting is `TOOL_COMMAND_ALLOWLIST`; this is the default it starts from, so
 # the config module owns the one list. A name not on it is refused before approval.
@@ -118,6 +130,19 @@ class CommandInput(BaseModel):
     argv: list[str] = Field(min_length=1)
 
 
+class ProposalsInput(BaseModel):
+    """How many proposals to list, newest first."""
+
+    limit: int = Field(default=50, ge=1, le=MAX_PROPOSALS)
+
+
+class ReviewMemoryInput(BaseModel):
+    """One proposal to decide; `approve` false rejects it."""
+
+    memory_id: str = Field(min_length=1)
+    approve: bool = True
+
+
 class FetchedPage(Protocol):
     """What `open_url` needs from a page: where it came from, its title, its text."""
 
@@ -137,6 +162,45 @@ class PageSource(Protocol):
     async def fetch(
         self, url: str, *, focus: Sequence[str] = (), max_chars: int | None = None
     ) -> FetchedPage: ...
+
+
+class ProposedMemory(Protocol):
+    """What a proposal shows: its id, its text, and where the text came from.
+
+    The attributes are read-only, which is what a frozen `MemoryEntry` offers.
+    """
+
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def scope(self) -> str: ...
+
+    @property
+    def text(self) -> str: ...
+
+    @property
+    def source(self) -> str: ...
+
+    @property
+    def status(self) -> str: ...
+
+
+class MemoryAdmin(Protocol):
+    """The review queue, as the memory tools need it.
+
+    `MemoryService` satisfies this without being imported, so this package keeps
+    its single workspace dependency on `core`.
+    """
+
+    async def proposals(self, *, limit: int = 50) -> Sequence[ProposedMemory]: ...
+
+    async def review(self, memory_id: str, *, approve: bool) -> ProposedMemory | None: ...
+
+
+def _citable(source: str) -> bool:
+    """True when a proposal's text can be checked against a page or a document."""
+    return source.strip().lower().startswith(_CITABLE_SOURCES)
 
 
 def _path_argument(arguments: Mapping[str, Any], default: str = "") -> str:
@@ -360,16 +424,78 @@ class RunCommandTool(Tool):
         return f"{_program_name(argv[0])} exited {process.returncode}\n{body}"
 
 
+class ListProposalsTool(Tool):
+    name = "list_proposals"
+    description = "List the memory proposals that are waiting for review."
+    risk = RiskLevel.READ
+    input_model = ProposalsInput
+
+    def __init__(self, memory: MemoryAdmin | None) -> None:
+        self._memory = memory
+
+    async def run(self, arguments: dict[str, Any]) -> str:
+        memory = self._memory
+        if memory is None:
+            raise ToolError(_NO_MEMORY, tool=self.name)
+        limit = int(arguments.get("limit") or 50)
+        proposals = await memory.proposals(limit=limit)
+        if not proposals:
+            return "No memory proposals are waiting for review."
+        lines = [f"{len(proposals)} proposal(s) waiting for review:"]
+        for entry in proposals:
+            where = "cited" if _citable(entry.source) else "no page or document"
+            lines.append(f"- {entry.id} [{entry.scope}, {where}] {entry.text}")
+        return "\n".join(lines)
+
+
+class ReviewMemoryTool(Tool):
+    name = "review_memory"
+    description = "Approve or reject one proposed memory; approving needs a cited source."
+    risk = RiskLevel.WRITE
+    input_model = ReviewMemoryInput
+
+    def __init__(self, memory: MemoryAdmin | None) -> None:
+        self._memory = memory
+
+    async def run(self, arguments: dict[str, Any]) -> str:
+        memory = self._memory
+        if memory is None:
+            raise ToolError(_NO_MEMORY, tool=self.name)
+        memory_id = str(arguments["memory_id"]).strip()
+        approve = bool(arguments.get("approve", True))
+        waiting = {entry.id: entry for entry in await memory.proposals(limit=MAX_PROPOSALS)}
+        entry = waiting.get(memory_id)
+        if entry is None:
+            raise ToolError(
+                f"no proposal {memory_id!r}; list_proposals shows what is waiting",
+                tool=self.name,
+            )
+        if approve and not _citable(entry.source):
+            raise ToolError(
+                f"{memory_id} came from {entry.source or 'no source'} and cites no page or "
+                "document, so a person has to approve it; reject it or leave it waiting",
+                tool=self.name,
+            )
+        reviewed = await memory.review(memory_id, approve=approve)
+        if reviewed is None:
+            raise ToolError(f"{memory_id} is no longer proposed", tool=self.name)
+        verb = "Approved" if approve else "Rejected"
+        return f"{verb} {memory_id} ({reviewed.scope}): {reviewed.text}"
+
+
 def default_tools(
     workspace: Workspace,
     fetcher: PageSource,
     *,
+    memory: MemoryAdmin | None = None,
     allowed_commands: Sequence[str] = DEFAULT_ALLOWED_COMMANDS,
 ) -> list[Tool]:
-    """The five Phase 9 tools, ready for a registry and the permission gate.
+    """The Phase 9 and 10 tools, ready for a registry and the permission gate.
 
     Pass `Settings.tool_command_allowlist` as `allowed_commands`: that setting is
     the list a person chose, and this default is only what an unconfigured tool uses.
+    Pass the app's `MemoryService` as `memory`, so a keeper can read the review
+    queue; with `None` the two memory tools still exist and say what is missing.
     """
     return [
         ReadFileTool(workspace),
@@ -377,4 +503,6 @@ def default_tools(
         CreateFileTool(workspace),
         OpenUrlTool(fetcher),
         RunCommandTool(workspace, allowed=allowed_commands),
+        ListProposalsTool(memory),
+        ReviewMemoryTool(memory),
     ]

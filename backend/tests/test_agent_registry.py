@@ -28,7 +28,7 @@ from tools.workspace import Workspace
 
 
 def _tools(tmp_path: Path) -> ToolRegistry:
-    """The five tools SKYLAR ships, the catalogue agent files are checked against."""
+    """The tools SKYLAR ships, the catalogue agent files are checked against."""
     registry = ToolRegistry()
     registry.register_all(default_tools(Workspace(tmp_path / "workspace"), PageFetcher()))
     return registry
@@ -66,12 +66,12 @@ def _folder(root: Path, name: str, text: str | None = None) -> Path:
     return folder
 
 
-def test_the_shipped_registry_loads_the_three_phase_ten_agents(tmp_path: Path) -> None:
+def test_the_shipped_registry_loads_the_phase_ten_agents(tmp_path: Path) -> None:
     registry = AgentRegistry.load(tools=_tools(tmp_path))
 
     assert AGENTS_DIR.is_dir()
-    assert registry.names() == ("document", "notes", "research")
-    assert len(registry) == 3 and "research" in registry and "mail" not in registry
+    assert registry.names() == ("document", "memory-keeper", "notes", "research", "verifier")
+    assert len(registry) == 5 and "research" in registry and "mail" not in registry
 
     research = registry.get("research")
     assert isinstance(research, AgentDefinition)
@@ -209,4 +209,10 @@ def test_the_app_builds_with_the_loaded_registry(
 ) -> None:
     app = create_app(settings_factory())
 
-    assert app.state.agents.names() == ("document", "notes", "research")
+    assert app.state.agents.names() == (
+        "document",
+        "memory-keeper",
+        "notes",
+        "research",
+        "verifier",
+    )

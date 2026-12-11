@@ -323,7 +323,7 @@ def create_app(
 ) -> FastAPI:
     """Build the app. Tests pass a `FakeProvider`, fake voice engines, the offline
     embedder and their own tools; the real app reads the environment and builds the
-    local speech and embedding engines and the five Phase 9 tools."""
+    local speech and embedding engines and the Phase 9 and 10 tools."""
     settings = settings or Settings.from_env()
     token = settings.access_token.get_secret_value()
     if not token and not settings.allow_unauthenticated:
@@ -352,14 +352,28 @@ def create_app(
         max_tokens=settings.agent_tokens_per_day, max_runs=settings.agent_runs_per_day
     )
 
+    # Memory is local: the embedding model is the Ollama one already installed.
+    # Tests pass the hashing embedder, so nothing reaches the network.
+    embeddings = embedder or (
+        HashingEmbedder()
+        if settings.embedding_provider == "hashing"
+        else OllamaEmbedder(settings.ollama_url, settings.embedding_model)
+    )
+    memories = MemoryService(db, embeddings)
+    documents = DocumentService(db, embeddings)
+
     # Phase 9.4: the tools, the gate that decides, and the desk that turns a
     # pending call into a question the page can answer. `open_url` gets research's
     # fetcher, so Phase 8's page limits and private-address rules still apply.
+    # The memory tools get the service above, so the Memory Keeper reviews the
+    # same queue the memory view shows (Phase 10.13).
     tool_audit = DBAuditLog(db)
     # The tools SKYLAR ships. Agent files are checked against this catalogue rather
     # than a test's narrower registry, so a typo in a tool name stops startup.
     shipped = ToolRegistry()
-    shipped.register_all(default_tools(Workspace(settings.workspace_dir), PageFetcher()))
+    shipped.register_all(
+        default_tools(Workspace(settings.workspace_dir), PageFetcher(), memory=memories)
+    )
     registry = shipped
     if tools is not None:
         registry = ToolRegistry()
@@ -374,16 +388,6 @@ def create_app(
         ToolRegistry(), tool_audit, approval_ttl_s=settings.tool_approval_ttl_s
     )
     desk = ApprovalDesk(gate)
-
-    # Memory is local: the embedding model is the Ollama one already installed.
-    # Tests pass the hashing embedder, so nothing reaches the network.
-    embeddings = embedder or (
-        HashingEmbedder()
-        if settings.embedding_provider == "hashing"
-        else OllamaEmbedder(settings.ollama_url, settings.embedding_model)
-    )
-    memories = MemoryService(db, embeddings)
-    documents = DocumentService(db, embeddings)
 
     # Voice is optional: a missing voice file or Piper disables it with a reason
     # the page can show, rather than stopping an otherwise working assistant.

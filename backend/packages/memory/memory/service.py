@@ -201,6 +201,15 @@ class MemoryService:
         """Delete an entry and its embedding; retrieval can no longer find it."""
         return await self.repository.delete_memory(memory_id)
 
+    async def proposals(self, *, limit: int = 50) -> list[MemoryEntry]:
+        """The entries waiting in the review queue, newest first.
+
+        This is what the Memory Keeper lists: a proposal is a memory some writer
+        (the person or an agent) put forward, and only a review makes a shared
+        one readable by every agent.
+        """
+        return await self.repository.list_memories(status=PROPOSED, limit=limit)
+
     async def review(self, memory_id: str, *, approve: bool) -> MemoryEntry | None:
         """Accept a proposed entry, or archive it. Only proposals can be reviewed.
 
