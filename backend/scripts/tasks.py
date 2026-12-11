@@ -109,6 +109,11 @@ def migrate() -> bool:
     return run("alembic", "-c", "api/alembic.ini", "upgrade", "head")
 
 
+def clean_check() -> bool:
+    """Phase 11.1: install and start a fresh export of HEAD, end to end."""
+    return execute("clean-check", [sys.executable, "scripts/clean_check.py"])
+
+
 def serve() -> bool:
     """Migrate, then start the API on localhost."""
     return migrate() and run(
@@ -132,6 +137,7 @@ TASKS: dict[str, str] = {
     "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
     "migrate": "apply the database migrations (alembic upgrade head)",
     "run": "migrate, then start the API on http://127.0.0.1:8000",
+    "clean-check": "prove a clean export of HEAD installs and serves (Phase 11.1)",
     "bench": "measure local models (numbers recorded in idea.md Appendix L)",
     "clean": "remove tool caches",
 }
@@ -163,6 +169,8 @@ def main(argv: Sequence[str]) -> int:
             ok = migrate()
         case "run":
             ok = serve()
+        case "clean-check":
+            ok = clean_check()
         case "bench":
             ok = bench(*argv[1:])
         case "clean":

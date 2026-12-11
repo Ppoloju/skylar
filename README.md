@@ -137,6 +137,16 @@ creates its SQLite tables first through Alembic, so a fresh checkout works with
 no database server. Without a built page it serves the small Phase 2B test page
 instead, so skipping the web build never breaks the API.
 
+To prove those steps on your own machine, run the clean-checkout check. It
+exports the committed tree to a temporary folder, installs the backend, builds
+the page, points `DATABASE_URL` at a fresh database, starts the API and asks the
+health route, the token-protected routes and one chat for an answer:
+
+```bash
+cd backend
+uv run python scripts/clean_check.py
+```
+
 For hot reload while working on the page, leave `tasks.py run` going and start
 `npm run dev` in `frontend/`; open <http://127.0.0.1:5173>. Vite proxies `/api`,
 `/health` and `/version` to the API, so there is still one origin.
@@ -155,6 +165,7 @@ Every Python command runs from `backend/`; every npm command runs from `frontend
 | `uv run python scripts/tasks.py coverage` (in `backend`) | Tests with the Gate 3 coverage floor |
 | `uv run python scripts/tasks.py migrate` (in `backend`) | Apply the database migrations |
 | `uv run python scripts/tasks.py run` (in `backend`) | Migrate, then serve on `127.0.0.1:8000` |
+| `uv run python scripts/clean_check.py` (in `backend`) | Prove a fresh export of HEAD installs, migrates with `DATABASE_URL` set, and serves end to end |
 | `uv run python scripts/tasks.py bench` (in `backend`) | Measure the local models again |
 | `uv run python scripts/tasks.py clean` (in `backend`) | Remove tool caches |
 | `uv run python scripts/tasks.py companion` (in `backend`) | Open the small floating Sky sprite on the desktop |
