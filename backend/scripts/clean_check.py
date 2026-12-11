@@ -115,6 +115,31 @@ def _wait_for(
     raise SystemExit(f"the API did not answer /health within its deadline:\n{output[-2000:]}")
 
 
+def _start(
+    python: Path, backend: Path, env: dict[str, str], port: int, log: Path
+) -> tuple[subprocess.Popen[bytes], Path]:
+    """Start uvicorn the way `tasks.py run` does, logging to a file."""
+    with log.open("wb") as output:
+        process = subprocess.Popen(
+            [
+                str(python),
+                "-m",
+                "uvicorn",
+                "skylar_api.main:create_app",
+                "--factory",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+            ],
+            cwd=backend,
+            env=env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+        )
+    return process, log
+
+
 def _venv_python(backend: Path) -> Path:
     scripts = backend / ".venv" / ("Scripts" if os.name == "nt" else "bin")
     return scripts / ("python.exe" if os.name == "nt" else "python")
@@ -125,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--database-url", default="")
     parser.add_argument("--keep", action="store_true", help="keep the temporary checkout")
     parser.add_argument("--no-frontend", action="store_true", help="skip npm ci and build")
+    parser.add_argument("--tests", action="store_true", help="run the whole suite in the export")
     options = parser.parse_args(argv)
 
     temp = Path(tempfile.mkdtemp(prefix="skylar-clean-"))
@@ -151,6 +177,22 @@ def main(argv: list[str] | None = None) -> int:
         _run(["uv", "sync", "--all-packages"], cwd=backend, env=env)
 
         python = _venv_python(backend)
+        if options.tests:
+            # A test must not inherit the check's temporary database or settings.
+            test_env = {
+                key: value
+                for key, value in env.items()
+                if key
+                not in {
+                    "DATABASE_URL",
+                    "EMBEDDING_PROVIDER",
+                    "SKYLAR_ACCESS_TOKEN",
+                    "SKYLAR_ALLOW_UNAUTHENTICATED",
+                    "SKYLAR_PROVIDER",
+                    "VOICE_ENABLED",
+                }
+            }
+            _run([str(python), "-m", "pytest", "-q"], cwd=backend, env=test_env)
         _run(
             [str(python), "-m", "alembic", "-c", "api/alembic.ini", "upgrade", "head"],
             cwd=backend,
@@ -168,25 +210,7 @@ def main(argv: list[str] | None = None) -> int:
 
         port = _free_port()
         base = f"http://127.0.0.1:{port}"
-        server_log = temp / "server.log"
-        with server_log.open("wb") as output:
-            process = subprocess.Popen(
-                [
-                    str(python),
-                    "-m",
-                    "uvicorn",
-                    "skylar_api.main:create_app",
-                    "--factory",
-                    "--host",
-                    "127.0.0.1",
-                    "--port",
-                    str(port),
-                ],
-                cwd=backend,
-                env=env,
-                stdout=output,
-                stderr=subprocess.STDOUT,
-            )
+        process, server_log = _start(python, backend, env, port, temp / "server-1.log")
         _wait_for(base, process, server_log)
 
         status, health = _get(f"{base}/health")
@@ -199,15 +223,30 @@ def main(argv: list[str] | None = None) -> int:
         assert _get(f"{base}/api/conversations", token=False)[0] == 401
         assert _get(f"{base}/api/conversations")[0] == 200
 
+        status, settings = _get(f"{base}/api/settings")
+        assert status == 200 and _json(settings).get("llm_mode") == "local-only", settings
+
         status, stream = _post(f"{base}/api/chat", {"message": "hello from the clean check"})
         assert status == 200 and '"done":true' in stream.replace(" ", ""), stream[-500:]
+
+        # Restart the same install: the answer has to survive it.
+        process.terminate()
+        process.wait(timeout=10)
+        process, server_log = _start(python, backend, env, port, temp / "server-2.log")
+        _wait_for(base, process, server_log)
+        status, messages = _get(f"{base}/api/messages")
+        assert status == 200 and "hello from the clean check" in messages, messages[-500:]
 
         print("\nclean checkout: OK", flush=True)
         print("  install        uv sync --all-packages in a fresh export of HEAD")
         print("  database       DATABASE_URL set, migrations applied with alembic")
         print(f"  page           {'React build from npm run build' if built else 'fallback page'}")
         print("  data routes    401 without the token, 200 with it")
+        print("  cloud off      /api/settings reports local-only, the free default")
         print("  chat           streamed, then ended with done")
+        print("  restart        the saved message was still there after a restart")
+        if options.tests:
+            print("  tests          the whole suite passed in the fresh export")
         return 0
     finally:
         if process is not None and process.poll() is None:

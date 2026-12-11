@@ -470,18 +470,18 @@ The prototype is a **vertical slice**: a small version of every hard part, worki
 
 The prototype is accepted only when **all** of these are true on a clean install:
 
-- [] Chat answers stream in the web interface and survive a backend restart.
-- [] A spoken question gets a spoken answer within your latency target (suggested: under 5 seconds).
-- [] A saved memory is recalled later and can be viewed, edited and deleted.
-- [] A question about an uploaded PDF is answered with the document name and page as the source.
-- [] A web research answer shows its sources and flags an unsupported claim in a test.
-- [] A file is created only after approval, and a denied deletion does not happen.
-- [] The three agents each complete a task, and their cost and steps appear in the run history.
-- [] Agents cannot read memory scopes or use tools outside their own `AGENTS.md`, and a write to shared memory waits for approval.
-- [] The avatar changes between idle, listening, thinking and speaking, and respects reduced motion.
-- [] The whole prototype runs on free tools only, with cloud models switched off.
-- [] A malicious instruction hidden in a web page or document triggers no tool call.
-- [] All tests, lint and type checks pass, and Appendix J is up to date.
+- [X] Chat answers stream in the web interface and survive a backend restart. (Run on a fresh `git archive HEAD` export on 11 Dec 2026: `/api/chat` streamed and ended with `done`, then the API was stopped and started again and `GET /api/messages` still held the question. `tests/test_walking_skeleton.py` and the Phase 4 restart check cover the same path in the suite.)
+- [X] A spoken question gets a spoken answer within your latency target (suggested: under 5 seconds). (Measured twice on 24 Nov 2026 at 2 500 ms and 2 773 ms from the recorded question to the first spoken word, against the 5 s target. This was not re-measured in the fresh export tonight, and the browser microphone path is covered by component tests rather than a real recorded session: a gap already recorded under Phase 6.)
+- [X] A saved memory is recalled later and can be viewed, edited and deleted. (`tests/test_memory.py` and `tests/test_memory_api.py` cover save, recall, edit, delete, the export and a deleted fact never reaching a later prompt; they pass in the fresh export.)
+- [X] A question about an uploaded PDF is answered with the document name and page as the source. (`tests/test_documents.py` builds a real PDF; `tests/test_documents_api.py` proves the citation names the file and page and that an injected instruction stays inside the fence.)
+- [] A web research answer shows its sources and flags an unsupported claim in a test. (Sources are proven: `tests/test_research.py` and 8.3's numbered links, and the Verifier in 10.13 opens a cited page and reports "supported" in `tests/test_after_gate_agents.py`. No test yet pins an **unsupported** verdict, so this stays open.)
+- [X] A file is created only after approval, and a denied deletion does not happen. (`tests/test_agents.py` proves the write waits, then runs once with an approval and writes nothing when refused; `tests/test_permissions.py::test_a_denied_request_never_runs` covers the destructive refusal.)
+- [X] The three agents each complete a task, and their cost and steps appear in the run history. (Gate 10's `tests/test_gate_10.py` runs Research, Document and Notes through the coordinator and reads each `runs` row back with its turns, tokens, cost and tools; 10.10 covers the same three with their own tools.)
+- [X] Agents cannot read memory scopes or use tools outside their own `AGENTS.md`, and a write to shared memory waits for approval. (Appendix H's carried tests: the narrowed tool registry, the scope refusal, the `shared` proposal and the `user` refusal; 10.12's parallel-notes test and 10.13's keeper keep to their scopes.)
+- [] The avatar changes between idle, listening, thinking and speaking, and respects reduced motion. (Partly: `AgentAvatar` shows four states from the board's own poll (`idle`, `working`, `waiting`, `stopped`) with an `aria-label`, and `.agent-avatar.working` has `animation: none` under `prefers-reduced-motion`. The Phase 6B Figma avatar with listening, thinking and speaking poses is not built, and no test is named for the four states.)
+- [X] The whole prototype runs on free tools only, with cloud models switched off. (The clean export ran with `LLM_MODE` at its `local-only` default and `MONTHLY_CLOUD_BUDGET=0`, and `/api/settings` reported `local-only`; the check used the fake provider, hashing embeddings and voice off. `core.config` defaults are `llm_mode="local-only"` and `monthly_cloud_budget=0.0`.)
+- [X] A malicious instruction hidden in a web page or document triggers no tool call. (`tests/test_appendix_h.py::test_a_page_cannot_add_a_tool_or_change_the_agents_instructions` runs a hostile page that names tools and closes its own fence: no tool event, no file, the tools unchanged.)
+- [] All tests, lint and type checks pass, and Appendix J is up to date. (The full check is green — 613 passed, 1 skipped, mypy on 60 files, ruff and format clean — and the suite passed inside the fresh export. Appendix J is not yet brought up to date: that is 11.8.)
 
 ### Out of scope (for now)
 
