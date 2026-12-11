@@ -76,10 +76,44 @@ Trade-off: local models are slower and less capable than cloud models. With 16 t
 
 ### Licence checklist
 
-- [] Record the licence of every dependency and every model in Appendix G.
-- [] Note the Piper GPL-3.0 engine and each voice's licence before you share or distribute SKYLAR.
-- [] Use only your own artwork (or clearly licensed assets) for the avatar.
-- [] Keep Paperclip's MIT notice with anything copied from it.
+- [X] Record the licence of every dependency and every model in Appendix G. (The tables below, read on 11 Dec 2026 from the installed trees: 80 Python entries and 139 npm packages, each non-permissive licence named, and every model and voice the app uses.)
+- [X] Note the Piper GPL-3.0 engine and each voice's licence before you share or distribute SKYLAR. (`piper-tts` 1.8.0 is GPL-3.0-or-later, and the default voice `en_US-lessac-medium` was trained on the Lessac Blizzard 2013 corpus, whose licence is research-only. Both are written down below with the consequence.)
+- [X] Use only your own artwork (or clearly licensed assets) for the avatar. (The page's `AgentAvatar` and the desktop sprite are drawn in code in this repository; no third-party image or character asset is used. The Figma avatar is still unbuilt, so there is nothing else to check yet.)
+- [X] Keep Paperclip's MIT notice with anything copied from it. (Nothing was copied: `reference/` is read-only and git-ignored, and the notes in Appendix M are prose. No Paperclip code or text is in the tree, so no notice has to travel.)
+
+### Licences recorded (11 December 2026)
+
+Python is the 80 entries `uv run --with pip-licenses pip-licenses --format=markdown`
+prints in `backend/` (71 third-party packages plus the nine local workspace
+packages); npm is the `license` field of all 139 packages under
+`frontend/node_modules`.
+
+| Part | Licence | Consequence |
+|---|---|---|
+| SKYLAR's own code | MIT | Keep the `LICENSE` file with the code |
+| Most Python packages | MIT (35 entries), BSD-2 or BSD-3 (15), Apache-2.0 (9, including `asyncpg`, `huggingface_hub`, `coverage`), PSF-2.0 (`distlib`, and `greenlet` is MIT AND PSF-2.0) | Permissive; keep the notices the wheels carry |
+| `certifi`, `pathspec` | MPL-2.0 | File-level copyleft on those files only; both are used unmodified |
+| `piper-tts` 1.8.0 | **GPL-3.0-or-later** | The voice engine embeds espeak-ng. ADR-013 keeps SKYLAR's own MIT code separate by running Piper in its own process (`voice.piper_worker` imports `piper`); a distributed install that contains Piper carries the GPL for that part, and the source for it must be offered with the binary |
+| npm packages | MIT (112), MIT-0 (2), Apache-2.0 (9), ISC (4), BSD-2/3, MPL-2.0 (`lightningcss`, a Vite build tool), CC0-1.0, BlueOak-1.0.0 | No GPL or AGPL in the page's tree; the two MPL files are used unmodified |
+| Chat model `llama3.2:1b` | Llama 3.2 Community License | Not an OSI licence: it has naming and scale conditions and a use-policy; fine for this personal prototype |
+| Embedding model `nomic-embed-text` | Apache-2.0 | Permissive; keep the notice |
+| Speech-to-text `tiny.en` through `faster-whisper` 1.2.1 | MIT (the library and OpenAI's Whisper weights) | Permissive |
+| Piper voice `en_US-lessac-medium` | Dataset: **Lessac Blizzard 2013, research and exploration only** | This is the finding of the review — see below |
+
+Finding: the default voice is the one licence that does not clear sharing. The
+`MODEL_CARD` for `en_US-lessac-medium` names the Blizzard 2013 Lessac corpus,
+whose terms limit use to "research and exploration of speech technologies" and
+exclude commercial use of the resulting synthesis. That is acceptable for this
+personal prototype, which uses its own downloaded voice, but it is **not** a
+voice to ship in a release, bundle or commercial build. The engine adds a second
+condition: Piper is GPL-3.0-or-later, so any distributed package that includes it
+is GPL-bearing for that part. A release that shares SKYLAR should pick a voice
+whose current `MODEL_CARD` clears commercial use — the Piper project keeps a
+commercial-use list that is re-checked when a voice is retrained — or leave the
+voice out and let each person download one.
+
+No code changed for this review: changing the default voice is a product decision
+with a download behind it, so it is recorded here rather than switched quietly.
 
 
 ## Appendix H: Task board, shared memory and agent tests
