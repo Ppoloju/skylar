@@ -398,8 +398,8 @@ SKYLAR core stays the front door. It hands work to small agents that each do one
 - [X] 11.8 Update Appendix J and the changelog. Tag the release `v0.1-prototype`. (Appendix J's "Where the project stands" now says 11 December 2026 and lists what works through Phase 11, the measured numbers and the open items instead of the stale 29 November list. Its feature table moves Phase 8 and Phase 10 to Tested with their evidence, and Phase 11 to In progress with the eight tasks named and the three open acceptance criteria. The changelog gains four entries: 0.33 (Phase 8), 0.34 (Phase 9), 0.35 (Phase 10) and 0.36 (Phase 11 and the release), so the gap between 0.32 and this release is closed. The README's status note, feature list, test count, limitations and roadmap follow the same facts. An annotated tag `v0.1-prototype` is created on the release commit and pushed with it.)
 
 **Final gate: prototype accepted**
-- [] Every success criterion in Appendix E passes from a clean install.
-- [] Every feature in Appendix J is marked honestly (Tested, Implemented or Not started).
+- [] Every success criterion in Appendix E passes from a clean install. (Still open, and the reason is written in Appendix E: nine of the twelve pass on a fresh export; the three that do not are an **unsupported** claim, which has no test of its own in 10.13, the Phase 6B Figma avatar whose four poses do not exist, and the Appendix J line, which 11.8 has now brought up to date. The second of those needs the Figma work before this gate can close; the first needs one more Verifier test.)
+- [X] Every feature in Appendix J is marked honestly (Tested, Implemented or Not started). (11.8 rewrites "Where the project stands" for 11 December 2026, moves Phase 8 and Phase 10 to Tested with their evidence, puts Phase 11 at In progress with all eight tasks named, and records the open criteria in the notes rather than hiding them. The test count is the measured 613 passed and 1 skipped.)
 
 ---
 
