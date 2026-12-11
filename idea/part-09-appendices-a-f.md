@@ -530,6 +530,35 @@ Security is part of SKYLAR from the first commit, not a later add-on.
 | Data loss | Database or documents lost | Backup and tested restore |
 | Misleading output | A confident but wrong answer | Citations, a verification pass, "uncertain" labels |
 
+### Phase 11.5 review (11 December 2026)
+
+Each row of the threat model above was checked against the code and the tests that
+claim to defend it. "Found" names the defence in the tree; "Gap" is what the
+review found missing. Nothing was added to the code for this review: it is a
+reading of what Phase 10 already built, with the tests named so a later reader can
+rerun them.
+
+| Threat | Found | Finding |
+|---|---|---|
+| Prompt injection | `core.untrusted.UntrustedText` has no raw accessor; every fetched page and document passage is rendered through `render()`, which escapes tags and labels the block as data. `tests/test_appendix_h.py::test_a_page_cannot_add_a_tool_or_change_the_agents_instructions` runs a hostile page that names tools and closes the fence, and the tools, prompt and disk stay unchanged; `tests/test_research.py` keeps an injected instruction quoted | Defended |
+| Over-broad file access | `tools.workspace.Workspace.check` resolves the path and refuses `..`, a backslash on every host, and a sensitive name before the gate sees it. `tests/test_builtin_tools.py` covers outside paths, the backslash case, `create_file`'s refusals and a secret path; `tests/test_security.py` has a model that cannot read outside the workspace | Defended |
+| Runaway agent loop | `RunBudget` stops at steps, tokens and seconds; `DailyBudget` caps the day; `ConcurrencyLimiter` caps the machine. `tests/test_agent_budgets.py`, and a stopped run keeps its `budget_stopped` row with the limit's line | Defended |
+| Leaked keys | The gitleaks hook scans the staged tree (`scripts/gitleaks.sh`); logging redacts registered secrets, including inside ordinary text (`tests/test_logging.py::test_registered_secrets_never_appear`, `tests/test_audit.py`). `run_command`'s child gets a reduced environment, so it cannot print the token (`tests/test_builtin_tools.py::test_run_command_does_not_pass_the_api_secrets`) | Defended |
+| Exposed service | `tasks.py run` passes `--host 127.0.0.1`, and every data route needs the token (`tests/test_walking_skeleton.py::test_the_page_loads_without_a_token_but_the_data_does_not`). CORS is an allowlist | Defended, with a gap: there is no host setting, so a non-loopback bind needs a code change rather than a switch; Phase 12.2 adds the explicit opt-in and allow-list |
+| Backend opened to the local network for a phone | Nothing beyond the loopback bind: no per-device tokens, HTTPS or allow-list exist yet | Open on purpose, for Phase 12.2 to 12.4; the threat row was added before the work, as 12.8 asks |
+| Malicious dependency | `backend/uv.lock` and `frontend/package-lock.json` are committed and CI installs with `uv sync --frozen` and `npm ci`; `tasks.py security` ran clean on 11 Dec 2026 after `filelock` 4.2.12 was moved to 4.5.0 (11.4) | Defended, with a gap: `npm audit --omit=dev` leaves the dev tree unaudited, and pip-audit sees the installed environment rather than every locked package |
+| Unintended action | The gate asks for every write, external and destructive call, approvals are single-use and expire, the audit log runs `suggested → approved → attempted → completed`, and Stop ends a run; `tests/test_permissions.py`, `tests/test_approvals_api.py` and `tests/test_agents.py` cover the refusals | Defended, with a gap: a completed write has no undo, so the file has to be fixed by hand |
+| Shared-memory poisoning | Every write is checked by `memory.writes.plan_write`: `shared` is a proposal, `user` by an agent needs the person's approval, a `web:` or `document:` source is stored `untrusted`, and a proposal is reviewed before any agent reads it; deleting it removes it from retrieval and the export (10.7, 10.12, 10.13) | Defended, with a gap: an old accepted fact is not re-checked against its source later |
+| Data loss | `scripts/backup.py` copies the database through SQLite's backup API and writes a sha256 manifest; `restore` checks the hash and refuses to overwrite without `--force`; 4 tests cover a restore into a second file, a tampered copy and the force rule (11.2) | Partly: the restore is tested on SQLite and a fresh file, and **backups are not encrypted**, although the rule table above says "Encrypted backups". The PostgreSQL path is written but untested |
+| Misleading output | Chat answers name their files and pages; the Verifier agent opens a cited page or file and reports supported, contradicted or not in the source (10.13) | Partly: verification is a request a person makes, not a pass over every answer |
+
+What this review changes: nothing in the code. It records two honest holes in data
+protection — unencrypted backups and the untested PostgreSQL restore — and four
+deliberate opens (the phone rows, the dev npm tree, undo, and automatic
+verification). Encryption of a backup is not in the plan of record and stays an
+open item; the release checklist below keeps the encrypted-backups sentence visible
+so it is not mistaken for done.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
