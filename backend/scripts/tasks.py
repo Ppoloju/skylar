@@ -34,10 +34,10 @@ def _command(name: str) -> list[str]:
     return [sys.executable, "-m", executable]
 
 
-def execute(label: str, command: list[str]) -> bool:
+def execute(label: str, command: list[str], *, cwd: Path | None = None) -> bool:
     """Run one command in the project root and report whether it succeeded."""
     print(f"\n==> {label}", flush=True)
-    completed = subprocess.run(command, cwd=ROOT, check=False)
+    completed = subprocess.run(command, cwd=cwd or ROOT, check=False)
     if completed.returncode != 0:
         print(f"!! {label} failed (exit {completed.returncode})", file=sys.stderr)
     return completed.returncode == 0
@@ -114,6 +114,18 @@ def clean_check() -> bool:
     return execute("clean-check", [sys.executable, "scripts/clean_check.py"])
 
 
+def security() -> bool:
+    """Phase 11.4: audit the Python and npm dependencies against known advisories."""
+    python_ok = execute("pip-audit", ["uv", "run", "--with", "pip-audit", "pip-audit"])
+    npm = shutil.which("npm")
+    if npm is None:
+        print("!! npm is not on PATH; the frontend audit was not run", file=sys.stderr)
+        return False
+    frontend = ROOT.parent / "frontend"
+    npm_ok = execute("npm audit", [npm, "audit", "--omit=dev"], cwd=frontend)
+    return python_ok and npm_ok
+
+
 def serve() -> bool:
     """Migrate, then start the API on localhost."""
     return migrate() and run(
@@ -138,6 +150,7 @@ TASKS: dict[str, str] = {
     "migrate": "apply the database migrations (alembic upgrade head)",
     "run": "migrate, then start the API on http://127.0.0.1:8000",
     "clean-check": "prove a clean export of HEAD installs and serves (Phase 11.1)",
+    "security": "pip-audit and npm audit (Phase 11.4)",
     "bench": "measure local models (numbers recorded in idea.md Appendix L)",
     "clean": "remove tool caches",
 }
@@ -171,6 +184,8 @@ def main(argv: Sequence[str]) -> int:
             ok = serve()
         case "clean-check":
             ok = clean_check()
+        case "security":
+            ok = security()
         case "bench":
             ok = bench(*argv[1:])
         case "clean":

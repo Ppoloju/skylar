@@ -188,6 +188,7 @@ Every Python command runs from `backend/`; every npm command runs from `frontend
 | `uv run python scripts/backup.py verify --from DIR` (in `backend`) | Check a backup against its manifest |
 | `uv run python scripts/backup.py restore --from DIR` (in `backend`) | Restore a backup; `--force` replaces an existing database |
 | `uv run python scripts/tasks.py bench` (in `backend`) | Measure the local models again |
+| `uv run python scripts/tasks.py security` (in `backend`) | `pip-audit` on the backend and `npm audit --omit=dev` on the page |
 | `uv run python scripts/tasks.py clean` (in `backend`) | Remove tool caches |
 | `uv run python scripts/tasks.py companion` (in `backend`) | Open the small floating Sky sprite on the desktop |
 | `npm run e2e` (in `frontend`) | Playwright test against a fake-provider API |
