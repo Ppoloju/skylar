@@ -8,6 +8,8 @@ type Phase = "idle" | "recording" | "transcribing";
 interface Props {
   status: VoiceStatus | null;
   onTranscript: (text: string) => void;
+  /** Told while the microphone is open, so the avatar can show the listening pose. */
+  onListeningChange?: (listening: boolean) => void;
   disabled?: boolean;
 }
 
@@ -16,7 +18,12 @@ interface Props {
  * there is no state in which it records without a button held down, and the
  * "Microphone on" indicator is shown exactly while it does.
  */
-export function VoiceControls({ status, onTranscript, disabled = false }: Props) {
+export function VoiceControls({
+  status,
+  onTranscript,
+  onListeningChange,
+  disabled = false,
+}: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
@@ -39,6 +46,10 @@ export function VoiceControls({ status, onTranscript, disabled = false }: Props)
     },
     [release],
   );
+
+  useEffect(() => {
+    onListeningChange?.(phase === "recording");
+  }, [onListeningChange, phase]);
 
   const finish = useCallback(
     async (mimeType: string) => {

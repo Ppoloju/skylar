@@ -51,6 +51,8 @@ describe("speaking a reply", () => {
     await waitFor(() => expect(api?.speakCalls).toHaveLength(1));
     expect(api?.speakCalls[0]).toEqual({ text: "the answer is forty two" });
     await waitFor(() => expect(FakeAudio.last?.play).toHaveBeenCalled());
+    // The avatar says the same thing the audio is doing.
+    expect(screen.getByText("Speaking")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Stop speaking" }));
 
@@ -118,6 +120,8 @@ describe("speaking a reply", () => {
     await waitFor(() => expect(talk).not.toBeDisabled());
     fireEvent.pointerDown(talk);
     await screen.findByText("Microphone on");
+    // The avatar shows the listening pose while the button is held.
+    expect(screen.getByText("Listening")).toBeInTheDocument();
     fireEvent.pointerUp(talk);
 
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveValue("spoken question"));

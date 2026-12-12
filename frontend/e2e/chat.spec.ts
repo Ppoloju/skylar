@@ -19,6 +19,34 @@ test("a message streams back and is saved to the thread", async ({ page }) => {
   await expect(page.getByText(/Saved/)).toBeVisible();
 });
 
+test("the avatar shows thinking while a reply streams, then goes idle", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('.skylar-avatar[data-pose="idle"]')).toBeVisible();
+  await expect(page.getByText("Idle", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Message").fill("hello there");
+  await page.getByRole("button", { name: "Send" }).click();
+
+  await expect(page.locator('.skylar-avatar[data-pose="thinking"]')).toBeVisible();
+  await expect(page.getByText("Thinking", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Saved/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.skylar-avatar[data-pose="idle"]')).toBeVisible();
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the avatar holds its pose and still shows the status in words", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Idle", { exact: true })).toBeVisible();
+
+    const still = await page
+      .locator(".skylar-avatar .float")
+      .evaluate((element) => getComputedStyle(element).animationName);
+    expect(still).toBe("none");
+  });
+});
+
 test("phone width keeps the composer and the send button usable", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");

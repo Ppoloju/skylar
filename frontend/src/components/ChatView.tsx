@@ -8,6 +8,9 @@ import { streamAgent, streamChat } from "../api/stream";
 import type { Citation, Conversation, Message, SettingsSnapshot } from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
+import { SkylarAvatar } from "./SkylarAvatar";
+import type { SkylarState } from "./SkylarAvatar";
+import { trackMouthLevel } from "./mouthLevel";
 import { VoiceControls } from "./VoiceControls";
 
 const DEFAULT_CONVERSATION = "default";
@@ -56,10 +59,13 @@ export function ChatView({ onModelChanged }: Props) {
   // offers the tools, and a call that changes something still waits for approval.
   const [mode, setMode] = useState<"ask" | "assist">("ask");
   const [speaking, setSpeaking] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [mouthLevel, setMouthLevel] = useState(0);
   const [citations, setCitations] = useState<Citation[]>([]);
   const abort = useRef<AbortController | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const speechUrl = useRef<string | null>(null);
+  const stopMouth = useRef<(() => void) | null>(null);
 
   const loadConversations = useCallback(async () => {
     const body = await api<{ conversations: Conversation[] }>("/api/conversations");
@@ -102,6 +108,9 @@ export function ChatView({ onModelChanged }: Props) {
   const stopSpeaking = useCallback(() => {
     speechGeneration.current += 1;
     speechChain.current = Promise.resolve();
+    stopMouth.current?.();
+    stopMouth.current = null;
+    setMouthLevel(0);
     audio.current?.pause();
     audio.current = null;
     if (speechUrl.current) {
@@ -120,8 +129,13 @@ export function ChatView({ onModelChanged }: Props) {
       const url = URL.createObjectURL(blob);
       speechUrl.current = url;
       const element = new Audio(url);
+      stopMouth.current?.();
+      stopMouth.current = trackMouthLevel(element, setMouthLevel);
       element.onended = () => {
         URL.revokeObjectURL(url);
+        stopMouth.current?.();
+        stopMouth.current = null;
+        setMouthLevel(0);
         if (audio.current === element) {
           audio.current = null;
           speechUrl.current = null;
@@ -330,6 +344,15 @@ export function ChatView({ onModelChanged }: Props) {
     }
   }
 
+  // Speaking wins over listening, and thinking covers both the model and a tool run.
+  const avatarState: SkylarState = speaking
+    ? "speaking"
+    : listening
+      ? "listening"
+      : busy
+        ? "thinking"
+        : "idle";
+
   const modelChanged = (snapshot: SettingsSnapshot) => {
     setStatus(`Model · ${snapshot.model}`);
     onModelChanged();
@@ -375,9 +398,12 @@ export function ChatView({ onModelChanged }: Props) {
             Threads
           </button>
           <ModelSelector onChanged={modelChanged} />
-          <span className="status" role="status">
-            {status}
-          </span>
+          <div className="avatar-row">
+            <SkylarAvatar state={avatarState} mouthLevel={mouthLevel} />
+            <span className="status" role="status">
+              {status}
+            </span>
+          </div>
         </div>
 
         <div className="log" aria-live="polite">
@@ -415,6 +441,7 @@ export function ChatView({ onModelChanged }: Props) {
           <VoiceControls
             status={voice}
             disabled={busy}
+            onListeningChange={setListening}
             onTranscript={(text) =>
               setDraft((current) =>
                 current.trim() === "" ? text : `${current.trim()} ${text}`,

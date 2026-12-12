@@ -9,14 +9,31 @@ from __future__ import annotations
 import asyncio
 import os
 import tempfile
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 import uvicorn
 
 from core.config import Settings
+from core.types import Message
 from llm import FakeProvider
 from skylar_api.db import Database
 from skylar_api.main import create_app
+
+
+class SlowFakeProvider(FakeProvider):
+    """The same reply, one word every 150 ms, so a browser test can see a pose."""
+
+    async def stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        async for chunk in super().stream(messages, temperature=temperature, max_tokens=max_tokens):
+            await asyncio.sleep(0.15)
+            yield chunk
 
 
 def main() -> int:
@@ -38,7 +55,7 @@ def main() -> int:
 
     asyncio.run(prepare())
     uvicorn.run(
-        create_app(settings, provider=FakeProvider()),
+        create_app(settings, provider=SlowFakeProvider()),
         host="127.0.0.1",
         port=8000,
         log_level="warning",

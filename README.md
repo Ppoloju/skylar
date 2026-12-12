@@ -93,7 +93,7 @@ error shape for a page that should never have to read a traceback.
   and migrations applied at start.
 - **Honest tests.** 614 Python tests (12 Dec 2026, one skipped), no network and
   no model cost, including a socket guard that fails if a chat makes an outbound
-  connection; 39 Vitest component tests and 2 Playwright end-to-end tests for the
+  connection; 44 Vitest component tests and 4 Playwright end-to-end tests for the
   page. The suite also passes inside a fresh export of the committed tree.
 
 ## Getting Started
@@ -375,14 +375,16 @@ large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model do
 
 ## Limitations
 
-- **The Figma avatar (6B) is not built.** The page and the agent board draw their
-  own small faces, and the desktop sprite is drawn in code; the four-pose Figma
-  avatar is still open. Backups are not encrypted, and the PostgreSQL restore path
+- **The Figma avatar (6B) is not drawn.** The page's Sky is a code-drawn cloud
+  sprite with idle, listening, thinking and speaking poses, so the Figma artwork
+  would replace its shapes, not its behaviour. The approval-waiting and error
+  poses are not drawn. Backups are not encrypted, and the PostgreSQL restore path
   is written but untested. The unsupported-claim check is lexical, not entailment.
-- **The avatar is not built.** Phase 6B designs it in Figma; the page has a text
-  status instead. A small desktop companion (the floating sprite) is a separate
-  script — it is drawn in code tonight, off by default, and it is not the Figma
-  avatar. The wake word is optional and also unbuilt.
+- **The listening pose was tested with a fake recorder.** Playwright drives a
+  streamed reply and reduced motion, but a real voice exchange was not run. The
+  mouth follows the audio analyser, and no test plays real audio. A small desktop
+  companion (the floating sprite) is a separate script — drawn in code, off by
+  default, and not the Figma avatar. The wake word is optional and also unbuilt.
 - **Retrieval is a hybrid scan.** BM25 over the words and cosine over the vectors are
   fused with Reciprocal Rank Fusion in Python, over every scoped row (ADR-015, ADR-016).
   That is honest at a few hundred memories and chunks; an FTS5 index is the next step
