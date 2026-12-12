@@ -93,7 +93,7 @@ error shape for a page that should never have to read a traceback.
   and migrations applied at start.
 - **Honest tests.** 614 Python tests (12 Dec 2026, one skipped), no network and
   no model cost, including a socket guard that fails if a chat makes an outbound
-  connection; 48 Vitest component tests and 4 Playwright end-to-end tests for the
+  connection; 48 Vitest component tests and 6 Playwright end-to-end tests for the
   page. The suite also passes inside a fresh export of the committed tree.
 
 ## Getting Started

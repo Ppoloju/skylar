@@ -14,6 +14,10 @@ export default defineConfig({
     strictPort: true,
     proxy: { "/api": API, "/health": API, "/version": API },
   },
+  build: {
+    // The second page is a test harness for the audio analyser (6B.10).
+    rollupOptions: { input: { main: "index.html", mouth: "e2e/mouth.html" } },
+  },
   preview: {
     host: "127.0.0.1",
     port: 4173,
