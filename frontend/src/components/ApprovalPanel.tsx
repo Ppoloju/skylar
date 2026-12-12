@@ -11,7 +11,12 @@ import type { ApprovalList, PendingApproval } from "../api/types";
  * than needing a second stream. An approval that expires simply stops being
  * listed, and the run that asked for it finishes as denied.
  */
-export function ApprovalPanel() {
+interface Props {
+  /** Told how many calls wait, so the avatar can show the approval pose. */
+  onPendingChange?: (count: number) => void;
+}
+
+export function ApprovalPanel({ onPendingChange }: Props) {
   const [pending, setPending] = useState<PendingApproval[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -20,11 +25,12 @@ export function ApprovalPanel() {
     try {
       const body = await api<ApprovalList>("/api/approvals");
       setPending(body.approvals);
+      onPendingChange?.(body.approvals.length);
       setError("");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "could not load approvals");
     }
-  }, []);
+  }, [onPendingChange]);
 
   useEffect(() => {
     void load();

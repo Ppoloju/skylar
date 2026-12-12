@@ -4,19 +4,19 @@ import { describe, expect, it } from "vitest";
 import { SkylarAvatar } from "./SkylarAvatar";
 
 const POSES = [
-  ["idle", "Idle"],
-  ["listening", "Listening"],
-  ["thinking", "Thinking"],
-  ["speaking", "Speaking"],
+  ["idle", "Idle", "Sky is idle"],
+  ["listening", "Listening", "Sky is listening"],
+  ["thinking", "Thinking", "Sky is thinking"],
+  ["speaking", "Speaking", "Sky is speaking"],
+  ["approval", "Needs approval", "Sky needs your approval"],
+  ["sorry", "Sorry", "Sky shows an error"],
 ] as const;
 
 describe("SkylarAvatar", () => {
-  it.each(POSES)("draws the %s pose and says so in words", (pose, label) => {
+  it.each(POSES)("draws the %s pose and says so in words", (pose, label, phrase) => {
     const { container } = render(<SkylarAvatar state={pose} />);
 
-    expect(
-      screen.getByRole("img", { name: `Sky is ${label.toLowerCase()}` }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: phrase })).toBeInTheDocument();
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(container.querySelector(".skylar-avatar")).toHaveAttribute("data-pose", pose);
   });

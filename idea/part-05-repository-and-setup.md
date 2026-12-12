@@ -179,7 +179,7 @@ in Section 16, and Appendix J carries the per-feature detail.
 | 4 | Backend and chat | Tested |
 | 5 | Web interface | Tested. 5.3 (approvals) waits for the Phase 9 endpoints |
 | 6 | Voice | Tested. 6.8 (wake word) stays optional and unbuilt |
-| 6B | Avatar | In progress. Sky is drawn in code with four poses; the Figma artwork (6B.1 to 6B.7) is not started |
+| 6B | Avatar | In progress. Sky is drawn in code with six poses; the Figma artwork (6B.1 to 6B.7) is not started |
 | 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015) |
 | 8 | Web research | Next |
 | 9 | Safe tools and agent loop | Not started |

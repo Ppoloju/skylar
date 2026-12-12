@@ -61,6 +61,7 @@ export function ChatView({ onModelChanged }: Props) {
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [mouthLevel, setMouthLevel] = useState(0);
+  const [pendingApprovals, setPendingApprovals] = useState(0);
   const [citations, setCitations] = useState<Citation[]>([]);
   const abort = useRef<AbortController | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -284,7 +285,10 @@ export function ChatView({ onModelChanged }: Props) {
             }
             if (chunk.stopped) setStatus("Stopped · only what you saw was saved");
             if (chunk.done) setStatus(`Saved · ${chunk.model ?? ""}`.trim());
-            if (chunk.error) setError(chunk.error);
+            if (chunk.error) {
+              setError(chunk.error);
+              setStatus("Failed");
+            }
           },
         },
         controller.signal,
@@ -344,14 +348,18 @@ export function ChatView({ onModelChanged }: Props) {
     }
   }
 
-  // Speaking wins over listening, and thinking covers both the model and a tool run.
+  // A held microphone outranks a waiting call; a failed turn outranks a quiet wait.
   const avatarState: SkylarState = speaking
     ? "speaking"
     : listening
       ? "listening"
-      : busy
-        ? "thinking"
-        : "idle";
+      : pendingApprovals > 0
+        ? "approval"
+        : error !== ""
+          ? "sorry"
+          : busy
+            ? "thinking"
+            : "idle";
 
   const modelChanged = (snapshot: SettingsSnapshot) => {
     setStatus(`Model · ${snapshot.model}`);
@@ -435,7 +443,7 @@ export function ChatView({ onModelChanged }: Props) {
           ) : null}
         </div>
 
-        <ApprovalPanel />
+        <ApprovalPanel onPendingChange={setPendingApprovals} />
 
         <div className="voice-row">
           <VoiceControls

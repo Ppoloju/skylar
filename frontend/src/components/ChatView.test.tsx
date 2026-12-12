@@ -101,6 +101,43 @@ describe("ChatView", () => {
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
   });
 
+  it("shows the approval pose while a tool call waits", async () => {
+    api = installFakeApi({
+      approvals: [
+        {
+          id: "a1",
+          tool: "create_file",
+          risk: "write",
+          summary: '{"path":"notes.md"}',
+          status: "pending",
+          requested_at: "2026-12-12T10:00:00+00:00",
+          expires_at: "2099-12-12T10:05:00+00:00",
+          decided_by: "",
+        },
+      ],
+    });
+    renderChat();
+
+    expect(await screen.findByText("Needs approval")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Sky needs your approval" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the sorry pose when a reply fails", async () => {
+    api = installFakeApi({ replyError: "the model is down" });
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.type(screen.getByLabelText("Message"), "hello");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("the model is down")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Sky shows an error" })).toBeInTheDocument();
+    expect(screen.getByText("Sorry")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+  });
+
   it("offers the models that can answer and reports a switch", async () => {
     api = installFakeApi();
     const user = userEvent.setup();

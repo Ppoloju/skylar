@@ -13,6 +13,8 @@ import type {
 
 interface Options {
   reply?: string;
+  /** End the chat stream with this error instead of an answer. */
+  replyError?: string;
   /** Hold the stream after the first token until Stop is called. */
   hold?: boolean;
   audit?: AuditEvent[];
@@ -359,6 +361,14 @@ export function installFakeApi(options: Options = {}): FakeApi {
       });
       const send = (event: object) => push(event);
       send({ run_id: "run-1" });
+      if (options.replyError) {
+        send({ error: options.replyError });
+        close();
+        return new Response(stream, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      }
       if (options.citations) send({ citations: options.citations });
       void (async () => {
         const words = reply.split(" ").map((word, index, all) =>

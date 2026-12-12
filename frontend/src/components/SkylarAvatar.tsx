@@ -7,13 +7,31 @@
  * this one file's shapes and keeps the `state` and `mouthLevel` contract.
  */
 
-export type SkylarState = "idle" | "listening" | "thinking" | "speaking";
+export type SkylarState =
+  | "idle"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "approval"
+  | "sorry";
 
 const LABELS: Record<SkylarState, string> = {
   idle: "Idle",
   listening: "Listening",
   thinking: "Thinking",
   speaking: "Speaking",
+  approval: "Needs approval",
+  sorry: "Sorry",
+};
+
+// A pose is a status, so the spoken form is a sentence and never a claim of feeling.
+const PHRASES: Record<SkylarState, string> = {
+  idle: "Sky is idle",
+  listening: "Sky is listening",
+  thinking: "Sky is thinking",
+  speaking: "Sky is speaking",
+  approval: "Sky needs your approval",
+  sorry: "Sky shows an error",
 };
 
 interface Props {
@@ -30,11 +48,11 @@ export function SkylarAvatar({ state, mouthLevel = 0 }: Props) {
         className={`sky ${state}`}
         viewBox="0 0 64 64"
         role="img"
-        aria-label={`Sky is ${LABELS[state].toLowerCase()}`}
+        aria-label={PHRASES[state]}
       >
         <g className="float">
           <ellipse className="halo" cx="32" cy="10" rx="10" ry="2.6" />
-          {state === "listening" ? (
+          {state === "listening" || state === "approval" ? (
             <circle className="pulse" cx="32" cy="32" r="26" />
           ) : null}
           <g className="body">
@@ -71,9 +89,10 @@ export function SkylarAvatar({ state, mouthLevel = 0 }: Props) {
               ry={0.9 + level * 3.4}
             />
           ) : null}
-          {state === "listening" ? (
+          {state === "listening" || state === "approval" ? (
             <ellipse className="mouth-open" cx="32" cy="38.5" rx="2" ry="1.4" />
           ) : null}
+          {state === "sorry" ? <path className="mouth-line" d="M29 39q3 -2.2 6 0" /> : null}
           {state === "idle" ? <path className="mouth-line" d="M29 38q3 2.2 6 0" /> : null}
           {state === "thinking" ? (
             <path className="mouth-line" d="M30 38.6q2 -0.9 4 0.6" />

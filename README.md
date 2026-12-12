@@ -93,7 +93,7 @@ error shape for a page that should never have to read a traceback.
   and migrations applied at start.
 - **Honest tests.** 614 Python tests (12 Dec 2026, one skipped), no network and
   no model cost, including a socket guard that fails if a chat makes an outbound
-  connection; 44 Vitest component tests and 4 Playwright end-to-end tests for the
+  connection; 48 Vitest component tests and 4 Playwright end-to-end tests for the
   page. The suite also passes inside a fresh export of the committed tree.
 
 ## Getting Started
@@ -377,8 +377,7 @@ large · 429 rate limited (with `Retry-After`) · 500 unexpected · 503 model do
 
 - **The Figma avatar (6B) is not drawn.** The page's Sky is a code-drawn cloud
   sprite with idle, listening, thinking and speaking poses, so the Figma artwork
-  would replace its shapes, not its behaviour. The approval-waiting and error
-  poses are not drawn. Backups are not encrypted, and the PostgreSQL restore path
+  would replace its shapes, not its behaviour. Backups are not encrypted, and the PostgreSQL restore path
   is written but untested. The unsupported-claim check is lexical, not entailment.
 - **The listening pose was tested with a fake recorder.** Playwright drives a
   streamed reply and reduced motion, but a real voice exchange was not run. The
