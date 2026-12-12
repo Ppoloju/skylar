@@ -280,11 +280,11 @@ Goal: a cute, approachable avatar that shows what SKYLAR is doing. Full brief in
 - [] 6B.9 Connect `state` to backend events: voice listening, model working, speaking, approval waiting, error.
 - [] 6B.10 Drive the mouth from the speech audio loudness (`mouthLevel` from 0 to 1) using the browser audio analyser.
 - [] 6B.11 Support reduced motion, add a text status next to the avatar, and keep the microphone indicator separate.
-- [X] 6B.12 Tests: each state renders (Vitest), and the state changes during a streamed reply (Playwright).
+- [] 6B.12 Tests: each state renders (Vitest), and the state changes during a streamed reply (Playwright). (Not written: no `SkylarAvatar` exists to test. The board's `AgentAvatar` has two board tests that read its `aria-label`, and there is no Playwright test for a streamed reply.)
 
 **Gate 6B**
-- [X] The avatar visibly changes between idle, listening, thinking and speaking during a real voice exchange.
-- [X] With reduced motion on, the avatar shows still poses and the text status still updates.
+- [] The avatar visibly changes between idle, listening, thinking and speaking during a real voice exchange. (Not met: Phase 6B is not built. The only avatar on screen is the board's `AgentAvatar`, which shows idle, working, waiting and stopped from the board poll; it has no listening, thinking or speaking pose and is not connected to a voice exchange.)
+- [] With reduced motion on, the avatar shows still poses and the text status still updates. (Partly: `.agent-avatar.working` has `animation: none` under `prefers-reduced-motion`, so one still pose and its `aria-label` exist. The four talking poses and a text status beside the avatar do not.)
 
 ### Phase 6C: Desktop presence (small, optional)
 
@@ -398,8 +398,8 @@ SKYLAR core stays the front door. It hands work to small agents that each do one
 - [X] 11.8 Update Appendix J and the changelog. Tag the release `v0.1-prototype`. (Appendix J's "Where the project stands" now says 11 December 2026 and lists what works through Phase 11, the measured numbers and the open items instead of the stale 29 November list. Its feature table moves Phase 8 and Phase 10 to Tested with their evidence, and Phase 11 to In progress with the eight tasks named and the three open acceptance criteria. The changelog gains four entries: 0.33 (Phase 8), 0.34 (Phase 9), 0.35 (Phase 10) and 0.36 (Phase 11 and the release), so the gap between 0.32 and this release is closed. The README's status note, feature list, test count, limitations and roadmap follow the same facts. An annotated tag `v0.1-prototype` is created on the release commit and pushed with it.)
 
 **Final gate: prototype accepted**
-- [] Every success criterion in Appendix E passes from a clean install. (Still open, and the reason is written in Appendix E: nine of the twelve pass on a fresh export; the three that do not are an **unsupported** claim, which has no test of its own in 10.13, the Phase 6B Figma avatar whose four poses do not exist, and the Appendix J line, which 11.8 has now brought up to date. The second of those needs the Figma work before this gate can close; the first needs one more Verifier test.)
-- [X] Every feature in Appendix J is marked honestly (Tested, Implemented or Not started). (11.8 rewrites "Where the project stands" for 11 December 2026, moves Phase 8 and Phase 10 to Tested with their evidence, puts Phase 11 at In progress with all eight tasks named, and records the open criteria in the notes rather than hiding them. The test count is the measured 613 passed and 1 skipped.)
+- [] Every success criterion in Appendix E passes from a clean install. (Still open on one criterion, written in Appendix E: the Phase 6B Figma avatar with its idle, listening, thinking and speaking poses does not exist, so the avatar criterion does not pass. The **unsupported** claim now has its own test (a Verifier run in `tests/test_after_gate_agents.py` reports "Not in the source"), so that criterion is ticked, and the Appendix J line was closed by 11.8. The Figma work is what this gate waits on; Gate 6B stays open with its two bullets unticked.)
+- [X] Every feature in Appendix J is marked honestly (Tested, Implemented or Not started). (11.8 rewrites "Where the project stands" for 11 December 2026, moves Phase 8 and Phase 10 to Tested with their evidence, puts Phase 11 at In progress with all eight tasks named, and records the open criteria in the notes rather than hiding them. The test count is the measured 614 passed and 1 skipped.)
 
 ---
 

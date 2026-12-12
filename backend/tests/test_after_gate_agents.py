@@ -13,6 +13,7 @@ so an approval attempt fails, the entry stays `proposed`, and the model is told 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,9 @@ from typing import Any
 from support import ScriptedModel, prepare_database
 
 from core.config import Settings
+from core.types import Message
 from core.untrusted import UntrustedText
+from llm.types import Completion
 from memory import ACTIVE, ARCHIVED, PROPOSED, HashingEmbedder, MemoryService
 from skylar_agents.coordinator import Coordinator, Source
 from skylar_agents.registry import AgentRegistry
@@ -59,6 +62,51 @@ class StubFetcher:
 
 def _call(tool: str, **arguments: Any) -> str:
     return json.dumps({"tool": tool, "arguments": arguments})
+
+
+_FENCE = re.compile(r'<untrusted source="[^"]*">(.*?)</untrusted>', re.S)
+
+
+def _fenced(text: str) -> str:
+    """Only the quoted source text, so a claim in the question cannot be mistaken for one."""
+    return "\n".join(_FENCE.findall(text))
+
+
+class PageCheckingModel:
+    """A model whose verdict follows the page the coordinator handed it.
+
+    The first turn asks for the cited page, as the Verifier's prompt says. After
+    that it looks only inside the untrusted fence: a claim that is not there gets
+    the "not in the source" verdict, which is what a model that checked would say.
+    """
+
+    model = "scripted-1"
+
+    def __init__(self, claim: str, url: str) -> None:
+        self.claim = claim
+        self.url = url
+        self.requests: list[list[Message]] = []
+
+    async def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int | None = None,
+    ) -> Completion:
+        del temperature, max_tokens
+        self.requests.append(list(messages))
+        if len(self.requests) == 1:
+            return Completion(
+                text=_call("open_url", url=self.url), model=self.model, provider="scripted"
+            )
+        if self.claim in _fenced(messages[-1].content):
+            answer = f"Supported by {self.url}: {self.claim}"
+        else:
+            answer = f'Not in the source: {self.url} does not contain "{self.claim}".'
+        return Completion(
+            text=json.dumps({"answer": answer}), model=self.model, provider="scripted"
+        )
 
 
 def _catalogue(
@@ -246,5 +294,38 @@ async def test_the_verifier_checks_a_claim_against_the_page_it_cites(
         last = model.requests[-1][-1].content
         assert '<untrusted source="https://example.com/caching">' in last
         assert "A cache keeps a copy of a page close by." in last
+    finally:
+        await database.dispose()
+
+
+async def test_the_verifier_reports_a_claim_the_page_does_not_make(
+    settings_factory: Any, tmp_path: Path
+) -> None:
+    settings = settings_factory()
+    database = await _open(settings)
+    claim = "A cache stores every request forever."
+    url = "https://example.com/caching"
+    try:
+        catalogue, fetcher, gate = _catalogue(tmp_path)
+        model = PageCheckingModel(claim, url)
+
+        async def approver(approval: Any) -> bool:
+            return True
+
+        coordinator = _coordinator(database, catalogue, gate, model, approver=approver)
+
+        result = await coordinator.handle(f"Verify this claim: {claim} ({url})")
+
+        assert (result.route.agent, result.route.reason) == ("verifier", "rule")
+        assert fetcher.urls == [url]
+        # The page was read, and the verdict follows what it says.
+        fenced = _fenced(model.requests[-1][-1].content)
+        assert "A cache keeps a copy of a page close by." in fenced
+        assert claim not in fenced
+        assert result.answer.startswith("Not in the source")
+        assert result.sources == (Source(kind="page", ref=url),)
+        assert result.run is not None and result.run.tools == {"open_url": 1}
+        assert result.task.status == "done"
+        assert gate.audit.states("open_url")[-1] is AuditState.COMPLETED
     finally:
         await database.dispose()

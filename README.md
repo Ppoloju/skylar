@@ -91,7 +91,7 @@ error shape for a page that should never have to read a traceback.
   restart cannot reset the cap.
 - **Cheap to leave running.** One worker, one API process, per-client rate limits,
   and migrations applied at start.
-- **Honest tests.** 613 Python tests (11 Dec 2026, one skipped), no network and
+- **Honest tests.** 614 Python tests (12 Dec 2026, one skipped), no network and
   no model cost, including a socket guard that fails if a chat makes an outbound
   connection; 39 Vitest component tests and 2 Playwright end-to-end tests for the
   page. The suite also passes inside a fresh export of the committed tree.
