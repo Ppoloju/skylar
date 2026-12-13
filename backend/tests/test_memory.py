@@ -341,3 +341,19 @@ def test_a_remember_phrase_has_to_open_the_message() -> None:
 def test_parse_scope_strips_surrounding_whitespace() -> None:
     assert parse_scope("  shared  ") == "shared"
     assert parse_scope("  agent:research  ") == "agent:research"
+
+
+def test_fit_budget_with_no_room_returns_nothing() -> None:
+    from memory import MemoryEntry, fit_budget
+
+    entry = MemoryEntry(
+        id="m1",
+        text="remember this",
+        scope="user",
+        source="user",
+        status="active",
+        untrusted=False,
+        created_at="2026-01-01T00:00:00Z",
+    )
+    assert fit_budget([entry], 0) == []
+    assert fit_budget([entry], -5) == []
