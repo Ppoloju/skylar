@@ -47,7 +47,7 @@ function wav(amplitude: number, seconds = 1, rate = 44100): string {
 let playing: HTMLAudioElement | null = null;
 let stopMouth: (() => void) | null = null;
 
-async function run(amplitude: number): Promise<void> {
+async function run(amplitude: number, seconds = 1): Promise<void> {
   stopMouth?.();
   stopMouth = null;
   playing?.pause();
@@ -55,7 +55,7 @@ async function run(amplitude: number): Promise<void> {
   mouth.dataset.peak = "";
   mouth.dataset.frames = "0";
 
-  const element = new Audio(wav(amplitude));
+  const element = new Audio(wav(amplitude, seconds));
   playing = element;
   let peak = 0;
   let frames = 0;
@@ -76,5 +76,5 @@ async function run(amplitude: number): Promise<void> {
   await element.play();
 }
 
-toneButton.addEventListener("click", () => void run(0.5));
+toneButton.addEventListener("click", () => void run(0.5, 3));
 silenceButton.addEventListener("click", () => void run(0));
