@@ -336,3 +336,8 @@ def test_a_remember_phrase_has_to_open_the_message() -> None:
     assert explicit_memory("do you remember when we talked about Ada?") is None
     assert explicit_memory("I remember that film") is None
     assert explicit_memory("remember that") is None
+
+
+def test_parse_scope_strips_surrounding_whitespace() -> None:
+    assert parse_scope("  shared  ") == "shared"
+    assert parse_scope("  agent:research  ") == "agent:research"
