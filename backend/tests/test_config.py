@@ -155,3 +155,12 @@ def test_settings_are_frozen() -> None:
 
     with pytest.raises(PydanticValidationError):
         settings.provider = "ollama"  # type: ignore[misc]
+
+
+def test_an_unknown_llm_mode_names_the_variable(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"LLM_MODE": "bogus"})
+
+    message = str(caught.value)
+    assert "LLM_MODE" in message
+    assert "local-only" in message or "cloud" in message
