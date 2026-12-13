@@ -62,3 +62,15 @@ def test_result_needs_exactly_one_side() -> None:
         Result[int]()
     with pytest.raises(ValueError):
         Result[int](value=1, error=ValidationError("both"))
+
+
+def test_every_error_is_an_exception() -> None:
+    for error in (
+        SkylarError("base"),
+        ConfigError("bad setting"),
+        ProviderError("down"),
+        PermissionDenied("no"),
+        ToolError("broke"),
+        ValidationError("wrong shape"),
+    ):
+        assert isinstance(error, Exception)
