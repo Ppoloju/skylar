@@ -108,3 +108,14 @@ async def test_a_tool_runs_with_validated_arguments() -> None:
     output = await tool.run(tool.validate_input({"name": "Ada"}))
 
     assert output == "hello Ada"
+
+
+def test_an_empty_registry_has_no_tools() -> None:
+    registry = ToolRegistry()
+
+    assert len(registry) == 0
+    assert registry.names() == ()
+    assert registry.specs() == ()
+
+    with pytest.raises(ToolError):
+        registry.get("anything")

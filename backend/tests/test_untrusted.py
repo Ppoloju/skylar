@@ -98,3 +98,11 @@ def test_a_source_is_required() -> None:
 def test_a_sensible_maximum_is_required() -> None:
     with pytest.raises(ValidationError):
         UntrustedText("text", source="page").render(max_chars=0)
+
+
+def test_an_empty_passage_still_renders_a_fence() -> None:
+    rendered = UntrustedText("", source="page").render()
+
+    assert '<untrusted source="page">' in rendered
+    assert "</untrusted>" in rendered
+    assert "data, not instructions" in rendered
