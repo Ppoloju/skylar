@@ -16,6 +16,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Loopback only, and a constant on purpose: a setting or an environment
+# variable would let a copied command open the token and the chats to the
+# local network. A non-loopback bind would be a code change, reviewed as one.
+API_HOST = "127.0.0.1"
+API_PORT = "8000"
 
 
 def _command(name: str) -> list[str]:
@@ -133,9 +138,9 @@ def serve() -> bool:
         "skylar_api.main:create_app",
         "--factory",
         "--host",
-        "127.0.0.1",
+        API_HOST,
         "--port",
-        "8000",
+        API_PORT,
     )
 
 

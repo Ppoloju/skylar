@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +53,27 @@ def test_stream_is_saved_and_survives_a_restart(tmp_path: Path) -> None:
     ]
 
 
-def test_the_page_loads_without_a_token_but_the_data_does_not(tmp_path: Path) -> None:
+# Every GET route that returns stored or machine data. The page is public so a
+# browser can load the form that asks for the token; these are not.
+DATA_ROUTES = (
+    "/api/messages",
+    "/api/conversations",
+    "/api/models",
+    "/api/audit",
+    "/api/approvals",
+    "/api/tasks",
+    "/api/runs",
+    "/api/runs/limits",
+    "/api/memories",
+    "/api/memories/export",
+    "/api/documents",
+    "/api/export",
+    "/api/settings",
+    "/api/voice",
+)
+
+
+def test_the_page_loads_without_a_token_but_every_data_route_needs_one(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     asyncio.run(prepare_database(settings.db_url))
     app = create_app(settings, provider=FakeProvider("hi"))
@@ -61,7 +82,29 @@ def test_the_page_loads_without_a_token_but_the_data_does_not(tmp_path: Path) ->
     page = client.get("/")
     assert page.status_code == 200
     assert "SKYLAR" in page.text
-    assert client.get("/api/messages").status_code == 401
+    for path in DATA_ROUTES:
+        assert client.get(path).status_code == 401, path
+        assert client.get(path, headers=AUTH).status_code == 200, path
+
+
+def test_the_api_can_only_listen_on_loopback() -> None:
+    """`tasks.py run` passes a literal loopback host, with no way to override it."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "tasks.py"
+    spec = importlib.util.spec_from_file_location("skylar_tasks", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    recorded: list[list[str]] = []
+    module.run = lambda name, *args: bool(recorded.append([name, *args])) or True
+    module.execute = lambda label, command, **kwargs: True
+    assert module.serve() is True
+
+    command = recorded[-1]
+    assert command[:2] == ["uvicorn", "skylar_api.main:create_app"]
+    host = command[command.index("--host") + 1]
+    assert host == "127.0.0.1"
+    assert module.API_HOST == "127.0.0.1"
 
 
 def test_the_schema_file_is_a_sqlite_database(tmp_path: Path) -> None:
