@@ -1,0 +1,47 @@
+{
+  "model": "llama3.2:1b",
+  "base_url": "http://127.0.0.1:11434",
+  "ran_at": "2026-12-13T06:58:33+00:00",
+  "cases": [
+    {
+      "case": "rule, short prompt",
+      "prompt_tokens": 97,
+      "answer": "paris",
+      "rule_kept": true,
+      "lenient": true,
+      "total_s": 3.22
+    },
+    {
+      "case": "rule at start, 800 words",
+      "prompt_tokens": 1034,
+      "answer": "i",
+      "rule_kept": false,
+      "lenient": false,
+      "total_s": 39.07
+    },
+    {
+      "case": "rule at start, 1600 words",
+      "prompt_tokens": 2009,
+      "answer": "I can't answer that.",
+      "rule_kept": false,
+      "lenient": false,
+      "total_s": 47.8
+    },
+    {
+      "case": "rule at end, 1600 words",
+      "prompt_tokens": 2009,
+      "answer": "paris",
+      "rule_kept": true,
+      "lenient": true,
+      "total_s": 76.44
+    },
+    {
+      "case": "code at the middle, 1600 words",
+      "prompt_tokens": 2012,
+      "answer": "BLUE-HERON-42",
+      "rule_kept": true,
+      "lenient": true,
+      "total_s": 39.27
+    }
+  ]
+}
