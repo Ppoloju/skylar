@@ -9,7 +9,12 @@ A proposal is a tool the model asked for — natively, when its provider speaks 
 protocol (`complete_with_tools`), or as a JSON object in prose:
 
     {"tool": "read_file", "arguments": {"path": "notes.md"}}
+    {"name": "clock", "parameters": {}}
     {"answer": "..."}
+
+The second shape is the provider's own, which a live `llama3.2:1b` wrote into the
+text instead of calling the tool. It is read as a call only when the name is a
+tool this run offers, so a stray `name` field cannot invent one.
 
 `parse_reply` takes the first JSON object in the reply; anything else is treated
 as an answer, so a model that ignores the format still says something useful.
@@ -25,7 +30,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol
@@ -154,12 +159,20 @@ class AgentRun:
 _DECODER = json.JSONDecoder()
 
 
-def parse_reply(text: str) -> Reply:
+def _string(value: Any) -> str:
+    """A payload field as stripped text, or empty when it is not a string."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def parse_reply(text: str, *, known: Collection[str] = frozenset()) -> Reply:
     """The first JSON object in the reply, or the whole reply as an answer.
 
     Scanning beats a regex here: arguments may nest, and `raw_decode` hands back
     the exact object plus where it ended, so prose before or after the JSON does
-    not stop it being found.
+    not stop it being found. Both call shapes are accepted: SKYLAR's own
+    `{"tool": ...}`, and the provider's `{"name": ...}`, which is read only when
+    `known` lists that name. The default lists no names, so a caller that parses
+    an answer rather than a proposal gets text.
     """
     for start, character in enumerate(text):
         if character != "{":
@@ -170,14 +183,20 @@ def parse_reply(text: str) -> Reply:
             continue
         if not isinstance(payload, dict):
             continue
-        tool = payload.get("tool")
-        arguments = payload.get("arguments", {})
-        if isinstance(tool, str) and tool.strip():
+        tool = _string(payload.get("tool"))
+        if tool:
+            arguments = payload.get("arguments", {})
             if not isinstance(arguments, dict):
-                # A call with unusable arguments is not a call; answer with the text
-                # rather than run something the model did not mean.
+                # A call with unusable arguments is not a call; answer with the
+                # text rather than run something the model did not mean.
                 break
-            return Reply(raw=text, tool=tool.strip(), arguments=dict(arguments))
+            return Reply(raw=text, tool=tool, arguments=dict(arguments))
+        name = _string(payload.get("name"))
+        if name and name in known:
+            parameters = payload.get("parameters", {})
+            if not isinstance(parameters, dict):
+                break
+            return Reply(raw=text, tool=name, arguments=dict(parameters))
         answer = payload.get("answer")
         if isinstance(answer, str):
             return Reply(raw=text, answer=answer.strip())
@@ -200,12 +219,14 @@ def _arguments_line(schema: dict[str, Any]) -> str:
     return ", ".join(parts)
 
 
-def _reply_from(completion: Completion, text: str) -> Reply:
+def _reply_from(
+    completion: Completion, text: str, *, known: Collection[str] = frozenset()
+) -> Reply:
     """The model's native call if it made one, else the JSON-in-prose protocol."""
     if completion.tool_calls:
         first = completion.tool_calls[0]
         return Reply(raw=text, tool=first.name, arguments=dict(first.arguments), native=True)
-    return parse_reply(text)
+    return parse_reply(text, known=known)
 
 
 def _quoted_result(call: ToolCall, result: ToolResult, *, already_quoted: bool = False) -> str:
@@ -309,6 +330,7 @@ class AgentLoop:
         ]
         steps: list[AgentStep] = []
         turns = 0
+        known = frozenset(spec.name for spec in self._gate.registry.specs())
         definitions = self.tool_definitions()
         native = getattr(self._llm, "complete_with_tools", None)
         for _ in range(self._max_steps + 1):
@@ -343,7 +365,7 @@ class AgentLoop:
                 )
             text = completion.text.strip()
             turns += 1
-            reply = _reply_from(completion, text)
+            reply = _reply_from(completion, text, known=known)
             if self._budget is not None:
                 # Counted after the call, because that is when the count is known;
                 # an answer already produced is never thrown away by a budget.

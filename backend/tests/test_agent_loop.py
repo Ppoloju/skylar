@@ -375,3 +375,48 @@ def test_a_tool_name_with_unusable_arguments_is_not_a_call() -> None:
 
     assert reply.is_call is False
     assert "arguments" in reply.answer
+
+
+def test_the_provider_shape_is_read_when_the_name_is_known() -> None:
+    reply = parse_reply('{"name": "echo", "parameters": {"text": "hi"}}', known={"echo"})
+
+    assert reply.is_call is True
+    assert reply.tool == "echo"
+    assert reply.arguments == {"text": "hi"}
+
+
+def test_the_provider_shape_needs_a_known_name() -> None:
+    reply = parse_reply('{"name": "echo", "parameters": {"text": "hi"}}', known={"clock"})
+
+    assert reply.is_call is False
+    assert "name" in reply.answer
+
+
+async def test_a_provider_shape_in_prose_still_calls_the_tool() -> None:
+    """The live 1B wrote `{"name": ..., "parameters": ...}` instead of calling.
+
+    That text used to become the answer. It is now read as a call, so the tool
+    runs and the model gets its result back.
+    """
+    model = ScriptedModel('{"name": "echo", "parameters": {"text": "hi"}}', "said hi")
+    echo = EchoTool()
+    loop, _ = _loop(model, echo)
+
+    run = await loop.run("say hi")
+
+    assert run.status is RunStatus.ANSWERED
+    assert run.answer == "said hi"
+    assert echo.calls == 1
+    assert [step.call.tool for step in run.steps if step.call is not None] == ["echo"]
+    assert run.steps[0].result is not None and run.steps[0].result.ok
+
+
+async def test_a_provider_shape_for_an_unknown_name_is_not_a_call() -> None:
+    model = ScriptedModel('{"name": "not_a_tool", "parameters": {}}')
+    loop, _ = _loop(model, EchoTool())
+
+    run = await loop.run("say hi")
+
+    assert run.status is RunStatus.ANSWERED
+    assert run.steps == ()
+    assert run.answer.startswith("{")
