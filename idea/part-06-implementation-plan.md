@@ -419,7 +419,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 15. Cap what a tool can touch outside the workspace. (Climbs, a Windows drive path, a symlink, and now `%USERPROFILE%`/`%TEMP%`, a UNC share (`\\server\share\file`), and an 8.3 short name (`PROGRA~1`, `USERDA~1`) are all refused before the tool runs; 5 new tests in `test_security.py`.)
 - [X] 16. Show that a research run talks only to allowed hosts. (`test_a_research_turn_makes_no_outbound_connections` guards every connect and lookup.)
 - [X] 17. Audit dependencies on every push. (The backend CI job now runs `pip-audit` and the frontend job runs `npm audit --omit=dev`, with no `continue-on-error`, so a finding fails the job; `security()` propagates a failure. 5 tests in `test_ci_audit.py`.)
-- [ ] 18. Stop PATH hijacking. (Open: `run_command` still lets the operating system find the program by name.)
+- [X] 18. Stop PATH hijacking. (`run_command` now resolves the program with `shutil.which` and runs the resolved path, which must exist and sit outside the workspace; a name found inside the workspace is refused and a missing name is a tool error. 3 tests in `test_builtin_tools.py`.)
 - [ ] 19. Require a confirm for a sensitive voice action. (Open: no voice-origin rule in `approvals.py`.)
 - [X] 20. Test log redaction with a real transcript. (A registered secret and a private sentence both come out masked, and the test fails when redaction is removed.)
 - [ ] 21. Put export and delete-everything on the page. (Open: both routes exist, the page has no control.)

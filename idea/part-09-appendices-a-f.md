@@ -753,6 +753,21 @@ Honest limits: the step audits the installed trees on the runner, not a pinned
 lockfile audit of the whole dependency graph, and a finding in a dev-only
 dependency is still reported because npm audit runs with `--omit=dev` only.
 
+**Task 18, a command resolves before it runs (14 December 2026).** `run_command`
+used to hand the bare name to the operating system, so the first copy on `PATH`
+ran — and a copy dropped in the workspace, or in any early `PATH` folder that
+pointed back inside it, would have run under an approval meant for the real
+program. The tool now resolves the name with `shutil.which` first and starts the
+process from that fixed path. The resolved path must exist and sit outside the
+workspace; one inside it is refused with `PermissionDenied`, and a name no `PATH`
+entry holds is a tool error saying so. Three tests in
+`tests/test_builtin_tools.py` prove a bare name runs, a planted copy inside the
+workspace is refused, and a missing program is reported. Honest limits: the
+resolution happens at call time, so a `PATH` changed between approval and running
+is seen by the check, not hidden from it; and the check sits in `run()`, not in
+`guard()`, so the approval prompt still shows the name the model wrote until the
+run resolves it.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
