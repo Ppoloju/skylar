@@ -140,14 +140,41 @@ def test_bad_url_is_rejected(project: Path) -> None:
 def test_secrets_are_hidden_in_repr_and_available_for_redaction(project: Path) -> None:
     settings = Settings.from_env(
         env={
-            "SKYLAR_ACCESS_TOKEN": "secret-token",
+            "SKYLAR_ACCESS_TOKEN": "secret-token-0123456789abcdef",
             "OPENAI_API_KEY": "sk-not-real-but-long",
         }
     )
 
     assert "secret-token" not in repr(settings)
     assert "sk-not-real-but-long" not in str(settings)
-    assert set(settings.secret_values()) == {"secret-token", "sk-not-real-but-long"}
+    assert set(settings.secret_values()) == {
+        "secret-token-0123456789abcdef",
+        "sk-not-real-but-long",
+    }
+
+
+def test_a_short_access_token_is_refused(project: Path) -> None:
+    # "skylar" was the old default: one guessable word guarding every route.
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_ACCESS_TOKEN": "skylar"})
+
+    message = str(caught.value)
+    assert "SKYLAR_ACCESS_TOKEN" in message
+    assert "24" in message
+
+
+def test_a_long_access_token_is_accepted(project: Path) -> None:
+    token = "a" * 24
+
+    settings = Settings.from_env(env={"SKYLAR_ACCESS_TOKEN": token})
+
+    assert settings.access_token.get_secret_value() == token
+
+
+def test_an_empty_token_is_left_to_the_startup_check(project: Path) -> None:
+    # A blank token means "not set yet"; the app refuses to start unless the
+    # escape hatch is open, which is a separate rule with its own test.
+    assert Settings.from_env(env={}).access_token.get_secret_value() == ""
 
 
 def test_settings_are_frozen() -> None:

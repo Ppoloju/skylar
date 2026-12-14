@@ -34,6 +34,10 @@ DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_CLOUD_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_CLOUD_MODEL = "gpt-4o-mini"
 
+# A token below this length is a word a stranger can guess. The app refuses to
+# start with one, and the message says how to make a better one.
+MIN_TOKEN_LENGTH = 24
+
 # Phase 9.3: the programs `run_command` may start, by name. Anything else is
 # refused before a person is even asked. Names, not paths: a path would let a
 # copy of a listed program anywhere on disk slip through.
@@ -256,6 +260,18 @@ class Settings(BaseModel):
     access_token: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
+
+    @field_validator("access_token")
+    @classmethod
+    def _access_token_must_be_long(cls, value: SecretStr) -> SecretStr:
+        """Refuse a weak token; an empty one is refused where the app starts."""
+        token = value.get_secret_value()
+        if token and len(token) < MIN_TOKEN_LENGTH:
+            raise ValueError(
+                f"must be at least {MIN_TOKEN_LENGTH} characters; make one with "
+                'python -c "import secrets; print(secrets.token_urlsafe(32))"'
+            )
+        return value
 
     @field_validator("model")
     @classmethod

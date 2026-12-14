@@ -38,7 +38,7 @@ class SlowFakeProvider(FakeProvider):
 
 def main() -> int:
     directory = Path(tempfile.mkdtemp(prefix="skylar-e2e-"))
-    token = os.environ.get("SKYLAR_E2E_TOKEN", "e2e-token")
+    token = os.environ.get("SKYLAR_E2E_TOKEN", "e2e-token-0123456789abcdef01234567")
     settings = Settings(
         provider="fake",
         model="fake-1",

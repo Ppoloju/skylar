@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const TOKEN = "e2e-token";
+const TOKEN = "e2e-token-0123456789abcdef01234567";
 
 test.beforeEach(async ({ page }) => {
   // The token lives in sessionStorage, not localStorage: one browser session.

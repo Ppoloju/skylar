@@ -21,7 +21,7 @@ def main() -> int:
     settings = Settings(
         provider="fake",
         model="fake-1",
-        access_token="export-only",
+        access_token="export-only-0123456789abcdef",
         database_url="sqlite+aiosqlite:///:memory:",
     )
     schema = create_app(settings).openapi()

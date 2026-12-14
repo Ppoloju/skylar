@@ -14,7 +14,8 @@ from llm.types import Completion
 from research.search import SearchResult
 from skylar_api.db import Database
 
-TOKEN = "test-token"
+# Long enough to pass the setting's minimum length, like a real token.
+TOKEN = "test-token-0123456789abcdef0123"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 

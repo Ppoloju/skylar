@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const TOKEN = "e2e-token";
+// At least 24 characters, like a real token; the API refuses a shorter one.
+const TOKEN = "e2e-token-0123456789abcdef01234567";
 
 export default defineConfig({
   testDir: "./e2e",
