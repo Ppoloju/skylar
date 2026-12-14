@@ -413,7 +413,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 9. Decide and record the database encryption choice. (Plain SQLite on a Windows 11 Home laptop whose disk encryption could not be read without an administrator; the risk is accepted in writing in Appendix F.)
 - [X] 10. Test the full injection corpus against a real turn. (Seven samples through a real read and a real gate: one fence each, a send spy at zero calls, no write; two new fixtures for an HTML comment and a page title.)
 - [X] 11. Block the lethal trio in one run. (`ToolTaint` on each tool, `RunTaint` in the loop, a refusal the model can read and an audit denial marked `lethal-trio`; 8 tests.)
-- [ ] 12. Keep tool output untrusted by type. (Partly: the loop fences every result, but `ToolResult.output` is a plain string, so the type does not stop a bypass.)
+- [X] 12. Keep tool output untrusted by type. (`QuotedText` can only come from `UntrustedText.render()` or `fence_tool_output()`; the loop builds every tool message through `quoted_tool_message()`, which refuses a plain string, so raw output has no path into a prompt. 11 tests in `test_quoted_tool_output.py`.)
 - [ ] 13. Prove a skill cannot widen its own permissions. (Partly: loading refuses a skill that names a tool its agent lacks; no call-time case and no audit line of its own.)
 - [X] 14. Prove every run has limits. (Step, token, time, daily and concurrency stops, each with its own test.)
 - [ ] 15. Cap what a tool can touch outside the workspace. (Partly: climbs, a Windows drive path and a symlink are tested; no `%USERPROFILE%`, UNC or `PROGRA~1` case.)

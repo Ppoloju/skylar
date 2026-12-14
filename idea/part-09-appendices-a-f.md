@@ -689,6 +689,24 @@ the guard bites on a command rather than on an email tool this app does not yet
 have; and a future tool that sends must declare `ToolTaint.OUTBOUND` itself,
 because no test can see a tag that was never written.
 
+**Task 12, tool output untrusted by type (14 December 2026).** The fence existed
+but `ToolResult.output` was a plain string, so a later edit could append it to a
+conversation and skip the fence. `core/untrusted.py` now has `QuotedText`, a
+string type whose constructor raises, so only `UntrustedText.render()` and the
+new `fence_tool_output()` can make one. `fence_tool_output()` labels the result,
+fences and escapes it, and checks a tool that claims to quote itself: plain text
+behind that claim is refused, and the loop then fences it rather than ending the
+run. `loop.py` builds every tool message through `quoted_tool_message()`, whose
+first argument is a `QuotedText`, so mypy rejects a raw string there and the
+function raises `ValidationError` if one arrives anyway. Eleven tests in
+`tests/test_quoted_tool_output.py` cover the refused constructor, the fence and
+its escaping, the error path, the wrong claim, a real `open_url` fence passing
+once, the message builder, and two real turns whose model never sees the hostile
+passage outside a fence. Honest limits: `ToolResult.output` is still stored as a
+plain string, because the API and the run record show it as text; the guard is on
+the prompt path, not on the field. Research builds its own prompts and already
+fences through `UntrustedText`.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
