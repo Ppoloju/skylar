@@ -414,7 +414,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 10. Test the full injection corpus against a real turn. (Seven samples through a real read and a real gate: one fence each, a send spy at zero calls, no write; two new fixtures for an HTML comment and a page title.)
 - [X] 11. Block the lethal trio in one run. (`ToolTaint` on each tool, `RunTaint` in the loop, a refusal the model can read and an audit denial marked `lethal-trio`; 8 tests.)
 - [X] 12. Keep tool output untrusted by type. (`QuotedText` can only come from `UntrustedText.render()` or `fence_tool_output()`; the loop builds every tool message through `quoted_tool_message()`, which refuses a plain string, so raw output has no path into a prompt. 11 tests in `test_quoted_tool_output.py`.)
-- [ ] 13. Prove a skill cannot widen its own permissions. (Partly: loading refuses a skill that names a tool its agent lacks; no call-time case and no audit line of its own.)
+- [X] 13. Prove a skill cannot widen its own permissions. (Loading still refuses such a pack; the runner now also remembers each tool a pack named beyond the agent's own, and a call to one is refused at call time with an audit line `decided_by="skill:<name>"` and the reason in the model's result. 7 tests in `test_skill_permissions.py`.)
 - [X] 14. Prove every run has limits. (Step, token, time, daily and concurrency stops, each with its own test.)
 - [ ] 15. Cap what a tool can touch outside the workspace. (Partly: climbs, a Windows drive path and a symlink are tested; no `%USERPROFILE%`, UNC or `PROGRA~1` case.)
 - [X] 16. Show that a research run talks only to allowed hosts. (`test_a_research_turn_makes_no_outbound_connections` guards every connect and lookup.)

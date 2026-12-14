@@ -707,6 +707,23 @@ plain string, because the API and the run record show it as text; the guard is o
 the prompt path, not on the field. Research builds its own prompts and already
 fences through `UntrustedText`.
 
+**Task 13, a skill cannot widen permissions (14 December 2026).** Loading already
+refused a pack whose `allowed_tools` named a tool its agent does not hold, and
+that refusal still stands. The second half is now proven at call time:
+`skill_tools_beyond()` lists every tool a pack names beyond the run's own, and
+`AgentRunner` gives that map to its narrowed gate. When the model calls such a
+tool, the gate denies it, the model reads a result saying the pack asked for it
+and a skill may only narrow an agent's tools, and the audit line records
+`decided_by="skill:<pack>"` — a line of its own, not the plain `unknown tool`.
+Seven tests in `tests/test_skill_permissions.py` cover the map, the load-time
+refusal, a runner that does not grow, the call-time denial with its audit line
+and its answer afterwards, a pack that names only allowed tools changing nothing,
+a plain unknown tool still reading `unknown tool`, and the app gate holding no
+skill claims. Honest limits: the runner's own tools are still the agent's `tools`
+list, so a skill narrows instructions rather than permissions, and a pack's
+`allowed_tools` is not enforced as an allow-list inside a run; only its attempt to
+add a tool is refused.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
