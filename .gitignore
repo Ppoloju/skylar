@@ -37,10 +37,11 @@ frontend/playwright-report/
 # Locally provisioned tool binaries (scripts/gitleaks.sh)
 .tools/
 
-# Local data, uploads, backups
+# Local data, uploads, backups, the folder file tools may touch
 data/
 uploads/
 backups/
+workspace/
 # Piper voice files are downloaded, not committed
 voices/
 *.db
