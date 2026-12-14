@@ -30,6 +30,7 @@ from memory.types import SHARED, USER, MemoryEntry, parse_scope
 from skylar_agents.budgets import RunBudget
 from skylar_agents.loop import AgentLoop, AgentRun, Approver, Completer
 from skylar_agents.registry import AgentDefinition, check_tools
+from skylar_agents.skills import skill_tools_beyond
 from skylar_agents.spec import AgentSpec
 from tools.permissions import PermissionGate
 from tools.registry import ToolRegistry
@@ -324,9 +325,13 @@ class AgentRunner:
     ) -> None:
         self.definition = definition
         self._tools = runner_tools(definition, tools)
+        # Hardening task 13: a pack that names a tool this agent does not have is
+        # remembered, so a call to it is denied at call time and the audit line
+        # names the pack. Loading refuses such a pack first; this covers the rest.
+        self._skill_tools = skill_tools_beyond(definition.skills, self._tools.names())
         # Only the registry shrinks: the audit log, the policy, the TTL and the clock
         # are the app's, so an agent's gate can never be more permissive than it.
-        self.gate = gate.narrowed(self._tools)
+        self.gate = gate.narrowed(self._tools, skill_tools=self._skill_tools)
         self._llm = llm
         self.memory = (
             AgentMemoryView(memory, definition.spec, task_id=task_id)
@@ -360,6 +365,11 @@ class AgentRunner:
     @property
     def tool_names(self) -> tuple[str, ...]:
         return self._tools.names()
+
+    @property
+    def skill_tools(self) -> dict[str, str]:
+        """Tools a pack named that this run does not hold, and the pack that named them."""
+        return dict(self._skill_tools)
 
     @property
     def max_steps(self) -> int:

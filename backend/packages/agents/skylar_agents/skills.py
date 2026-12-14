@@ -14,7 +14,7 @@ permission gate still checks every call the model proposes.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 from pydantic import (
@@ -39,6 +39,7 @@ __all__ = [
     "load_skills",
     "parse_skill",
     "resolve_skills",
+    "skill_tools_beyond",
 ]
 
 # `skills/` sits beside `api/` and `packages/` in the backend, like `prompts/`.
@@ -131,6 +132,18 @@ def load_agent_skills(agent: AgentSpec, *, directory: Path | None = None) -> tup
     folder = SKILLS_DIR if directory is None else directory
     available = {skill.name: skill for skill in load_skills(directory=folder)}
     return resolve_skills(agent, available, source=str(folder))
+
+
+def skill_tools_beyond(skills: Sequence[SkillSpec], tools: Collection[str]) -> dict[str, str]:
+    """Tools the packs name that the run does not hold, mapped to the pack that named them.
+
+    Loading refuses such a pack, so this is normally empty. The runner passes the
+    result to its gate anyway, so a pack added after startup — or one built by
+    hand — is refused at call time, with the pack named in the audit line.
+    """
+    return {
+        tool: skill.name for skill in skills for tool in skill.allowed_tools if tool not in tools
+    }
 
 
 def resolve_skills(

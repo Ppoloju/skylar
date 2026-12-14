@@ -75,6 +75,7 @@ class PermissionGate:
         policy: Mapping[RiskLevel, Decision] | None = None,
         approval_ttl_s: float = DEFAULT_APPROVAL_TTL_S,
         clock: Callable[[], datetime] = utc_now,
+        skill_tools: Mapping[str, str] | None = None,
     ) -> None:
         if approval_ttl_s <= 0:
             raise ValidationError("an approval lifetime must be positive")
@@ -84,6 +85,10 @@ class PermissionGate:
         self.approval_ttl_s = approval_ttl_s
         self._clock = clock
         self._approvals: dict[str, Approval] = {}
+        # Skill packs name tools their agent may use, but a pack can never add one:
+        # this maps a name a pack asked for to that pack, so a call to it is denied
+        # and the audit line says which skill overreached.
+        self.skill_tools = dict(skill_tools or {})
 
     # --- policy -------------------------------------------------------------
 
@@ -91,7 +96,9 @@ class PermissionGate:
         """The configured decision, or `deny` when the policy says nothing."""
         return self.policy.get(risk, Decision.DENY)
 
-    def narrowed(self, registry: ToolRegistry) -> PermissionGate:
+    def narrowed(
+        self, registry: ToolRegistry, *, skill_tools: Mapping[str, str] | None = None
+    ) -> PermissionGate:
         """A second gate over fewer tools: one log, policy, clock and approval store.
 
         The agent runner uses this so one agent's gate knows only its own tools,
@@ -106,6 +113,7 @@ class PermissionGate:
             policy=self.policy,
             approval_ttl_s=self.approval_ttl_s,
             clock=self._clock,
+            skill_tools=self.skill_tools if skill_tools is None else skill_tools,
         )
         gate._approvals = self._approvals
         return gate
@@ -266,16 +274,29 @@ class PermissionGate:
 
     # --- internals ----------------------------------------------------------
 
+    def _denial_owner(self, tool: str) -> str:
+        """Who asked for a tool this gate does not hold: a skill, or nobody."""
+        skill = self.skill_tools.get(tool)
+        return f"skill:{skill}" if skill else "unknown tool"
+
     def _require_tool(self, call: ToolCall, run_id: str) -> Tool:
         try:
             return self.registry.get(call.tool)
-        except ToolError:
+        except ToolError as error:
+            owner = self._denial_owner(call.tool)
             self._record_denied(
                 call.tool,
                 run_id,
                 summarise_arguments(call.arguments),
-                "unknown tool",
+                owner,
             )
+            if call.tool in self.skill_tools:
+                # The model can read why: a pack may narrow, never widen.
+                raise ToolError(
+                    f"{error}; {owner} asked for it, and a skill may only narrow an "
+                    "agent's tools, never add one",
+                    tool=call.tool,
+                ) from error
             raise
 
     def _consume_approval(
