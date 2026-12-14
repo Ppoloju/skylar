@@ -101,6 +101,31 @@ def test_registered_secrets_never_appear(captured: tuple[logging.Logger, io.Stri
     assert "exception" in lines[1]
 
 
+def test_a_token_and_a_private_sentence_are_masked_by_value(
+    captured: tuple[logging.Logger, io.StringIO],
+) -> None:
+    # Both are registered values, so both are hidden even inside free text and
+    # under a key name that says nothing about being sensitive.
+    logger, stream = captured
+    token = "skylar-token-0123456789abcdef"
+    private = "my sister lives at 12 Rose Lane"
+    register_secrets([token, private])
+
+    logger.info(
+        "call failed for %s while reading %s",
+        token,
+        private,
+        extra={"detail": f"token={token}; {private}"},
+    )
+
+    output = stream.getvalue()
+    assert token not in output
+    assert private not in output
+    line = _lines(stream)[0]
+    assert line["message"] == "call failed for *** while reading ***"
+    assert line["detail"] == "token=***; ***"
+
+
 def test_redact_leaves_ordinary_values_alone() -> None:
     assert redact("hello") == "hello"
     assert redact(42) == 42
