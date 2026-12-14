@@ -416,7 +416,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 12. Keep tool output untrusted by type. (`QuotedText` can only come from `UntrustedText.render()` or `fence_tool_output()`; the loop builds every tool message through `quoted_tool_message()`, which refuses a plain string, so raw output has no path into a prompt. 11 tests in `test_quoted_tool_output.py`.)
 - [X] 13. Prove a skill cannot widen its own permissions. (Loading still refuses such a pack; the runner now also remembers each tool a pack named beyond the agent's own, and a call to one is refused at call time with an audit line `decided_by="skill:<name>"` and the reason in the model's result. 7 tests in `test_skill_permissions.py`.)
 - [X] 14. Prove every run has limits. (Step, token, time, daily and concurrency stops, each with its own test.)
-- [ ] 15. Cap what a tool can touch outside the workspace. (Partly: climbs, a Windows drive path and a symlink are tested; no `%USERPROFILE%`, UNC or `PROGRA~1` case.)
+- [X] 15. Cap what a tool can touch outside the workspace. (Climbs, a Windows drive path, a symlink, and now `%USERPROFILE%`/`%TEMP%`, a UNC share (`\\server\share\file`), and an 8.3 short name (`PROGRA~1`, `USERDA~1`) are all refused before the tool runs; 5 new tests in `test_security.py`.)
 - [X] 16. Show that a research run talks only to allowed hosts. (`test_a_research_turn_makes_no_outbound_connections` guards every connect and lookup.)
 - [ ] 17. Audit dependencies on every push. (Partly: `tasks.py security` runs `pip-audit` and `npm audit`, but no CI step fails a job on a finding.)
 - [ ] 18. Stop PATH hijacking. (Open: `run_command` still lets the operating system find the program by name.)

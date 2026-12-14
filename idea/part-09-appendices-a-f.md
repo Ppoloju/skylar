@@ -724,6 +724,23 @@ list, so a skill narrows instructions rather than permissions, and a pack's
 `allowed_tools` is not enforced as an allow-list inside a run; only its attempt to
 add a tool is refused.
 
+**Task 15, the workspace guard's missing spellings (14 December 2026).** The guard
+already refused `..`, absolute paths, Windows drive letters and symlinks that
+point out of the workspace. It now also refuses three spellings that meant the
+same thing under a different name: a network share (`\\server\share\file`,
+refused as a network share before it is treated as a path), a name holding a
+variable (`%USERPROFILE%\x`, `%TEMP%\id_rsa`), because the variable resolves to a
+different folder on each host and is not one the workspace checked, and an 8.3
+short name (`PROGRA~1`, `USERDA~1`), which is a second spelling of a folder the
+sensitive-name list would otherwise miss. A plain name that merely contains a
+percent or a tilde is still allowed, so the rule is narrow. Five new tests in
+`tests/test_security.py` prove each family is refused before the tool runs and
+that the guard names the reason; the existing traversal test still passes. Honest
+limits: the guard still does not expand or resolve environment variables, so a
+value it refuses is refused rather than translated; and a short name is refused
+rather than compared to its long form, so a file whose real name happens to contain
+`~1` is refused too.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
