@@ -41,8 +41,10 @@ from core.types import Message, MessageToolCall, ToolCall, ToolResult
 from core.untrusted import UntrustedText
 from llm.types import Completion
 from skylar_agents.budgets import BudgetStop, RunBudget
+from skylar_agents.taint import RunTaint
+from tools.audit import summarise_arguments
 from tools.permissions import Approval, PermissionGate
-from tools.types import ApprovalStatus, Decision
+from tools.types import ApprovalStatus, AuditState, Decision
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
@@ -330,6 +332,8 @@ class AgentLoop:
         ]
         steps: list[AgentStep] = []
         turns = 0
+        # Hardening task 11: what this run holds, so the trio cannot meet.
+        held = RunTaint()
         known = frozenset(spec.name for spec in self._gate.registry.specs())
         definitions = self.tool_definitions()
         native = getattr(self._llm, "complete_with_tools", None)
@@ -408,8 +412,10 @@ class AgentLoop:
                     turns=turns,
                 )
 
-            step, halt = await self._attempt(reply, text, run_id=run_id)
+            step, halt = await self._attempt(reply, text, run_id=run_id, held=held)
             steps.append(step)
+            if step.call is not None and step.result is not None and step.result.ok:
+                held.record(self._gate.registry.get(step.call.tool).taint)
             if self._budget is not None:
                 self._budget.spend(steps=1)
             if halt is not None:
@@ -439,10 +445,29 @@ class AgentLoop:
         return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps), turns=turns)
 
     async def _attempt(
-        self, reply: Reply, text: str, *, run_id: str
+        self, reply: Reply, text: str, *, run_id: str, held: RunTaint
     ) -> tuple[AgentStep, RunStatus | None]:
         """One proposed call through the gate. `halt` names a reason to stop."""
         call = ToolCall(tool=reply.tool, arguments=reply.arguments)
+        if call.tool in self._gate.registry:
+            # The lethal trio: private data plus untrusted text may not leave.
+            reason = held.refusal(self._gate.registry.get(call.tool).taint)
+            if reason:
+                self._gate.audit.record(
+                    tool=call.tool,
+                    state=AuditState.DENIED,
+                    run_id=run_id,
+                    inputs_summary=summarise_arguments(call.arguments),
+                    decided_by="lethal-trio",
+                )
+                return (
+                    AgentStep(
+                        text=text,
+                        call=call,
+                        result=ToolResult(call_id=call.id, ok=False, error=reason),
+                    ),
+                    RunStatus.DENIED,
+                )
         if call.tool not in self._gate.registry:
             # Running it through the gate records the denial; the model gets the
             # error back and may choose a real tool.

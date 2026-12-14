@@ -30,7 +30,7 @@ from core.config import DEFAULT_TOOL_COMMANDS
 from core.errors import PermissionDenied, ToolError, ValidationError
 from core.untrusted import UntrustedText
 from tools.registry import Tool
-from tools.types import RiskLevel
+from tools.types import RiskLevel, ToolTaint
 from tools.workspace import Workspace, is_sensitive_path
 
 __all__ = [
@@ -230,6 +230,8 @@ class ReadFileTool(_WorkspaceTool):
     name = "read_file"
     description = "Read a UTF-8 text file from the workspace."
     risk = RiskLevel.READ
+    # A file in the workspace is the person's own material.
+    taint = ToolTaint.PRIVATE
     input_model = PathInput
 
     async def run(self, arguments: dict[str, Any]) -> str:
@@ -253,6 +255,7 @@ class ListDirectoryTool(_WorkspaceTool):
     name = "list_directory"
     description = "List the files and folders in a workspace directory."
     risk = RiskLevel.READ
+    taint = ToolTaint.PRIVATE
     input_model = ListDirectoryInput
 
     async def run(self, arguments: dict[str, Any]) -> str:
@@ -309,6 +312,8 @@ class OpenUrlTool(Tool):
     name = "open_url"
     description = "Fetch a public web page and return its readable text."
     risk = RiskLevel.EXTERNAL
+    # A page was written by someone else, so it is untrusted whatever it says.
+    taint = ToolTaint.UNTRUSTED
     input_model = UrlInput
     # The page is already an `UntrustedText`; rendering it here is what puts the
     # title and address inside the same fence as the body. The loop must not
@@ -354,6 +359,8 @@ class RunCommandTool(Tool):
     name = "run_command"
     description = "Run one allow-listed program inside the workspace, without a shell."
     risk = RiskLevel.DESTRUCTIVE
+    # A listed program can reach the network (`git push`), so it is the way out.
+    taint = ToolTaint.OUTBOUND
     input_model = CommandInput
 
     def __init__(
@@ -428,6 +435,7 @@ class ListProposalsTool(Tool):
     name = "list_proposals"
     description = "List the memory proposals that are waiting for review."
     risk = RiskLevel.READ
+    taint = ToolTaint.PRIVATE
     input_model = ProposalsInput
 
     def __init__(self, memory: MemoryAdmin | None) -> None:

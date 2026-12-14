@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from pydantic import ValidationError as PydanticValidationError
 
 from core.errors import ToolError, ValidationError
-from tools.types import RiskLevel, ToolSpec
+from tools.types import RiskLevel, ToolSpec, ToolTaint
 
 __all__ = ["Tool", "ToolRegistry"]
 
@@ -33,6 +33,9 @@ class Tool(ABC):
     # passes it through instead of fencing it a second time. Such a tool has to
     # bound its own output, which `open_url` does.
     output_is_quoted: ClassVar[bool] = False
+    # What its output is, for the lethal-trio guard: private data, untrusted
+    # text, or a way out. Read-only tools say `none` when their text is harmless.
+    taint: ClassVar[ToolTaint] = ToolTaint.NONE
 
     @classmethod
     def spec(cls) -> ToolSpec:

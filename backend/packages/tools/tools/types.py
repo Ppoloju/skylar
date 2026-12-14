@@ -11,7 +11,14 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-__all__ = ["ApprovalStatus", "AuditState", "Decision", "RiskLevel", "ToolSpec"]
+__all__ = [
+    "ApprovalStatus",
+    "AuditState",
+    "Decision",
+    "RiskLevel",
+    "ToolSpec",
+    "ToolTaint",
+]
 
 
 class RiskLevel(StrEnum):
@@ -21,6 +28,22 @@ class RiskLevel(StrEnum):
     WRITE = "write"
     EXTERNAL = "external"
     DESTRUCTIVE = "destructive"
+
+
+class ToolTaint(StrEnum):
+    """What a tool's output means to the run that holds it.
+
+    The harmless case is `none`. `private` is data about the person, `untrusted`
+    is text this app did not write (a page, a fetched document) and `outbound` is
+    a tool that can send something away. A run that holds private and untrusted
+    text at once may not use an outbound tool: that is the lethal trio, refused by
+    the agent loop before the call runs.
+    """
+
+    NONE = "none"
+    PRIVATE = "private"
+    UNTRUSTED = "untrusted"
+    OUTBOUND = "outbound"
 
 
 class Decision(StrEnum):
