@@ -741,6 +741,18 @@ value it refuses is refused rather than translated; and a short name is refused
 rather than compared to its long form, so a file whose real name happens to contain
 `~1` is refused too.
 
+**Task 17, an audit step that fails the job (14 December 2026).** The backend CI
+job now runs `uv run --with pip-audit pip-audit` and the frontend job runs
+`npm audit --omit=dev`, each as its own step with no `continue-on-error`, so a
+finding exits non-zero and fails the job. The local `tasks.py security` command
+already ran both; what was missing was the CI step, and that is now present. Five
+tests in `tests/test_ci_audit.py` prove the backend step runs pip-audit, the
+frontend step runs npm audit, no audit step swallows a finding, and that
+`security()` returns false when either audit fails and true when both pass.
+Honest limits: the step audits the installed trees on the runner, not a pinned
+lockfile audit of the whole dependency graph, and a finding in a dev-only
+dependency is still reported because npm audit runs with `--omit=dev` only.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.

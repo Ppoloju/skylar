@@ -418,7 +418,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 14. Prove every run has limits. (Step, token, time, daily and concurrency stops, each with its own test.)
 - [X] 15. Cap what a tool can touch outside the workspace. (Climbs, a Windows drive path, a symlink, and now `%USERPROFILE%`/`%TEMP%`, a UNC share (`\\server\share\file`), and an 8.3 short name (`PROGRA~1`, `USERDA~1`) are all refused before the tool runs; 5 new tests in `test_security.py`.)
 - [X] 16. Show that a research run talks only to allowed hosts. (`test_a_research_turn_makes_no_outbound_connections` guards every connect and lookup.)
-- [ ] 17. Audit dependencies on every push. (Partly: `tasks.py security` runs `pip-audit` and `npm audit`, but no CI step fails a job on a finding.)
+- [X] 17. Audit dependencies on every push. (The backend CI job now runs `pip-audit` and the frontend job runs `npm audit --omit=dev`, with no `continue-on-error`, so a finding fails the job; `security()` propagates a failure. 5 tests in `test_ci_audit.py`.)
 - [ ] 18. Stop PATH hijacking. (Open: `run_command` still lets the operating system find the program by name.)
 - [ ] 19. Require a confirm for a sensitive voice action. (Open: no voice-origin rule in `approvals.py`.)
 - [X] 20. Test log redaction with a real transcript. (A registered secret and a private sentence both come out masked, and the test fails when redaction is removed.)
