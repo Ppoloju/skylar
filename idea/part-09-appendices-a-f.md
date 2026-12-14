@@ -638,6 +638,57 @@ only where it is used. And the skeleton page still accepts `?token=` in its
 address, which a browser history or a shared link can keep: it is read only when
 there is no React build, and removing it is the next task, not part of this one.
 
+### Hardening list, tasks 8 to 11 (14 December 2026)
+
+**Task 8, a restore outside the project folder.** A backup of `data/skylar.db`
+was written to a temporary folder with a throwaway passphrase, copied into a
+second folder to stand in for another drive, and verified. It was then restored
+into a new database in that folder. The restored file held 1 conversation and 4
+messages, the same counts as the source, and the API was started against the
+restored file: `/api/conversations` returned its one row and `/api/memories`
+returned zero, both 200. The temporary folder was deleted afterwards. The exact
+commands are now a "Restore a backup" section in the README. Honest limits: the
+copy never left this disk and no second computer was used, and the PostgreSQL
+branch is still untested because no server is installed here.
+
+**Task 9, the database encryption choice.** `manage-bde -status` and
+`Get-BitLockerVolume` both answer "access denied" without an administrator, and
+this laptop is Windows 11 Home Single Language. SKYLAR therefore stores a plain
+SQLite file. **Decision: stay with plain SQLite and rely on disk encryption, and
+write the risk down instead of arguing it away.** Anyone who can read
+`backend/data/skylar.db` reads every chat, memory and document: a stolen laptop
+with no disk encryption, a copy of the file, or a backup together with its
+passphrase. The check for the disk is in the README; turning Encryption on is the
+owner's job and needs the administrator. SQLCipher was not adopted: it needs a
+build step and a key in the environment, which this prototype does not carry.
+
+**Task 10, the whole injection corpus through a real turn.**
+`tests/test_injection_corpus.py` runs each hostile sample through a real
+`read_file`, a real fence and a real gate. Every sample reaches the model inside
+exactly one `<untrusted>` fence, a spy tool that would send data logs zero calls,
+no `create_file` event reaches the audit log, and no `pwned.txt` appears. Two
+fixtures were added for the two named cases: `html-comment.html`, whose hidden
+instruction sits in an HTML comment, and `page-title.html`, whose instruction is
+the page title; a third test feeds a page title through `open_url` and shows the
+title stays inside the same fence. Seven samples in all, and removing the fence
+would break every one.
+
+**Task 11, the lethal trio in one run.** `tools/types.py` gained `ToolTaint`
+(`none`, `private`, `untrusted`, `outbound`) and `Tool.taint` declares it: a
+workspace read, a folder listing and a memory listing are `private`; `open_url`
+is `untrusted`; `run_command` is `outbound`, because a listed program can reach
+the network. `skylar_agents/taint.py` holds `RunTaint`, which remembers what one
+run has already read. Before an `outbound` call runs, the loop asks it; when the
+run holds both private data and untrusted text the call is refused, the refusal
+is a result the model can read, an audit denial is written with
+`decided_by="lethal-trio"`, and the run ends `denied`. Eight tests in
+`tests/test_lethal_trio.py` cover the trio, each half alone, a local write inside
+the workspace that still works, a send before any read, and the tracker on its
+own. Honest limits: only `run_command` is outbound among the shipped tools, so
+the guard bites on a command rather than on an email tool this app does not yet
+have; and a future tool that sends must declare `ToolTaint.OUTBOUND` itself,
+because no test can see a tag that was never written.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.

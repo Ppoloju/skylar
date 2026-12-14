@@ -108,6 +108,13 @@ to a network, read this.
   there is no unauthenticated page left.
 - Backups are encrypted with a passphrase. You need it to make a copy and
   to restore one. Keep a copy of the passphrase somewhere else.
+- The database file itself is not encrypted. Anyone who can read
+  `backend/data/skylar.db` reads every chat and memory, so keep disk
+  encryption on. On Windows, check it with `manage-bde -status` in an
+  administrator terminal; the status line should say `Protection On`.
+- A run that has read a private file and a web page may not call a tool that
+  can send data out. The tool is refused and the audit log says
+  `lethal-trio`.
 - Cloud mode sends text to a cloud provider. It is off by default.
 - Tools can run commands. Only git, python, pytest and uv are allowed by
   default.
@@ -123,6 +130,51 @@ your chats, your memories or your documents.
 Before you push, `git status` should show code and docs only. If it ever
 shows `data/`, `backups/`, a `.db` file, a `.wav` file or a `.env` file,
 stop and add that path to `.gitignore`.
+
+## Restore a backup
+
+A backup you never restored is only a hope. Run these from `backend/`.
+
+Set the passphrase first. It is the one the backup was made with.
+
+```bash
+# Git Bash and macOS
+export SKYLAR_BACKUP_PASSPHRASE='the passphrase'
+```
+
+```powershell
+# PowerShell
+$env:SKYLAR_BACKUP_PASSPHRASE = 'the passphrase'
+```
+
+Then check the copy and put it back:
+
+```bash
+uv run python scripts/backup.py verify --from backups/skylar-20261214-025545
+uv run python scripts/backup.py restore --from backups/skylar-20261214-025545 \
+  --database-url sqlite+aiosqlite:///D:/skylar/backend/data/restored.db
+```
+
+Point the app at the restored file and start it:
+
+```bash
+set DATABASE_URL=sqlite+aiosqlite:///D:/skylar/backend/data/restored.db
+uv run python scripts/tasks.py run
+```
+
+Open the page and check one chat and one memory. When the copy looks right,
+stop the app, set `DATABASE_URL` back, and rename `restored.db` over
+`skylar.db` if you want to keep it.
+
+Proven on 14 December 2026: a copy was made, moved to a different folder,
+verified and restored into a new file there. The restored file held the same
+1 conversation and 4 messages as the source, and the API served that file with
+`/api/conversations` and `/api/memories` both answering 200.
+
+Limits, said plainly: the copy stayed on this machine, so a restore on a second
+computer is untested. The PostgreSQL branch is untested too, because no server
+is installed here. A wrong passphrase fails with "wrong passphrase, or the file
+has changed" and changes nothing.
 
 ## Common commands
 

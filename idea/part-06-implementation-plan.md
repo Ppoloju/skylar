@@ -397,6 +397,36 @@ SKYLAR core stays the front door. It hands work to small agents that each do one
 - [X] 11.7 Run the acceptance checklist from Appendix E on a clean install, with cloud models switched off. (The checklist was run, not assumed: `scripts/clean_check.py --tests` exported `HEAD` into a fresh folder, installed it, ran the **whole suite inside that export** (all green), built the React page, migrated a `DATABASE_URL` database, served the page and streamed a chat. The script gained three checks for this run: a chat whose saved message survives a stop and restart, `/api/settings` reporting `local-only`, and (with `--tests`) the suite in the export. Nine of the twelve criteria now have their own evidence and are ticked in Appendix E: streaming chat and restart survival, voice latency (measured 2.5 s and 2.77 s in Phase 6, not re-measured tonight), memory recall/edit/delete, cited PDF answers, approval-gated writes and denied destructive calls, all three agents with cost and steps in `runs`, scope and tool confinement with shared writes waiting, the free local-only run, and a hostile page that triggers no tool. Three stay open with the reason written beside them: an **unsupported** claim has no test of its own (10.13 proves the supported verdict), the Phase 6B avatar's four poses do not exist (only the board's `AgentAvatar`, whose working animation honours reduced motion), and Appendix J is not yet updated, which is 11.8. The final gate therefore stays open.)
 - [X] 11.8 Update Appendix J and the changelog. Tag the release `v0.1-prototype`. (Appendix J's "Where the project stands" now says 11 December 2026 and lists what works through Phase 11, the measured numbers and the open items instead of the stale 29 November list. Its feature table moves Phase 8 and Phase 10 to Tested with their evidence, and Phase 11 to In progress with the eight tasks named and the three open acceptance criteria. The changelog gains four entries: 0.33 (Phase 8), 0.34 (Phase 9), 0.35 (Phase 10) and 0.36 (Phase 11 and the release), so the gap between 0.32 and this release is closed. The README's status note, feature list, test count, limitations and roadmap follow the same facts. An annotated tag `v0.1-prototype` is created on the release commit and pushed with it.)
 
+### Hardening list (security review, 13 December 2026)
+
+The review's 24 tasks, in its own numbering. A box is ticked only after that
+task's own check ran; Appendix F holds the evidence and the limits.
+
+- [X] 1. Replace the weak access token. (The `.env` token is 43 random characters, and the old `skylar` gets 401 on every data route.)
+- [X] 2. Refuse a weak token at startup. (`MIN_TOKEN_LENGTH = 24` in `core/config.py`, with a test and a README row.)
+- [X] 3. Make it impossible to bind the API to the network. (`tasks.py serve()` passes `--host 127.0.0.1` and has no setting to change it; the test asserts the built command.)
+- [X] 4. Check the real token path on the built page. (14 data routes answer 401 without the token and 200 with it, and the page loads without one.)
+- [X] 5. Prove no secret is in Git history. (gitleaks over 142 commits: no leaks, 14 December 2026.)
+- [X] 6. Keep private data out of the repository. (The database, backups, workspace and voices are ignored, and `git ls-files` shows none of them.)
+- [X] 7. Encrypt the backups. (AES-256-GCM with scrypt; a plain copy needs `--no-encrypt` and says so.)
+- [X] 8. Test a restore outside the project folder. (A copy was moved to another folder, verified and restored there; the API served it with 1 conversation and 4 messages, and the commands are in the README.)
+- [X] 9. Decide and record the database encryption choice. (Plain SQLite on a Windows 11 Home laptop whose disk encryption could not be read without an administrator; the risk is accepted in writing in Appendix F.)
+- [X] 10. Test the full injection corpus against a real turn. (Seven samples through a real read and a real gate: one fence each, a send spy at zero calls, no write; two new fixtures for an HTML comment and a page title.)
+- [X] 11. Block the lethal trio in one run. (`ToolTaint` on each tool, `RunTaint` in the loop, a refusal the model can read and an audit denial marked `lethal-trio`; 8 tests.)
+- [ ] 12. Keep tool output untrusted by type. (Partly: the loop fences every result, but `ToolResult.output` is a plain string, so the type does not stop a bypass.)
+- [ ] 13. Prove a skill cannot widen its own permissions. (Partly: loading refuses a skill that names a tool its agent lacks; no call-time case and no audit line of its own.)
+- [X] 14. Prove every run has limits. (Step, token, time, daily and concurrency stops, each with its own test.)
+- [ ] 15. Cap what a tool can touch outside the workspace. (Partly: climbs, a Windows drive path and a symlink are tested; no `%USERPROFILE%`, UNC or `PROGRA~1` case.)
+- [X] 16. Show that a research run talks only to allowed hosts. (`test_a_research_turn_makes_no_outbound_connections` guards every connect and lookup.)
+- [ ] 17. Audit dependencies on every push. (Partly: `tasks.py security` runs `pip-audit` and `npm audit`, but no CI step fails a job on a finding.)
+- [ ] 18. Stop PATH hijacking. (Open: `run_command` still lets the operating system find the program by name.)
+- [ ] 19. Require a confirm for a sensitive voice action. (Open: no voice-origin rule in `approvals.py`.)
+- [X] 20. Test log redaction with a real transcript. (A registered secret and a private sentence both come out masked, and the test fails when redaction is removed.)
+- [ ] 21. Put export and delete-everything on the page. (Open: both routes exist, the page has no control.)
+- [ ] 22. Add a kill switch. (Open: only a per-run Stop exists.)
+- [ ] 23. Write the incident runbook. (Open: no runbook text in the README or a docs folder.)
+- [ ] 24. Check that no port is open to the network. (Open: no scan from a second device yet.)
+
 **Final gate: prototype accepted**
 - [X] Every success criterion in Appendix E passes from a clean install. (All twelve are ticked. `scripts/clean_check.py --tests` exported `b71719e` on 12 December, installed it with `uv sync --all-packages`, ran the backend suite inside the export (614 passed, 1 skipped), applied migrations on a fresh `DATABASE_URL`, built the page with `npm ci` and `npm run build` (32 modules, Sky included), served it, streamed a chat and kept it across a restart. The avatar criterion is met by `SkylarAvatar`, with its poses wired to the mic button, a running model and playing speech, the pose word beside it and reduced motion honoured; 44 Vitest and 4 Playwright tests passed on that commit, and 48 and 4 pass now that approval and error poses are added. Gate 6B keeps two gaps that Appendix E does not ask for: the Figma artwork (6B.1 to 6B.7) is not drawn, and a real microphone exchange was not run.)
 - [X] Every feature in Appendix J is marked honestly (Tested, Implemented or Not started). (11.8 rewrites "Where the project stands" for 11 December 2026, moves Phase 8 and Phase 10 to Tested with their evidence, puts Phase 11 at In progress with all eight tasks named, and records the open criteria in the notes rather than hiding them. The test count is the measured 614 passed and 1 skipped.)
