@@ -8,8 +8,12 @@ How far a tool may reach is not the gate's business, because an approval is a
 person saying yes to a call, not to a path: `Workspace` refuses a path outside
 the folder and a sensitive name before the gate looks at the call, and
 `run_command` runs an allow-listed program with no shell, inside the folder,
-under a timeout and an output cap. The child gets a reduced environment, so a
-command cannot print the API's token.
+under a timeout and an output cap. Before it starts, the program name is
+resolved to a fixed path (task 18): a bare name goes through `shutil.which`, and
+the result must exist and sit outside the workspace. A copy of `git.exe` dropped
+in the workspace — or found first in some early `PATH` folder inside it —
+therefore never runs, because the process is started from the resolved path,
+not from the name the model wrote.
 
 `open_url` takes a fetcher rather than importing one: page limits, redirects and
 the private-address block list are research's business, and this package keeps
@@ -20,8 +24,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shutil
 from collections.abc import Mapping, Sequence
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
@@ -386,6 +391,26 @@ class RunCommandTool(Tool):
             listed = ", ".join(sorted(self._allowed)) or "none"
             raise PermissionDenied(f"{name!r} is not an allowed command; allowed: {listed}")
 
+    def _resolve_program(self, program: str) -> str:
+        """The fixed path this name runs from, outside the workspace.
+
+        A bare name is found with `shutil.which`, the same search the operating
+        system would have done, but done here so the result is checked before
+        the child starts. It must exist and must not sit inside the workspace:
+        a program the workspace itself supplies is one a read could have planted.
+        """
+        found = shutil.which(program)
+        if found is None:
+            raise ToolError(f"no such program on PATH: {program!r}", tool=self.name)
+        resolved = Path(found).resolve()
+        root = self._workspace.root.resolve()
+        if resolved == root or resolved.is_relative_to(root):
+            raise PermissionDenied(
+                f"{program!r} resolved inside the workspace ({resolved}); "
+                "a command must come from outside it"
+            )
+        return str(resolved)
+
     @staticmethod
     def _check_sensitive(tokens: Sequence[str]) -> None:
         """Refuse a visible path to a secret, so `cat .env` never even asks."""
@@ -410,8 +435,12 @@ class RunCommandTool(Tool):
         self._check_sensitive(argv)
         root = self._workspace.root
         await asyncio.to_thread(root.mkdir, parents=True, exist_ok=True)
+        # Resolve first, then start from the fixed path: the name the model wrote
+        # never reaches the operating system's PATH search.
+        executable = self._resolve_program(argv[0])
         process = await asyncio.create_subprocess_exec(
-            *argv,
+            executable,
+            *argv[1:],
             cwd=root,
             env=_child_env(),
             stdin=asyncio.subprocess.DEVNULL,

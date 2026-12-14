@@ -423,6 +423,56 @@ def test_a_shell_operator_in_the_program_name_is_not_an_allowed_program(
         tool.guard({"argv": ["git; rm -rf /", "--version"]})
 
 
+# --- resolving a program (task 18) -------------------------------------------
+
+
+async def test_run_command_resolves_a_bare_name_to_a_path_outside_the_workspace(
+    workspace: Workspace,
+) -> None:
+    import shutil
+
+    found = shutil.which(sys.executable)
+    assert found is not None
+    bare = Path(found).stem
+    tool = RunCommandTool(workspace, allowed=[bare])
+
+    output = await tool.run({"argv": [bare, "-c", "print('resolved')"]})
+
+    assert "resolved" in output
+
+
+async def test_run_command_refuses_a_program_inside_the_workspace(
+    workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    # Put a fake `git` inside the workspace, where a read could plant one.
+    planted = workspace.root / "git.exe"
+    planted.write_text("not a program", encoding="utf-8")
+    real_which = shutil.which
+
+    def fake_which(name: str, path: str | None = None) -> str | None:
+        if name in ("git", "git.exe"):
+            return str(planted)
+        return real_which(name, path=path)
+
+    monkeypatch.setattr("shutil.which", fake_which)
+    tool = RunCommandTool(workspace, allowed=["git"])
+
+    with pytest.raises(PermissionDenied, match="inside the workspace"):
+        await tool.run({"argv": ["git", "--version"]})
+
+
+async def test_run_command_says_when_no_such_program_is_on_path(
+    workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("shutil.which", lambda name, path=None: None)
+    tool = RunCommandTool(workspace, allowed=[sys.executable])
+
+    with pytest.raises(ToolError, match="no such program on PATH"):
+        await tool.run({"argv": [sys.executable, "-c", "pass"]})
+
+
 def test_the_allow_list_a_person_configured_is_what_the_tool_uses(
     workspace: Workspace, clean_env: None
 ) -> None:
