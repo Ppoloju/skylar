@@ -1,10 +1,12 @@
-"""Phase 11.2: one copy of the database holds the documents, and a restore brings them back.
+"""Phase 11.2 and task 7: one encrypted copy holds the documents, and a restore brings them back.
 
 The script is loaded the way `test_searxng_script.py` loads its script, because
 `scripts/` is not a package. The test writes a memory and a document into a real
-SQLite database, backs it up, restores into a second file, and reads both rows out
-of the restored copy. A tampered copy fails the hash check and cannot be restored,
-and a second restore over an existing file needs `--force`.
+SQLite database, backs it up with a passphrase, restores into a second file, and
+reads both rows out of the restored copy. The stored file holds ciphertext, not a
+readable database. A tampered copy fails the hash check and cannot be restored, a
+wrong passphrase cannot open the file, and a backup with no passphrase is refused
+unless a plain copy is asked for on purpose.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from memory import HashingEmbedder, MemoryService
 from skylar_api.db import Database
 
 ROOT = Path(__file__).resolve().parents[1]
+PASSPHRASE = "a-test-passphrase-for-backups"
 
 
 def _script() -> ModuleType:
@@ -67,7 +70,7 @@ async def _read(path: Path) -> tuple[list[str], list[str]]:
         await database.dispose()
 
 
-def test_a_backup_restores_the_memories_and_the_documents(tmp_path: Path) -> None:
+def test_an_encrypted_backup_restores_the_memories_and_the_documents(tmp_path: Path) -> None:
     script = _script()
     source_db = tmp_path / "source.db"
     import asyncio
@@ -75,19 +78,88 @@ def test_a_backup_restores_the_memories_and_the_documents(tmp_path: Path) -> Non
     asyncio.run(_seed(source_db))
 
     folder = tmp_path / "backup"
-    manifest = script.backup(folder, database_url=_url(source_db))
+    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
 
     assert manifest["database"]["kind"] == "sqlite"
+    assert manifest["database"]["file"] == "database.db.enc"
+    assert manifest["database"]["cipher"]["name"] == "aes-256-gcm"
     assert (folder / script.MANIFEST).is_file()
-    assert script.verify(folder) == manifest
+    assert script.verify(folder, PASSPHRASE) == manifest
 
     restored = tmp_path / "restored.db"
-    target = script.restore(folder, database_url=_url(restored))
+    target = script.restore(folder, database_url=_url(restored), passphrase=PASSPHRASE)
 
     assert target == restored
     memories, documents = asyncio.run(_read(restored))
     assert memories == ["Aurora ships in May."]
     assert documents == ["plan.pdf"]
+
+
+def test_the_backup_folder_holds_no_readable_database(tmp_path: Path) -> None:
+    script = _script()
+    source_db = tmp_path / "source.db"
+    import asyncio
+
+    asyncio.run(_seed(source_db))
+    folder = tmp_path / "backup"
+    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+
+    assert not (folder / "database.db").exists()
+    assert sorted(path.name for path in folder.iterdir()) == ["database.db.enc", script.MANIFEST]
+    stored = (folder / manifest["database"]["file"]).read_bytes()
+    assert stored.startswith(script.MAGIC)
+    # A SQLite file starts with these bytes; an encrypted copy must not.
+    assert b"SQLite format 3" not in stored
+
+
+def test_a_backup_without_a_passphrase_is_refused(tmp_path: Path) -> None:
+    script = _script()
+    source_db = tmp_path / "source.db"
+    import asyncio
+
+    asyncio.run(_seed(source_db))
+    folder = tmp_path / "backup"
+
+    with pytest.raises(RuntimeError, match="unencrypted"):
+        script.backup(folder, database_url=_url(source_db))
+
+    assert not folder.exists()
+
+
+def test_a_plain_copy_is_written_only_when_asked_for(tmp_path: Path) -> None:
+    script = _script()
+    source_db = tmp_path / "source.db"
+    import asyncio
+
+    asyncio.run(_seed(source_db))
+    folder = tmp_path / "backup"
+    manifest = script.backup(folder, database_url=_url(source_db), encrypt=False)
+
+    assert manifest["database"]["cipher"] is None
+    assert manifest["database"]["file"] == "database.db"
+    restored = tmp_path / "restored.db"
+    script.restore(folder, database_url=_url(restored))
+    memories, _ = asyncio.run(_read(restored))
+    assert memories == ["Aurora ships in May."]
+
+
+def test_a_wrong_passphrase_cannot_be_restored(tmp_path: Path) -> None:
+    script = _script()
+    source_db = tmp_path / "source.db"
+    import asyncio
+
+    asyncio.run(_seed(source_db))
+    folder = tmp_path / "backup"
+    script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+
+    with pytest.raises(ValueError, match="passphrase"):
+        script.restore(
+            folder,
+            database_url=_url(tmp_path / "restored.db"),
+            passphrase="the wrong passphrase",
+        )
+
+    assert not (tmp_path / "restored.db").exists()
 
 
 def test_a_changed_copy_fails_the_hash_check(tmp_path: Path) -> None:
@@ -97,11 +169,11 @@ def test_a_changed_copy_fails_the_hash_check(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    script.backup(folder, database_url=_url(source_db))
-    (folder / "database.db").write_bytes(b"not the same bytes")
+    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    (folder / manifest["database"]["file"]).write_bytes(b"not the same bytes")
 
     with pytest.raises(ValueError, match="sha256"):
-        script.restore(folder, database_url=_url(tmp_path / "restored.db"))
+        script.restore(folder, database_url=_url(tmp_path / "restored.db"), passphrase=PASSPHRASE)
 
 
 def test_a_restore_will_not_overwrite_without_force(tmp_path: Path) -> None:
@@ -111,15 +183,15 @@ def test_a_restore_will_not_overwrite_without_force(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    script.backup(folder, database_url=_url(source_db))
+    script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
     existing = tmp_path / "existing.db"
     existing.write_bytes(b"keep me")
 
     with pytest.raises(FileExistsError, match="already exists"):
-        script.restore(folder, database_url=_url(existing), force=False)
+        script.restore(folder, database_url=_url(existing), force=False, passphrase=PASSPHRASE)
 
     assert existing.read_bytes() == b"keep me"
-    script.restore(folder, database_url=_url(existing), force=True)
+    script.restore(folder, database_url=_url(existing), force=True, passphrase=PASSPHRASE)
     memories, _ = asyncio.run(_read(existing))
     assert memories == ["Aurora ships in May."]
 
@@ -131,7 +203,7 @@ def test_the_manifest_names_where_documents_live(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    script.backup(folder, database_url=_url(source_db))
+    script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
 
     manifest: dict[str, Any] = json.loads((folder / script.MANIFEST).read_text("utf-8"))
     assert "documents" in manifest and "database" in manifest["documents"]

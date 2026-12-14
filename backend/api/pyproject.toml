@@ -18,6 +18,7 @@ dependencies = [
     "skylar-research",
     "skylar-tools",
     "skylar-voice",
+    "cryptography>=42",
 ]
 
 [tool.uv.sources]
