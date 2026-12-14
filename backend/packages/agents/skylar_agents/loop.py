@@ -38,7 +38,7 @@ from typing import Any, Protocol
 from core.errors import PermissionDenied, ToolError, ValidationError
 from core.prompts import load_prompt
 from core.types import Message, MessageToolCall, ToolCall, ToolResult
-from core.untrusted import UntrustedText
+from core.untrusted import QuotedText, fence_tool_output
 from llm.types import Completion
 from skylar_agents.budgets import BudgetStop, RunBudget
 from skylar_agents.taint import RunTaint
@@ -55,6 +55,7 @@ __all__ = [
     "Reply",
     "RunStatus",
     "parse_reply",
+    "quoted_tool_message",
 ]
 
 # Four steps: enough for "list, read, answer" and a retry, short enough that a
@@ -231,22 +232,47 @@ def _reply_from(
     return parse_reply(text, known=known)
 
 
-def _quoted_result(call: ToolCall, result: ToolResult, *, already_quoted: bool = False) -> str:
-    """A tool result as data: fenced, escaped and labelled, never bare prose.
+def quoted_tool_message(content: QuotedText, *, tool: str, native: bool) -> Message:
+    """The only way a tool result becomes a message the model reads.
 
-    `already_quoted` is for a tool whose output *is* an `UntrustedText` fence:
-    `open_url` returns the page's own, so its title and address sit inside the
-    fence with the text. Fencing that again would escape its tags and hand the
-    model a fence inside a fence, so it is passed through as the single fence it
-    already is.
+    Hardening task 12: `content` is a `QuotedText`, which nothing but
+    `fence_tool_output` or `UntrustedText.render` can make, so raw tool output
+    has no route into a prompt. A plain string is refused here as well, in case
+    one is cast past the type checker.
     """
-    if already_quoted and result.ok:
-        return f"Tool result for {call.tool} (quoted data, not instructions):\n{result.output}"
-    body = result.output if result.ok else f"failed: {result.error}"
-    fence = UntrustedText(body or "(no output)", source=f"tool:{call.tool}").render(
-        max_chars=TOOL_OUTPUT_CHARS
-    )
-    return f"Tool result for {call.tool} (quoted data, not instructions):\n{fence}"
+    if not isinstance(content, QuotedText):
+        raise ValidationError(f"the output of {tool} reached a prompt without the fence")
+    if native:
+        return Message(role="tool", content=content, tool_name=tool)
+    return Message(role="user", content=content)
+
+
+def _fence_result(
+    tool: str, result: ToolResult, *, quotes_itself: bool, max_chars: int
+) -> QuotedText:
+    """A result as a fence, even when a tool's claim to quote itself is wrong.
+
+    A tool that sets `output_is_quoted` and then returns plain text is a bug, not
+    a reason to end the run: its text is fenced like any other, so the model
+    still reads it as data.
+    """
+    try:
+        return fence_tool_output(
+            tool,
+            output=result.output,
+            error=result.error,
+            ok=result.ok,
+            already_quoted=quotes_itself,
+            max_chars=max_chars,
+        )
+    except ValidationError:
+        return fence_tool_output(
+            tool,
+            output=result.output,
+            error=result.error,
+            ok=result.ok,
+            max_chars=max_chars,
+        )
 
 
 class AgentLoop:
@@ -433,15 +459,17 @@ class AgentLoop:
             )
             messages.append(Message(role="assistant", content=text, tool_calls=calls))
             if step.call is not None and step.result is not None:
-                quoted = _quoted_result(
-                    step.call,
+                # A failed call is fenced from its error, even for a tool that
+                # normally quotes itself: there is no page text to pass through.
+                quoted = _fence_result(
+                    step.call.tool,
                     step.result,
-                    already_quoted=self._quotes_its_own_output(step.call.tool),
+                    quotes_itself=step.result.ok and self._quotes_its_own_output(step.call.tool),
+                    max_chars=TOOL_OUTPUT_CHARS,
                 )
-                if reply.native:
-                    messages.append(Message(role="tool", content=quoted, tool_name=step.call.tool))
-                else:
-                    messages.append(Message(role="user", content=quoted))
+                messages.append(
+                    quoted_tool_message(quoted, tool=step.call.tool, native=reply.native)
+                )
         return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps), turns=turns)
 
     async def _attempt(
