@@ -100,15 +100,26 @@ text.
 SKYLAR is a prototype for one person on one computer. Before you expose it
 to a network, read this.
 
-- The token in `backend/.env` is the only lock. Pick a long random one.
-  Do not use `skylar`.
+- The token in `backend/.env` is the only lock. It must be at least 24
+  characters; the API will not start with a shorter one.
 - By default the API binds to 127.0.0.1 (your machine only).
-- Backups are not encrypted. Keep them safe.
+- Backups are encrypted with a passphrase. You need it to make a copy and
+  to restore one. Keep a copy of the passphrase somewhere else.
 - Cloud mode sends text to a cloud provider. It is off by default.
 - Tools can run commands. Only git, python, pytest and uv are allowed by
   default.
 - Uploaded files are read as data, not as instructions, but a model can
   still be tricked by text. Treat uploads as untrusted.
+
+## Your data lives outside Git
+
+The database, the uploads, the backups, the voice files and the workspace
+folder stay on your computer. Git ignores them all, so a clone never holds
+your chats, your memories or your documents.
+
+Before you push, `git status` should show code and docs only. If it ever
+shows `data/`, `backups/`, a `.db` file, a `.wav` file or a `.env` file,
+stop and add that path to `.gitignore`.
 
 ## Common commands
 
@@ -121,7 +132,8 @@ Run from `backend/` unless noted.
 | `uv run python scripts/tasks.py test` | Tests only |
 | `uv run python scripts/tasks.py run` | Migrate and serve |
 | `uv run python scripts/clean_check.py` | Prove a fresh checkout works |
-| `uv run python scripts/backup.py backup` | Copy the database |
+| `uv run python scripts/backup.py backup` | Copy the database, encrypted |
+| `uv run python scripts/backup.py restore --from <folder>` | Put a copy back |
 | `npm run build` (in `frontend/`) | Build the web page |
 | `npm run e2e` (in `frontend/`) | Browser tests |
 
@@ -131,7 +143,7 @@ Copy `backend/.env.example` to `backend/.env`. Blank values use defaults.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SKYLAR_ACCESS_TOKEN` | none | Required. The token for every data route |
+| `SKYLAR_ACCESS_TOKEN` | none | Required, at least 24 characters. The token for every data route |
 | `SKYLAR_ALLOW_UNAUTHENTICATED` | `0` | Set `1` to run an open API on purpose |
 | `SKYLAR_PROVIDER` | `ollama` | `ollama` or `fake` |
 | `OLLAMA_MODEL` | `llama3.2:1b` | The answering model |
@@ -143,6 +155,7 @@ Copy `backend/.env.example` to `backend/.env`. Blank values use defaults.
 | `VOICE_ENABLED` | `1` | `0` turns speech off |
 | `MEMORY_ENABLED` | `1` | `0` stops memory |
 | `KNOWLEDGE_ENABLED` | `1` | `0` stops document search |
+| `SKYLAR_BACKUP_PASSPHRASE` | none | Passphrase for encrypted backups |
 
 See `backend/.env.example` for the full list.
 

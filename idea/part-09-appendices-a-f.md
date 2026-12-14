@@ -549,15 +549,48 @@ rerun them.
 | Malicious dependency | `backend/uv.lock` and `frontend/package-lock.json` are committed and CI installs with `uv sync --frozen` and `npm ci`; `tasks.py security` ran clean on 11 Dec 2026 after `filelock` 4.2.12 was moved to 4.5.0 (11.4) | Defended, with a gap: `npm audit --omit=dev` leaves the dev tree unaudited, and pip-audit sees the installed environment rather than every locked package |
 | Unintended action | The gate asks for every write, external and destructive call, approvals are single-use and expire, the audit log runs `suggested → approved → attempted → completed`, and Stop ends a run; `tests/test_permissions.py`, `tests/test_approvals_api.py` and `tests/test_agents.py` cover the refusals | Defended, with a gap: a completed write has no undo, so the file has to be fixed by hand |
 | Shared-memory poisoning | Every write is checked by `memory.writes.plan_write`: `shared` is a proposal, `user` by an agent needs the person's approval, a `web:` or `document:` source is stored `untrusted`, and a proposal is reviewed before any agent reads it; deleting it removes it from retrieval and the export (10.7, 10.12, 10.13) | Defended, with a gap: an old accepted fact is not re-checked against its source later |
-| Data loss | `scripts/backup.py` copies the database through SQLite's backup API and writes a sha256 manifest; `restore` checks the hash and refuses to overwrite without `--force`; 4 tests cover a restore into a second file, a tampered copy and the force rule (11.2) | Partly: the restore is tested on SQLite and a fresh file, and **backups are not encrypted**, although the rule table above says "Encrypted backups". The PostgreSQL path is written but untested |
+| Data loss | `scripts/backup.py` copies the database through SQLite's backup API, seals the copy with AES-256-GCM, and writes a sha256 manifest; `restore` checks the stored bytes, decrypts, checks the database hash and refuses to overwrite without `--force`; 8 tests cover a restore into a second file, a tampered copy, a wrong passphrase, a refused plain copy and the force rule (11.2, task 7) | Partly: the restore is tested on SQLite and a fresh file, and the PostgreSQL path is written but untested. Encryption was added on 14 December 2026, so the rule table's "Encrypted backups" is now true |
 | Misleading output | Chat answers name their files and pages; the Verifier agent opens a cited page or file and reports supported, contradicted or not in the source (10.13) | Partly: verification is a request a person makes, not a pass over every answer |
 
-What this review changes: nothing in the code. It records two honest holes in data
-protection — unencrypted backups and the untested PostgreSQL restore — and four
-deliberate opens (the phone rows, the dev npm tree, undo, and automatic
-verification). Encryption of a backup is not in the plan of record and stays an
-open item; the release checklist below keeps the encrypted-backups sentence visible
-so it is not mistaken for done.
+What this review changes: nothing in the code at the time of the review. It recorded
+one hole in data protection for backups and one untested path, plus four deliberate
+opens (the phone rows, the dev npm tree, undo, and automatic verification). The
+backup hole was closed on 14 December 2026 by task 7: `scripts/backup.py` now
+refuses to write a copy without a passphrase and seals it with AES-256-GCM. The
+PostgreSQL restore is still untested, and the four opens stay open.
+
+### Security task pass (13 December 2026)
+
+The first pass through the 24-item hardening list. Each task is a change, a test
+and a command that proves it; no checkbox is ticked without one.
+
+| Task | Change | Proof |
+|---|---|---|
+| 1. Strong access token | `SKYLAR_ACCESS_TOKEN` in `backend/.env` is now a random 43-character value | Live check on 13 Dec: five data routes answered 200 with the new token and 401 with `skylar` and with no token |
+| 2. Refuse a weak token | `Settings` refuses a token shorter than 24 characters and names `SKYLAR_ACCESS_TOKEN` in the message; the rule is in `core/config.py` as `MIN_TOKEN_LENGTH` | `tests/test_config.py` covers a short token, a 24-character one and a blank one |
+| 3. Loopback only | `scripts/tasks.py` passes `API_HOST = "127.0.0.1"` and `API_PORT`; there is no setting or environment variable to change it | `tests/test_walking_skeleton.py::test_the_api_can_only_listen_on_loopback` reads the command `serve()` would run |
+| 4. Every data route needs the token | One test loops over the 14 GET routes that return data | `test_the_page_loads_without_a_token_but_every_data_route_needs_one`: 401 without the token, 200 with it, and the page itself still 200 |
+| 5. No secret in history | Full-history scan with the pinned gitleaks 8.28.0 | 132 commits and 3.15 MB scanned, no leaks found; `.env` is ignored and only `.env.example` is tracked |
+| 6. Data out of Git | `workspace/` added to `.gitignore`, and a README section says where the data lives | `git ls-files` shows no `.db`, `.wav`, `.env` or vault file; only `backend/.env.example` |
+| 7. Encrypted backups | `scripts/backup.py` seals each copy with AES-256-GCM; the key comes from the passphrase through `hashlib.scrypt` and a random salt; a backup with no passphrase is refused unless `--no-encrypt` is asked for on purpose; the passphrase comes from `SKYLAR_BACKUP_PASSPHRASE` or a prompt, never an argument; `restore` checks the stored bytes, decrypts, then checks the database hash | `tests/test_backup.py`: encrypted restore, no SQLite header in the folder, refused plain copy, wrong passphrase, tampered copy, force rule. Limit: encryption reads the whole copy into memory, which is fine at 131 KB and would need streaming for a multi-gigabyte database |
+| 20. Log redaction with a token and a private sentence | No code change needed; the value redactor already hides both | `tests/test_logging.py::test_a_token_and_a_private_sentence_are_masked_by_value` |
+
+One finding outside the list: `tasks.py run` failed on this machine because the
+local `data/skylar.db` had an **empty** `alembic_version` table and only the
+Phase 4 tables. Alembic started from base and stopped on "table messages already
+exists". The live checks above ran against a temporary, fully migrated database.
+
+That file was repaired on 14 December 2026, after a copy was taken. The copy is in
+`backend/backups/pre-migration-20261213-130239/` with a `README.txt` that holds its
+sha256, and the old file is kept as `backend/data/skylar-before-migrations.db`. A
+fresh database was migrated to `0005_runs` with `alembic upgrade head`, then the
+one conversation (`default`) and its four messages were copied into it from the
+old file. `stamp` was not used, because the old schema matched no revision.
+`tasks.py run` then started in 2 s, and `/api/conversations` and `/api/messages`
+returned the kept chat. The repaired file is at revision `0005_runs`; the four
+messages keep their text and timestamps, and their `citations` and `memories_used`
+are still valid JSON. No test covers a stale database like this one, so the next
+repair of this kind is also a manual job.
 
 ### Privacy
 
@@ -594,7 +627,7 @@ These matter mostly for later phases, but plan for them now.
 
 ### Security checklist before each release
 
-- [] No secrets in the repository history (run the scanner on the full history)
+- [x] No secrets in the repository history (full-history gitleaks scan, 13 December 2026: clean)
 - [] All security tests pass
 - [] Dependency audits clean or exceptions written down
 - [] Backend still bound to localhost, token required
