@@ -592,6 +592,52 @@ messages keep their text and timestamps, and their `citations` and `memories_use
 are still valid JSON. No test covers a stale database like this one, so the next
 repair of this kind is also a manual job.
 
+### Second security pass (14 December 2026)
+
+Asked to continue the hardening list, and the list itself is not in this
+repository, so the API was audited against the protections the documents promise
+instead. Each row is a thing checked, not a thing assumed.
+
+| Check | Result |
+|---|---|
+| Token on every data route | Already held: 14 GET routes return 401 without it and 200 with it (`tests/test_walking_skeleton.py`) |
+| Token strength | Already held: `MIN_TOKEN_LENGTH = 24` (`tests/test_config.py`) |
+| Listen address | Already held: `tasks.py serve()` passes `--host 127.0.0.1` with no setting to change it |
+| Rate limit and body size | Already held: `RateLimiter` on every route, a stricter one on chat, and `BodySizeLimit` with a larger cap only for uploads |
+| CORS | Already held: an allow-list from `CORS_ORIGINS`, no credentials, four methods |
+| Log redaction | Already held: registered secrets are masked by value (`tests/test_logging.py`) |
+| Backups | Already held: encrypted by default since task 7 |
+| Response headers | **Missing.** The API sent no content policy, frame rule, type-sniffing rule or referrer rule |
+| Hosted docs | **Missing lock.** `/docs`, `/redoc` and `/openapi.json` were served without a token |
+
+Both gaps are closed in one change. `skylar_api/headers.py` adds six headers to
+every HTTP answer through outermost ASGI middleware, so a 401, a 413 and an error
+carry the policy as well as a 200: `Content-Security-Policy` with this origin
+only, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and
+`frame-ancestors 'none'`; `X-Content-Type-Options: nosniff`; `Referrer-Policy:
+no-referrer`; `X-Frame-Options: DENY`; `Cross-Origin-Opener-Policy: same-origin`;
+and `Permissions-Policy` allowing the microphone and nothing else. The app is
+built with `docs_url`, `redoc_url` and `openapi_url` set to `None`, so no
+unauthenticated page is left; `scripts/export_openapi.py` still writes the schema
+because it calls `create_app(...).openapi()` directly.
+
+Proof: `tests/test_security_headers.py` holds five tests (page and data route,
+a 401, a 413, the policy naming no other origin, and `/docs`, `/redoc`,
+`/openapi.json` all 404). Live on 14 December 2026, `uvicorn` on 127.0.0.1:8099
+answered `/` with all six headers, `/api/messages` with 401 and the same policy,
+and `/docs` with 404. The built React page was loaded in Chromium twice, once
+at the token gate and once signed in with the real token: the gate rendered, the
+chat view loaded the saved thread and the model list, and the browser reported no
+console error, no page error and no failed request.
+
+Honest limits. The policy allows `'unsafe-inline'` for script and style, because
+the fallback page carries an inline script and the React build writes inline
+style attributes; a nonce in a static file would be the same value every time and
+worth nothing. The microphone is allowed for the voice button in every page, not
+only where it is used. And the skeleton page still accepts `?token=` in its
+address, which a browser history or a shared link can keep: it is read only when
+there is no React build, and removing it is the next task, not part of this one.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.

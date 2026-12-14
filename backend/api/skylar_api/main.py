@@ -70,6 +70,7 @@ from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
 from skylar_api.errors import APIError, install_error_handlers
+from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.runs import RunRegistry
 from tools.builtin import default_tools
@@ -420,7 +421,16 @@ def create_app(
             close_voice()
         await db.dispose()
 
-    app = FastAPI(title="SKYLAR API", version=__version__, lifespan=lifespan)
+    # No `/docs`, `/redoc` or `/openapi.json`: they are unauthenticated, and the
+    # schema is exported by `scripts/export_openapi.py` for the page's types.
+    app = FastAPI(
+        title="SKYLAR API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     install_error_handlers(app)
 
     # Added innermost first: CORS wraps the size check, so even a 413 can be read
@@ -439,6 +449,9 @@ def create_app(
         expose_headers=["X-Request-ID"],
         allow_credentials=False,
     )
+    # Added last, so it is the outermost layer: a 401, a 413 or an error answer
+    # carries the same policy as a normal one.
+    app.add_middleware(SecurityHeaders)
 
     def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
         """Every data route checks the token."""

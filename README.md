@@ -103,6 +103,9 @@ to a network, read this.
 - The token in `backend/.env` is the only lock. It must be at least 24
   characters; the API will not start with a shorter one.
 - By default the API binds to 127.0.0.1 (your machine only).
+- Every answer carries a content policy: the page loads nothing from another
+  site, and no other site may frame it. The interactive docs page is off, so
+  there is no unauthenticated page left.
 - Backups are encrypted with a passphrase. You need it to make a copy and
   to restore one. Keep a copy of the passphrase somewhere else.
 - Cloud mode sends text to a cloud provider. It is off by default.
