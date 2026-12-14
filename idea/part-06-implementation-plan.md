@@ -422,7 +422,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 18. Stop PATH hijacking. (`run_command` now resolves the program with `shutil.which` and runs the resolved path, which must exist and sit outside the workspace; a name found inside the workspace is refused and a missing name is a tool error. 3 tests in `test_builtin_tools.py`.)
 - [X] 19. Require a confirm for a sensitive voice action. (`Origin` in `tools/types.py`; `PermissionGate.decision_for_origin` turns voice WRITE/EXTERNAL/DESTRUCTIVE to ASK even when policy says AUTO, and `execute` refuses a voice call above read with no approval; `/api/agent` and `/api/coordinator` take `origin`, default typed, through `AgentLoop`/`AgentRunner`/`Coordinator` to the gate; the page sets voice only for an unedited transcript and typing clears it. `test_permissions.py::test_a_voice_write_must_ask_even_when_policy_allows_auto` and `::test_a_voice_read_still_runs_without_approval`; `ChatVoice.test.tsx` transcript→voice, edit→typed.)
 - [X] 20. Test log redaction with a real transcript. (A registered secret and a private sentence both come out masked, and the test fails when redaction is removed.)
-- [ ] 21. Put export and delete-everything on the page. (Open: both routes exist, the page has no control.)
+- [X] 21. Put export and delete-everything on the page. (Settings exports all data as JSON and requires typing delete-everything before delete; frontend test covers it.)
 - [ ] 22. Add a kill switch. (Open: only a per-run Stop exists.)
 - [ ] 23. Write the incident runbook. (Open: no runbook text in the README or a docs folder.)
 - [ ] 24. Check that no port is open to the network. (Open: no scan from a second device yet.)

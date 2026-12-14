@@ -262,6 +262,31 @@ export function installFakeApi(options: Options = {}): FakeApi {
     if (url === "/api/memories/export" && method === "GET") {
       return json({ version: 1, count: memories.length, memories });
     }
+    if (url === "/api/export" && method === "GET") {
+      return json({
+        version: 1,
+        exported_at: "2026-12-14T00:00:00+00:00",
+        conversations: [],
+        messages: [],
+        memories: [],
+        documents: [],
+        chunks: [],
+        tasks: [],
+        runs: [],
+        audit_events: [],
+        settings: [],
+      });
+    }
+    if (url.startsWith("/api/data") && method === "DELETE") {
+      const parsed = new URL(url, "http://localhost");
+      if (parsed.searchParams.get("confirm") !== "delete-everything") {
+        return new Response(JSON.stringify({ error: { code: "confirmation_required", message: "pass ?confirm=delete-everything to delete every stored row" } }), { status: 400, headers: { "Content-Type": "application/json" } });
+      }
+      const deleted = { conversations: 0, messages: 0, memories: memories.length, documents: documents.length, chunks: 0, tasks: 0, runs: 0, audit_events: 0, settings: 0 };
+      memories.length = 0;
+      documents.length = 0;
+      return json({ deleted, total: Object.values(deleted).reduce((a,b)=>a+b,0) });
+    }
     if (url.startsWith("/api/memories")) {
       const parsed = new URL(url, "http://localhost");
       const path = parsed.pathname;

@@ -11,6 +11,8 @@ interface Props {
 export function SettingsView({ onModelChanged }: Props) {
   const [snapshot, setSnapshot] = useState<SettingsSnapshot | null>(null);
   const [error, setError] = useState("");
+  const [deleteText, setDeleteText] = useState("");
+  const [deleteMessage, setDeleteMessage] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -24,6 +26,37 @@ export function SettingsView({ onModelChanged }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function exportAll() {
+    try {
+      const body = await api<unknown>("/api/export");
+      const blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "skylar-all.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setError("");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "could not export data");
+    }
+  }
+
+  async function deleteAllData() {
+    try {
+      const res = await api<{ deleted: Record<string, number>; total: number }>(
+        "/api/data?confirm=delete-everything",
+        { method: "DELETE" },
+      );
+      setDeleteMessage(`Deleted ${res.total} rows.`);
+      setDeleteText("");
+      setError("");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "could not delete data");
+      setDeleteMessage("");
+    }
+  }
 
   return (
     <section className="panel" aria-label="Settings">
@@ -70,6 +103,37 @@ export function SettingsView({ onModelChanged }: Props) {
         </select>
         <p className="muted small">Speech in and out arrives with Phase 6.</p>
       </fieldset>
+
+      <h3>Your data</h3>
+      <p className="muted small">
+        Export all stored data as one JSON file, or delete everything from this app.
+      </p>
+      <div className="row">
+        <button type="button" className="secondary" onClick={() => void exportAll()}>
+          Export all data (JSON)
+        </button>
+      </div>
+      <p className="muted small">
+        Delete everything removes all conversations, memories, documents, tasks, runs, and audit events.
+        Type delete-everything to confirm.
+      </p>
+      <div className="row">
+        <input
+          aria-label="Type delete-everything to confirm"
+          placeholder="delete-everything"
+          value={deleteText}
+          onChange={(event) => setDeleteText(event.target.value)}
+        />
+        <button
+          type="button"
+          className="secondary"
+          disabled={deleteText !== "delete-everything"}
+          onClick={() => void deleteAllData()}
+        >
+          Delete everything
+        </button>
+      </div>
+      {deleteMessage ? <p className="muted small">{deleteMessage}</p> : null}
     </section>
   );
 }
