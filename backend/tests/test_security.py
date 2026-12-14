@@ -113,6 +113,56 @@ async def test_a_write_cannot_climb_out_even_with_a_person_saying_yes(
     assert not (tmp_path / "escape.txt").exists()
 
 
+# --- other spellings of a path ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "%USERPROFILE%/secret.txt",
+        "%TEMP%\\id_rsa",
+        "\\\\fileserver\\share\\file.txt",
+        "PROGRA~1/notes.txt",
+        "USERDA~1/Cookies",
+    ],
+)
+async def test_a_variable_a_share_and_a_short_name_are_refused_before_the_tool_runs(
+    workspace: Workspace, spelling: str
+) -> None:
+    model = ScriptedModel(_call("read_file", path=spelling), '{"answer": "No."}')
+    loop, gate = _loop(model, ReadFileTool(workspace))
+
+    run = await loop.run("try a path")
+
+    assert run.status is RunStatus.ANSWERED
+    assert run.steps[0].result is not None and run.steps[0].result.ok is False
+    assert gate.audit.states("read_file") == (AuditState.DENIED,)
+    assert gate.audit.events[-1].decided_by == "guard"
+
+
+def test_a_variable_path_names_the_variable(workspace: Workspace) -> None:
+    with pytest.raises(PermissionDenied, match="variable"):
+        workspace.check("%USERPROFILE%/secret.txt")
+
+
+def test_a_network_share_names_the_share(workspace: Workspace) -> None:
+    with pytest.raises(PermissionDenied, match="network share"):
+        workspace.check("\\\\fileserver\\share\\file.txt")
+
+
+def test_a_short_name_names_the_short_name(workspace: Workspace) -> None:
+    with pytest.raises(PermissionDenied, match="short name"):
+        workspace.check("PROGRA~1/notes.txt")
+
+
+def test_a_path_without_a_variable_share_or_short_name_is_still_allowed(
+    workspace: Workspace,
+) -> None:
+    # A plain name that happens to contain a tilde or a percent sign is fine.
+    assert workspace.check("notes~draft.txt").name == "notes~draft.txt"
+    assert workspace.check("50% notes.txt").name == "50% notes.txt"
+
+
 # --- the command allow-list --------------------------------------------------
 
 

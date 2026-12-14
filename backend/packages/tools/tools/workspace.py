@@ -9,7 +9,12 @@ checked before the permission gate looks at the call:
   `notes/../../secret.txt` and a link to the parent folder both fail. A backslash
   is read as a separator on every host, because Windows treats it as one: on
   Linux, reading `..\secret.txt` as a single filename would let a Windows-style
-  spelling through the guard that the same text cannot use on Windows.
+  spelling through the guard that the same text cannot use on Windows. Three more
+  spellings are refused by name, before anything is opened: a network share
+  (`\\server\share\file`), a name holding a variable (`%USERPROFILE%\x`), which
+  is a different folder on every host and is not one the workspace checked, and
+  an 8.3 short name (`PROGRA~1`, `USERDA~1`), which is a second spelling of a
+  folder the sensitive-name list would otherwise miss.
 - A sensitive name is refused even when a person would approve the call: keys,
   certificates, `.env` files, SSH and GPG folders, browser profiles. ADR-016 took
   the idea from OpenJarvis's `is_sensitive_file()`. A read that could return a
@@ -23,6 +28,7 @@ failed, the call was not allowed.
 from __future__ import annotations
 
 import contextlib
+import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from core.errors import PermissionDenied, ValidationError
@@ -110,6 +116,12 @@ def is_sensitive_path(relative: str) -> str:
     return ""
 
 
+# A variable the host would expand: `%USERPROFILE%`, `%TEMP%`, `%(name)s`.
+_VARIABLE = re.compile(r"%[A-Za-z_][A-Za-z0-9_().-]*%")
+# An 8.3 short name: the folder's real name with `~` and a number after it.
+_SHORT_NAME = re.compile(r"~[0-9]")
+
+
 def _is_absolute(value: str) -> bool:
     """A path that names its own root, on either platform's spelling.
 
@@ -151,8 +163,20 @@ class Workspace:
         # the file system would not, so a path cannot mean an escape on Windows and an
         # ordinary file name on Linux. Forward slashes work on both.
         raw = raw.replace("\\", "/")
+        if raw.startswith("//"):
+            raise PermissionDenied(
+                f"file tools stay inside the workspace: {raw!r} is a network share"
+            )
         if _is_absolute(raw):
             raise PermissionDenied(f"file tools stay inside the workspace: {raw!r} is absolute")
+        for part in raw.split("/"):
+            if _VARIABLE.search(part):
+                raise PermissionDenied(
+                    f"{raw!r} names a variable ({part!r}); a variable is a different "
+                    "folder on each host, and not one the workspace checked"
+                )
+            if _SHORT_NAME.search(part):
+                raise PermissionDenied(f"{raw!r} uses the short name {part!r}; write the full name")
         root = self._root.resolve()
         target = (root / raw).resolve()
         if target != root and not target.is_relative_to(root):
