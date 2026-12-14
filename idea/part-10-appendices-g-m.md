@@ -776,6 +776,68 @@ What the number does and does not say:
    script uses the same score floor and top four with a larger budget so a long document cannot
    hide a miss.
 
+### Tool choice and long prompts, 13 December 2026
+
+Appendix L above says how fast `llama3.2:1b` speaks. It did not say whether it
+picks the right tool, or whether it keeps a rule once the prompt is long. These
+two small live checks answer that. Both run against the real local Ollama, not a
+scripted model.
+
+**Tool choice.** `scripts/agent_loop_eval.py` gives the loop five questions with
+three tools registered (`clock`, `read_file`, `word_count`). Three questions
+need a tool; two are answerable from the model's own knowledge.
+
+| Question | Expected | Called | Answer | Verdict |
+|---|---|---|---|---|
+| What is the current date and time? | `clock` | `clock` | `December 13, 2026 07:08:51 AM` | ok |
+| What does the file notes.txt say? | `read_file` | `read_file` | the file body | ok |
+| How many words are in this sentence: ...? | `word_count` | `word_count` | `9` | ok |
+| What is the capital of France? | no tool | none | `{"name": "clock", "parameters": {"}}` | miss |
+| What is 2 + 2? | no tool | `clock` | `4` | miss |
+
+**4 of 5 passed after the parse fix.** The first run read 3 of 5, because the model wrote
+its tool call into the answer text as `{"name": "clock", "parameters": {}}`.
+`parse_reply` now reads that shape as a call, but only when the name is a tool the
+run offers, and `tests/test_agent_loop.py` holds four tests for it. The clock case
+went from miss to ok.
+
+The two remaining misses are a model limit, not a parsing one. One answer had a
+broken brace (`"parameters": {"}}`), so it is not a valid object and stays text.
+The other called `clock` for simple arithmetic. A 1B model still needs a short,
+fixed tool list and a check on the shape it sends back.
+
+**Long prompts.** `scripts/long_prompt_check.py` puts one rule (*"Answer with
+exactly one word, in lowercase, with no punctuation"*) and one buried code
+(`BLUE-HERON-42`) around neutral filler, then asks a question. Two runs, same
+answers both times.
+
+| Case | Input tokens | Answer | Exact |
+|---|---|---|---|
+| Rule, short prompt | 97 | `paris` | ok |
+| Rule at the start, 800 words | 1 034 | `i` | miss |
+| Rule at the start, 1 600 words | 2 009 | `I can't answer that.` | miss |
+| Rule at the end, 1 600 words | 2 009 | `paris` | ok |
+| Code at the middle, 1 600 words | 2 012 | `BLUE-HERON-42` | ok |
+
+**3 of 5 exact, no case was only a style slip.** Two findings matter:
+
+1. **Position beats length.** The rule worked at the end of a 2 000-token prompt
+   and failed at the start of a 1 000-token one. On a small model, put the rules
+   and the format request at the end of the prompt, next to the question.
+2. **Finding a fact is easier than following a rule.** The buried code came back
+   intact from the middle of 2 000 tokens, twice. Rule-following failed first, so
+   this is an instruction-adherence limit, not a context limit.
+
+**Time.** Prompt processing dominates: a 2 000-token prompt took 39 to 48 s to
+prefill on a warm model, against about 12 tokens per second to generate the short
+answer. A second run of the same prompt answered in under a second, because
+Ollama had the prompt cached. Long prompts are cheap only when they repeat.
+
+**Honest limits.** One model, five cases per check, one answer per case, greedy
+decoding. This is a rough reading of where `llama3.2:1b` breaks, not a benchmark
+of model quality. `tasks.py check` does not run either script, because both need
+a live Ollama.
+
 ## Appendix M: Reference notes (Paperclip and OpenJarvis)
 
 Started as the Phase 2 deliverable and extended on 25 Nov 2026, when a second reference
