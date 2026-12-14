@@ -58,6 +58,9 @@ export function ChatView({ onModelChanged }: Props) {
   // Ask never acts: it answers through the chat route, which has no tools. Assist
   // offers the tools, and a call that changes something still waits for approval.
   const [mode, setMode] = useState<"ask" | "assist">("ask");
+  // Hardening task 19: the next send came from heard words, not the keyboard.
+  // Typing clears it, so a person cannot hear one thing and send another.
+  const [draftOrigin, setDraftOrigin] = useState<"typed" | "voice">("typed");
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [mouthLevel, setMouthLevel] = useState(0);
@@ -169,7 +172,7 @@ export function ChatView({ onModelChanged }: Props) {
    * Phase 9.4: one turn through the agent loop. It is streamed, so the run_id
    * arrives before the turn ends and Stop can end a held approval wait.
    */
-  async function sendWithTools(text: string) {
+  async function sendWithTools(text: string, origin: "typed" | "voice" = "typed") {
     setBusy(true);
     setError("");
     setDraft("");
@@ -192,7 +195,7 @@ export function ChatView({ onModelChanged }: Props) {
     let denied = false;
     try {
       await streamAgent(
-        { message: text, conversation_id: activeId, mode: "assist" },
+        { message: text, conversation_id: activeId, mode: "assist", origin },
         {
           onEvent: (chunk) => {
             if (chunk.run_id) setRunId(chunk.run_id);
@@ -234,9 +237,11 @@ export function ChatView({ onModelChanged }: Props) {
     event.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
+    const origin = draftOrigin;
     stopSpeaking();
+    setDraftOrigin("typed");
     if (mode === "assist") {
-      await sendWithTools(text);
+      await sendWithTools(text, origin);
       return;
     }
     setBusy(true);
@@ -450,11 +455,12 @@ export function ChatView({ onModelChanged }: Props) {
             status={voice}
             disabled={busy}
             onListeningChange={setListening}
-            onTranscript={(text) =>
+            onTranscript={(text) => {
+              setDraftOrigin("voice");
               setDraft((current) =>
                 current.trim() === "" ? text : `${current.trim()} ${text}`,
-              )
-            }
+              );
+            }}
           />
           <button
             type="button"
@@ -501,7 +507,10 @@ export function ChatView({ onModelChanged }: Props) {
             rows={1}
             placeholder="Ask something…"
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraftOrigin("typed");
+              setDraft(event.target.value);
+            }}
             onKeyDown={onKeyDown}
           />
           {busy ? (

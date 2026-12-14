@@ -24,7 +24,7 @@ from core.errors import PermissionDenied, SkylarError, ToolError, ValidationErro
 from core.types import ToolCall, ToolResult, utc_now
 from tools.audit import AuditLog, summarise_arguments
 from tools.registry import Tool, ToolRegistry
-from tools.types import ApprovalStatus, AuditState, Decision, RiskLevel
+from tools.types import ApprovalStatus, AuditState, Decision, Origin, RiskLevel
 
 __all__ = ["DEFAULT_APPROVAL_TTL_S", "DEFAULT_POLICY", "Approval", "PermissionGate"]
 
@@ -96,6 +96,18 @@ class PermissionGate:
         """The configured decision, or `deny` when the policy says nothing."""
         return self.policy.get(risk, Decision.DENY)
 
+    def decision_for_origin(self, risk: RiskLevel, origin: Origin) -> Decision:
+        """The decision for one call, with the voice rule on top.
+
+        Hardening task 19: a voice question must confirm before a call above
+        read level runs, even when policy says auto. Voice never lowers a
+        decision, and deny stays deny.
+        """
+        decision = self.decision_for(risk)
+        if origin is Origin.VOICE and risk is not RiskLevel.READ and decision is Decision.AUTO:
+            return Decision.ASK
+        return decision
+
     def narrowed(
         self, registry: ToolRegistry, *, skill_tools: Mapping[str, str] | None = None
     ) -> PermissionGate:
@@ -120,13 +132,20 @@ class PermissionGate:
 
     # --- approvals ----------------------------------------------------------
 
-    def request_approval(self, call: ToolCall, *, run_id: str = "") -> Approval:
-        """Create a pending approval for an ask-level call. Never runs the tool."""
+    def request_approval(
+        self, call: ToolCall, *, run_id: str = "", origin: Origin = Origin.TYPED
+    ) -> Approval:
+        """Create a pending approval for an ask-level call. Never runs the tool.
+
+        `origin` is forced to ASK before this is called for a voice run; if it
+        is passed here and the policy says AUTO, the call still asks rather
+        than raising, so no caller can skip the rule by forgetting the check.
+        """
         tool = self._require_tool(call, run_id)
         summary = summarise_arguments(call.arguments)
         # A path no approval may allow is refused here, before an approval exists.
         self._check_guard(tool, call, summary, run_id)
-        decision = self.decision_for(tool.risk)
+        decision = self.decision_for_origin(tool.risk, origin)
         self.audit.record(
             tool=tool.name,
             state=AuditState.SUGGESTED,
@@ -217,18 +236,26 @@ class PermissionGate:
     # --- running ------------------------------------------------------------
 
     async def execute(
-        self, call: ToolCall, *, approval_id: str | None = None, run_id: str = ""
+        self,
+        call: ToolCall,
+        *,
+        approval_id: str | None = None,
+        run_id: str = "",
+        origin: Origin = Origin.TYPED,
     ) -> ToolResult:
         """Run a call if the policy and any required approval allow it.
 
         Permission failures raise `PermissionDenied`; a tool that runs and fails
         returns `ok=False`, so the model can read the error and try something else.
+
+        A voice call above read level needs an approval even when policy says
+        AUTO (task 19): without one it is refused as "needs approval".
         """
         self.expire(run_id=run_id)
         tool = self._require_tool(call, run_id)
         summary = summarise_arguments(call.arguments)
         self._check_guard(tool, call, summary, run_id)
-        decision = self.decision_for(tool.risk)
+        decision = self.decision_for_origin(tool.risk, origin)
         if decision is Decision.ASK:
             # `request_approval` already recorded this call as suggested.
             self._consume_approval(approval_id, tool, call, summary, run_id)

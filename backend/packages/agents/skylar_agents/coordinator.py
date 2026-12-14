@@ -64,6 +64,7 @@ from skylar_agents.runs import BUDGET_STOPPED, COMPLETED, FAILED, STOPPED, Run
 from skylar_agents.tasks import MAX_DEPTH, Task, check_assignment, check_creator
 from tools.permissions import PermissionGate
 from tools.registry import ToolRegistry
+from tools.types import Origin
 
 __all__ = [
     "RULES",
@@ -454,6 +455,7 @@ class Coordinator:
         run_id: str = "",
         approver: Approver | None = None,
         stop: asyncio.Event | None = None,
+        origin: Origin = Origin.TYPED,
     ) -> CoordinatorResult:
         """Put one request on the board, route it, run it, and keep the record.
 
@@ -514,7 +516,7 @@ class Coordinator:
                 approver=approver or self._approver,
                 budget=budget,
             )
-            loop_run = await runner.run(text, run_id=run.id, stop=stop)
+            loop_run = await runner.run(text, run_id=run.id, stop=stop, origin=origin)
             return await self._record(held, run, route, loop_run, budget)
 
     async def _parent(self, parent_task: str | None) -> Task | None:

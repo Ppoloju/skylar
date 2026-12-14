@@ -15,6 +15,7 @@ __all__ = [
     "ApprovalStatus",
     "AuditState",
     "Decision",
+    "Origin",
     "RiskLevel",
     "ToolSpec",
     "ToolTaint",
@@ -44,6 +45,18 @@ class ToolTaint(StrEnum):
     PRIVATE = "private"
     UNTRUSTED = "untrusted"
     OUTBOUND = "outbound"
+
+
+class Origin(StrEnum):
+    """Where the question that started this run came from.
+
+    Hardening task 19: typed text is a person at the keyboard. Voice is heard
+    words, and a spoken command does not prove who spoke. So a voice run may
+    never let a call above read level run without a confirm on screen.
+    """
+
+    TYPED = "typed"
+    VOICE = "voice"
 
 
 class Decision(StrEnum):

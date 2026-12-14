@@ -768,6 +768,8 @@ is seen by the check, not hidden from it; and the check sits in `run()`, not in
 `guard()`, so the approval prompt still shows the name the model wrote until the
 run resolves it.
 
+Task 19 (confirm for a sensitive voice action): a voice run may not let a call above read level run without a confirm on screen, even if policy says auto. The page sends `origin` (voice only for an unedited transcript; typing clears it), the API carries it through `AgentLoop`/`AgentRunner`/`Coordinator` to `PermissionGate.decision_for_origin`, and `execute` refuses a voice WRITE-like call with no approval. Deny stays deny and a voice READ still runs.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.

@@ -76,6 +76,7 @@ from skylar_api.runs import RunRegistry
 from tools.builtin import default_tools
 from tools.permissions import Approval, PermissionGate
 from tools.registry import Tool, ToolRegistry
+from tools.types import Origin
 from tools.workspace import Workspace
 from voice import AudioClip, VoiceEngines, build_voice
 
@@ -108,6 +109,9 @@ class AgentRequest(BaseModel):
     # offers them, and a call that changes something still waits for a person.
     # Autonomous mode is not in the prototype.
     mode: Literal["ask", "assist"] = "ask"
+    # Hardening task 19: typed text is at the keyboard. Voice is heard words;
+    # a call above read level from a voice run must confirm on screen.
+    origin: Origin = Origin.TYPED
 
 
 class CoordinatorAsk(BaseModel):
@@ -119,6 +123,7 @@ class CoordinatorAsk(BaseModel):
     # Optional: a caller that already knows which agent should do the work.
     agent: str | None = Field(default=None, max_length=32)
     title: str = Field(default="", max_length=200)
+    origin: Origin = Origin.TYPED
 
 
 class SpeakRequest(BaseModel):
@@ -812,6 +817,7 @@ def create_app(
                 run_id=run_id,
                 approver=approver,
                 stop=stopping,
+                origin=body.origin,
             )
         except ConcurrencyLimit as error:
             raise APIError(409, "busy", str(error)) from error
@@ -859,7 +865,7 @@ def create_app(
                 yield _event({"run_id": run_id})
                 await db.add_message(body.conversation_id, "user", body.message)
                 loop = AgentLoop(gate=chosen, llm=engine, approver=approver)
-                run = await loop.run(body.message)
+                run = await loop.run(body.message, origin=body.origin)
                 await tool_audit.flush()
                 stopped = stopping.is_set()
                 await db.add_message(
@@ -876,6 +882,7 @@ def create_app(
                         "mode": body.mode,
                         "status": run.status.value,
                         "steps": len(run.steps),
+                        "origin": body.origin.value,
                     },
                 )
                 yield _event({"agent": run.to_dict()})

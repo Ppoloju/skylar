@@ -14,7 +14,7 @@ from core.types import ToolCall, utc_now
 from tools.audit import InMemoryAuditLog
 from tools.permissions import PermissionGate
 from tools.registry import Tool, ToolRegistry
-from tools.types import ApprovalStatus, AuditState, Decision, RiskLevel
+from tools.types import ApprovalStatus, AuditState, Decision, Origin, RiskLevel
 
 
 class TextInput(BaseModel):
@@ -122,6 +122,51 @@ def test_an_unlisted_risk_level_is_denied() -> None:
     gate, _ = _gate(policy={RiskLevel.READ: Decision.AUTO})
 
     assert gate.decision_for(RiskLevel.DESTRUCTIVE) is Decision.DENY
+
+
+async def test_a_voice_write_must_ask_even_when_policy_allows_auto(tmp_path: Path) -> None:
+    # Hardening task 19: policy may trust a typed write and still distrust a
+    # spoken one. Voice forces ASK above read level; typed keeps AUTO.
+    tool = WriteNoteTool()
+    gate, _audit = _gate(
+        tool,
+        policy={
+            RiskLevel.READ: Decision.AUTO,
+            RiskLevel.WRITE: Decision.AUTO,
+        },
+    )
+    call = _call("write_note", path=str(tmp_path / "note.txt"))
+
+    with pytest.raises(PermissionDenied):
+        await gate.execute(call, origin=Origin.VOICE)
+    assert tool.calls == 0
+    assert not (tmp_path / "note.txt").exists()
+
+    approval = gate.request_approval(call, origin=Origin.VOICE)
+    assert approval.status is ApprovalStatus.PENDING
+    gate.approve(approval.id)
+    result = await gate.execute(call, approval_id=approval.id, origin=Origin.VOICE)
+    assert result.ok is True
+    assert tool.calls == 1
+    assert (tmp_path / "note.txt").exists()
+
+    typed_tool = WriteNoteTool()
+    typed_gate, _ = _gate(
+        typed_tool,
+        policy={RiskLevel.READ: Decision.AUTO, RiskLevel.WRITE: Decision.AUTO},
+    )
+    typed_call = _call("write_note", path=str(tmp_path / "typed.txt"))
+    typed_result = await typed_gate.execute(typed_call, origin=Origin.TYPED)
+    assert typed_result.ok is True
+    assert typed_tool.calls == 1
+
+
+async def test_a_voice_read_still_runs_without_approval() -> None:
+    tool = EchoTool()
+    gate, _ = _gate(tool)
+    result = await gate.execute(_call("echo", text="hi"), origin=Origin.VOICE)
+    assert result.ok is True
+    assert tool.calls == 1
 
 
 async def test_a_read_tool_runs_without_an_approval() -> None:

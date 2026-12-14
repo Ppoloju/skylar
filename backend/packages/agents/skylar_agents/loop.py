@@ -44,7 +44,7 @@ from skylar_agents.budgets import BudgetStop, RunBudget
 from skylar_agents.taint import RunTaint
 from tools.audit import summarise_arguments
 from tools.permissions import Approval, PermissionGate
-from tools.types import ApprovalStatus, AuditState, Decision
+from tools.types import ApprovalStatus, AuditState, Decision, Origin
 
 __all__ = [
     "DEFAULT_MAX_STEPS",
@@ -346,7 +346,9 @@ class AgentLoop:
             return False
         return self._gate.registry.get(name).output_is_quoted
 
-    async def run(self, question: str, *, run_id: str = "") -> AgentRun:
+    async def run(
+        self, question: str, *, run_id: str = "", origin: Origin = Origin.TYPED
+    ) -> AgentRun:
         """Drive one question to an answer, an approval, a denial or the limit."""
         question = " ".join(question.split())
         if not question:
@@ -438,7 +440,7 @@ class AgentLoop:
                     turns=turns,
                 )
 
-            step, halt = await self._attempt(reply, text, run_id=run_id, held=held)
+            step, halt = await self._attempt(reply, text, run_id=run_id, held=held, origin=origin)
             steps.append(step)
             if step.call is not None and step.result is not None and step.result.ok:
                 held.record(self._gate.registry.get(step.call.tool).taint)
@@ -473,7 +475,7 @@ class AgentLoop:
         return AgentRun(answer="", status=RunStatus.STEP_LIMIT, steps=tuple(steps), turns=turns)
 
     async def _attempt(
-        self, reply: Reply, text: str, *, run_id: str, held: RunTaint
+        self, reply: Reply, text: str, *, run_id: str, held: RunTaint, origin: Origin = Origin.TYPED
     ) -> tuple[AgentStep, RunStatus | None]:
         """One proposed call through the gate. `halt` names a reason to stop."""
         call = ToolCall(tool=reply.tool, arguments=reply.arguments)
@@ -499,21 +501,21 @@ class AgentLoop:
         if call.tool not in self._gate.registry:
             # Running it through the gate records the denial; the model gets the
             # error back and may choose a real tool.
-            result = await self._execute(call, run_id=run_id)
+            result = await self._execute(call, run_id=run_id, origin=origin)
             return AgentStep(text=text, call=call, result=result), None
 
         tool = self._gate.registry.get(call.tool)
-        decision = self._gate.decision_for(tool.risk)
+        decision = self._gate.decision_for_origin(tool.risk, origin)
         if decision is Decision.DENY:
             # Running it is the only gate call that writes the policy denial; the
             # exception is the answer we already know.
             with contextlib.suppress(PermissionDenied):
-                await self._gate.execute(call, run_id=run_id)
+                await self._gate.execute(call, run_id=run_id, origin=origin)
             return AgentStep(text=text, call=call), RunStatus.DENIED
 
         if decision is Decision.ASK:
             try:
-                approval = self._gate.request_approval(call, run_id=run_id)
+                approval = self._gate.request_approval(call, run_id=run_id, origin=origin)
             except PermissionDenied:
                 # A tool's own guard refused it (a sensitive path, an unlisted
                 # command); there is nothing for a person to decide.
@@ -536,16 +538,20 @@ class AgentLoop:
                 current = self._gate.approval(approval.id)
                 if current is None or current.status is not ApprovalStatus.APPROVED:
                     raise
-            result = await self._gate.execute(call, approval_id=approval.id, run_id=run_id)
+            result = await self._gate.execute(
+                call, approval_id=approval.id, run_id=run_id, origin=origin
+            )
             return AgentStep(text=text, call=call, result=result, approval=approval), None
 
-        result = await self._execute(call, run_id=run_id)
+        result = await self._execute(call, run_id=run_id, origin=origin)
         return AgentStep(text=text, call=call, result=result), None
 
-    async def _execute(self, call: ToolCall, *, run_id: str) -> ToolResult:
+    async def _execute(
+        self, call: ToolCall, *, run_id: str, origin: Origin = Origin.TYPED
+    ) -> ToolResult:
         """Run a call the gate allows, turning a refusal into a result for the model."""
         try:
-            return await self._gate.execute(call, run_id=run_id)
+            return await self._gate.execute(call, run_id=run_id, origin=origin)
         except ToolError as error:
             return ToolResult(call_id=call.id, ok=False, error=str(error))
         except PermissionDenied as error:

@@ -125,5 +125,46 @@ describe("speaking a reply", () => {
     fireEvent.pointerUp(talk);
 
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveValue("spoken question"));
+
+    // Hardening task 19: a spoken send carries its origin, and typing loses it.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Assist" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(api?.agentOrigins).toEqual(["voice"]));
+  });
+
+  it("sends a typed edit as typed, even after a transcript", async () => {
+    api = installFakeApi();
+    class Recorder {
+      state = "inactive";
+      mimeType = "audio/webm";
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start(): void {
+        this.state = "recording";
+      }
+      stop(): void {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["clip"], { type: "audio/webm" }) });
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal("MediaRecorder", Recorder);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) },
+    });
+    const user = userEvent.setup();
+    render(<ChatView onModelChanged={() => undefined} />);
+    const talk = screen.getByRole("button", { name: "Hold to talk" });
+    await waitFor(() => expect(talk).not.toBeDisabled());
+    fireEvent.pointerDown(talk);
+    await screen.findByText("Microphone on");
+    fireEvent.pointerUp(talk);
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveValue("spoken question"));
+    await user.type(screen.getByLabelText("Message"), " please");
+    await user.click(screen.getByRole("button", { name: "Assist" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(api?.agentOrigins).toEqual(["typed"]));
   });
 });

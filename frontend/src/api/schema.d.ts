@@ -181,6 +181,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coordinator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Coordinator Request
+         * @description One request becomes one task for one agent, and its answer comes back.
+         *
+         *     Routing is rule first and model second; naming `agent` skips both. The
+         *     answer carries the pages and files the run actually opened. A call that
+         *     needs a person holds this request open while `ApprovalDesk.ask` waits, the
+         *     same way `/api/agent` does, so a Notes write approved from the page
+         *     finishes here instead of ending `stopped` (Phase 10.11). The run id is
+         *     reserved before the agent starts, which is what the page's Stop button
+         *     names. A full machine is a 409 instead of a queued task.
+         */
+        post: operations["coordinator_request_api_coordinator_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete All
+         * @description Delete every stored row; the query string is the confirmation.
+         */
+        delete: operations["delete_all_api_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents": {
         parameters: {
             query?: never;
@@ -223,6 +271,26 @@ export interface paths {
          * @description Delete a document and every chunk; an answer can no longer cite it.
          */
         delete: operations["documents_delete_api_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export All
+         * @description Every conversation, memory, document, task, run and audit row as JSON.
+         */
+        get: operations["export_all_api_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -379,6 +447,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runs List
+         * @description What each agent run spent and how it ended, newest first.
+         */
+        get: operations["runs_list_api_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runs Limits
+         * @description What the machine and today have left for agent runs.
+         *
+         *     Counted from the `runs` table, so the page shows the same numbers the
+         *     coordinator must obey instead of a second guess at them.
+         */
+        get: operations["runs_limits_api_runs_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runs Get
+         * @description One run, with the tools it used, the memories it touched and its errors.
+         */
+        get: operations["runs_get_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -417,6 +548,97 @@ export interface paths {
          */
         put: operations["write_settings_api_settings_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tasks List
+         * @description The board, newest first, optionally narrowed to one status or agent.
+         */
+        get: operations["tasks_list_api_tasks_get"];
+        put?: never;
+        /**
+         * Tasks Create
+         * @description Put work on the board for an agent that was loaded at startup.
+         *
+         *     An agent-created task is checked against its own `can_delegate_to`, so an
+         *     agent cannot hand work to someone it was never allowed to use. A subtask
+         *     may only sit under a task that exists, and never deeper than two levels.
+         */
+        post: operations["tasks_create_api_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tasks Get
+         * @description One task, including the run that holds it while it is checked out.
+         */
+        get: operations["tasks_get_api_tasks__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tasks Checkout
+         * @description Claim a task for one run; a second run holding it is a 409, never a queue.
+         */
+        post: operations["tasks_checkout_api_tasks__task_id__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tasks Finish
+         * @description Record the holding run's result and release the lock.
+         *
+         *     Only the run that claimed the task, at the version it read, can finish it:
+         *     a different run is a 409, and so is a version that has already moved on.
+         */
+        post: operations["tasks_finish_api_tasks__task_id__finish_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -549,6 +771,8 @@ export interface components {
              * @enum {string}
              */
             mode: "ask" | "assist";
+            /** @default typed */
+            origin: components["schemas"]["Origin"];
         };
         /**
          * ChatRequest
@@ -562,6 +786,23 @@ export interface components {
             conversation_id: string;
             /** Message */
             message: string;
+        };
+        /**
+         * CoordinatorAsk
+         * @description One request for the coordinator: a task, one agent, and its answer.
+         */
+        CoordinatorAsk: {
+            /** Agent */
+            agent?: string | null;
+            /** @default typed */
+            origin: components["schemas"]["Origin"];
+            /** Request */
+            request: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -590,6 +831,16 @@ export interface components {
             text: string;
         };
         /**
+         * Origin
+         * @description Where the question that started this run came from.
+         *
+         *     Hardening task 19: typed text is a person at the keyboard. Voice is heard
+         *     words, and a spoken command does not prove who spoke. So a voice run may
+         *     never let a call above read level run without a confirm on screen.
+         * @enum {string}
+         */
+        Origin: "typed" | "voice";
+        /**
          * SettingsUpdate
          * @description The model to use; `null` restores the one the environment configured.
          */
@@ -608,6 +859,56 @@ export interface components {
             speed?: number | null;
             /** Text */
             text: string;
+        };
+        /**
+         * TaskCheckout
+         * @description Which run claims the task; that run id is what the lock stores.
+         */
+        TaskCheckout: {
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * TaskCreate
+         * @description One piece of work for one agent; `parent_task` makes it a subtask.
+         */
+        TaskCreate: {
+            /** Assigned Agent */
+            assigned_agent: string;
+            /**
+             * Created By
+             * @default user
+             */
+            created_by: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Parent Task */
+            parent_task?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TaskFinish
+         * @description One run's outcome, with the version it read when it claimed the task.
+         */
+        TaskFinish: {
+            /**
+             * Result Summary
+             * @default
+             */
+            result_summary: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "failed" | "stopped";
+            /** Status Version */
+            status_version: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -894,6 +1195,78 @@ export interface operations {
             };
         };
     };
+    coordinator_request_api_coordinator_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoordinatorAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_all_api_data_delete: {
+        parameters: {
+            query?: {
+                confirm?: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     documents_list_api_documents_get: {
         parameters: {
             query?: never;
@@ -971,6 +1344,39 @@ export interface operations {
             path: {
                 document_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_all_api_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1319,6 +1725,112 @@ export interface operations {
             };
         };
     };
+    runs_list_api_runs_get: {
+        parameters: {
+            query?: {
+                agent?: string | null;
+                status?: string | null;
+                task?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runs_limits_api_runs_limits_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runs_get_api_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stop_run_api_runs__run_id__stop_post: {
         parameters: {
             query?: never;
@@ -1399,6 +1911,193 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_list_api_tasks_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                agent?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_create_api_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_get_api_tasks__task_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_checkout_api_tasks__task_id__checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCheckout"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_finish_api_tasks__task_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskFinish"];
             };
         };
         responses: {

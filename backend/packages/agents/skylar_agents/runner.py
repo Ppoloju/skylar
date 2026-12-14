@@ -34,6 +34,7 @@ from skylar_agents.skills import skill_tools_beyond
 from skylar_agents.spec import AgentSpec
 from tools.permissions import PermissionGate
 from tools.registry import ToolRegistry
+from tools.types import Origin
 
 __all__ = [
     "DEFAULT_MEMORY_BUDGET",
@@ -390,7 +391,12 @@ class AgentRunner:
         return compose_prompt(self.definition, memory_scopes=scopes, memory_block=memory_block)
 
     async def run(
-        self, question: str, *, run_id: str = "", stop: asyncio.Event | None = None
+        self,
+        question: str,
+        *,
+        run_id: str = "",
+        stop: asyncio.Event | None = None,
+        origin: Origin = Origin.TYPED,
     ) -> AgentRun:
         """One question through this agent's prompt, tools, memory and gate."""
         prompt = self.system_prompt()
@@ -408,4 +414,4 @@ class AgentRunner:
             budget=self._budget or RunBudget(self._limits),
             stop=stop,
         )
-        return await loop.run(question, run_id=run_id)
+        return await loop.run(question, run_id=run_id, origin=origin)

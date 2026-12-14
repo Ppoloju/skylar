@@ -34,6 +34,7 @@ export interface FakeApi {
   approvalCalls: string[];
   agentCalls: string[];
   agentModes: string[];
+  agentOrigins: string[];
   restore: () => void;
 }
 
@@ -66,6 +67,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const approvalCalls: string[] = [];
   const agentCalls: string[] = [];
   const agentModes: string[] = [];
+  const agentOrigins: string[] = [];
   const tasks = options.tasks ? [...options.tasks] : [];
   const runs = options.runs ? [...options.runs] : [];
   let conversation = "default";
@@ -176,10 +178,12 @@ export function installFakeApi(options: Options = {}): FakeApi {
         message: string;
         conversation_id?: string;
         mode?: string;
+        origin?: string;
       };
       conversation = body.conversation_id ?? "default";
       agentCalls.push(body.message);
       agentModes.push(body.mode ?? "ask");
+      agentOrigins.push(body.origin ?? "typed");
       stoppedMessages.push({
         id: stoppedMessages.length + 1,
         conversation_id: conversation,
@@ -411,6 +415,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
     approvalCalls,
     agentCalls,
     agentModes,
+    agentOrigins,
     restore: () => {
       globalThis.fetch = original;
     },
