@@ -25,6 +25,17 @@ describe("SettingsView", () => {
     expect(screen.getByLabelText("Voice")).toBeDisabled();
   });
 
+  it("engages and releases the kill switch", async () => {
+    api = installFakeApi();
+    render(<SettingsView onModelChanged={vi.fn()} />);
+    await screen.findByText("local-only");
+
+    await userEvent.click(screen.getByRole("button", { name: "Stop everything" }));
+    expect(await screen.findByText(/Kill switch on\./)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Release kill switch" }));
+    expect(await screen.findByText("Kill switch off.")).toBeInTheDocument();
+  });
+
   it("exports all data and requires delete confirmation", async () => {
     api = installFakeApi();
     const createObjectURL = vi.fn(() => "blob:fake");

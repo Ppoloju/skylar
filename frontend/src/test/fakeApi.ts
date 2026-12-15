@@ -262,6 +262,12 @@ export function installFakeApi(options: Options = {}): FakeApi {
     if (url === "/api/memories/export" && method === "GET") {
       return json({ version: 1, count: memories.length, memories });
     }
+    if (url === "/api/kill-switch" && method === "POST") {
+      return json({ halted: true, stopped: 0 });
+    }
+    if (url === "/api/kill-switch" && method === "DELETE") {
+      return json({ halted: false });
+    }
     if (url === "/api/export" && method === "GET") {
       return json({
         version: 1,

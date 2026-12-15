@@ -13,6 +13,8 @@ export function SettingsView({ onModelChanged }: Props) {
   const [error, setError] = useState("");
   const [deleteText, setDeleteText] = useState("");
   const [deleteMessage, setDeleteMessage] = useState("");
+  const [halted, setHalted] = useState(false);
+  const [killMessage, setKillMessage] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -40,6 +42,23 @@ export function SettingsView({ onModelChanged }: Props) {
       setError("");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "could not export data");
+    }
+  }
+
+  async function setKillSwitch(on: boolean) {
+    try {
+      const res = on
+        ? await api<{ halted: boolean; stopped: number }>("/api/kill-switch", { method: "POST" })
+        : await api<{ halted: boolean }>("/api/kill-switch", { method: "DELETE" });
+      setHalted(res.halted);
+      setKillMessage(
+        res.halted
+          ? `Kill switch on. Stopped ${(res as { stopped?: number }).stopped ?? 0} run(s).`
+          : "Kill switch off.",
+      );
+      setError("");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "could not change the kill switch");
     }
   }
 
@@ -103,6 +122,23 @@ export function SettingsView({ onModelChanged }: Props) {
         </select>
         <p className="muted small">Speech in and out arrives with Phase 6.</p>
       </fieldset>
+
+      <h3>Kill switch</h3>
+      <p className="muted small">
+        Stops every running agent and blocks new chat, agents and microphone work.
+      </p>
+      <div className="row">
+        {halted ? (
+          <button type="button" className="secondary" onClick={() => void setKillSwitch(false)}>
+            Release kill switch
+          </button>
+        ) : (
+          <button type="button" className="secondary" onClick={() => void setKillSwitch(true)}>
+            Stop everything
+          </button>
+        )}
+      </div>
+      {killMessage ? <p className="muted small">{killMessage}</p> : null}
 
       <h3>Your data</h3>
       <p className="muted small">

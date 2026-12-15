@@ -72,7 +72,7 @@ from skylar_api.db import Database
 from skylar_api.errors import APIError, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
-from skylar_api.runs import RunRegistry
+from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
 from tools.permissions import Approval, PermissionGate
 from tools.registry import Tool, ToolRegistry
@@ -350,6 +350,8 @@ def create_app(
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     runs = RunRegistry()
+    # Hardening task 22: one switch for all runs, agents, voice and tools.
+    kill_switch = KillSwitch()
     # Phase 10.8: two agent runs at once on this laptop, and a cap on the day.
     # The coordinator holds a slot around each run (10.9); the caps are read here
     # so `/api/runs/limits` and the coordinator cannot disagree about them.
@@ -458,6 +460,15 @@ def create_app(
     # carries the same policy as a normal one.
     app.add_middleware(SecurityHeaders)
 
+    def require_not_halted() -> None:
+        """Refuse new work while the kill switch is on."""
+        if kill_switch.halted:
+            raise APIError(
+                503,
+                "kill_switch",
+                "the kill switch is on; release it before starting new work",
+            )
+
     def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
         """Every data route checks the token."""
         if not token:
@@ -478,6 +489,7 @@ def create_app(
     app.state.approvals = gate
     app.state.run_slots = run_slots
     app.state.daily_budget = daily_budget
+    app.state.kill_switch = kill_switch
     # Phase 10.9: the coordinator is core, not an agent. It writes the request on
     # the board, routes it to one loaded agent, and keeps that agent's run record
     # — so a run only ever starts here, under the slot and day caps above.
@@ -791,7 +803,7 @@ def create_app(
 
     # --- coordinator (Phase 10.9) --------------------------------------------
 
-    @api.post("/api/coordinator", dependencies=[Depends(chat_limit)])
+    @api.post("/api/coordinator", dependencies=[Depends(chat_limit), Depends(require_not_halted)])
     async def coordinator_request(body: CoordinatorAsk) -> dict[str, Any]:
         """One request becomes one task for one agent, and its answer comes back.
 
@@ -838,7 +850,7 @@ def create_app(
         )
         return {"result": result.to_dict()}
 
-    @api.post("/api/agent", dependencies=[Depends(chat_limit)])
+    @api.post("/api/agent", dependencies=[Depends(chat_limit), Depends(require_not_halted)])
     async def agent_turn(body: AgentRequest) -> StreamingResponse:
         """One question with tools, streamed so Stop has a handle while it waits.
 
@@ -1097,8 +1109,15 @@ def create_app(
             "reason": voice_problem,
         }
 
-    @api.post("/api/voice/transcribe", dependencies=[Depends(chat_limit)])
-    @api.post("/voice/transcribe", dependencies=[Depends(chat_limit)], include_in_schema=False)
+    @api.post(
+        "/api/voice/transcribe",
+        dependencies=[Depends(chat_limit), Depends(require_not_halted)],
+    )
+    @api.post(
+        "/voice/transcribe",
+        dependencies=[Depends(chat_limit), Depends(require_not_halted)],
+        include_in_schema=False,
+    )
     async def transcribe(raw: Request) -> dict[str, Any]:
         """Turn one held-button recording into text.
 
@@ -1126,8 +1145,15 @@ def create_app(
             "ms": elapsed,
         }
 
-    @api.post("/api/voice/speak", dependencies=[Depends(chat_limit)])
-    @api.post("/voice/speak", dependencies=[Depends(chat_limit)], include_in_schema=False)
+    @api.post(
+        "/api/voice/speak",
+        dependencies=[Depends(chat_limit), Depends(require_not_halted)],
+    )
+    @api.post(
+        "/voice/speak",
+        dependencies=[Depends(chat_limit), Depends(require_not_halted)],
+        include_in_schema=False,
+    )
     async def speak(body: SpeakRequest) -> Response:
         """Speak one reply and return the WAV itself, so the page can play or stop it."""
         engines = configured_voice()
@@ -1152,8 +1178,31 @@ def create_app(
         """Ask one run to stop; `stopped: false` means it had already finished."""
         return {"run_id": run_id, "stopped": runs.stop(run_id)}
 
-    @api.post("/api/chat", dependencies=[Depends(chat_limit)])
-    @api.post("/chat", dependencies=[Depends(chat_limit)], include_in_schema=False)
+    @api.get("/api/kill-switch")
+    def kill_switch_status() -> dict[str, Any]:
+        """Whether the switch is on."""
+        return {"halted": kill_switch.halted}
+
+    @api.post("/api/kill-switch")
+    def kill_switch_on() -> dict[str, Any]:
+        """Stop every open run and refuse new agents, voice and tools."""
+        stopped = kill_switch.engage(runs)
+        log.warning("kill switch engaged", extra={"stopped": stopped})
+        return {"halted": True, "stopped": stopped}
+
+    @api.delete("/api/kill-switch")
+    def kill_switch_off() -> dict[str, Any]:
+        """Release the switch so new work can start again."""
+        kill_switch.release()
+        log.warning("kill switch released")
+        return {"halted": False}
+
+    @api.post("/api/chat", dependencies=[Depends(chat_limit), Depends(require_not_halted)])
+    @api.post(
+        "/chat",
+        dependencies=[Depends(chat_limit), Depends(require_not_halted)],
+        include_in_schema=False,
+    )
     async def chat(request: ChatRequest, raw: Request) -> StreamingResponse:
         """Save the question, stream the answer, then save the answer.
 

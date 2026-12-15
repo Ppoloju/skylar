@@ -423,7 +423,7 @@ task's own check ran; Appendix F holds the evidence and the limits.
 - [X] 19. Require a confirm for a sensitive voice action. (`Origin` in `tools/types.py`; `PermissionGate.decision_for_origin` turns voice WRITE/EXTERNAL/DESTRUCTIVE to ASK even when policy says AUTO, and `execute` refuses a voice call above read with no approval; `/api/agent` and `/api/coordinator` take `origin`, default typed, through `AgentLoop`/`AgentRunner`/`Coordinator` to the gate; the page sets voice only for an unedited transcript and typing clears it. `test_permissions.py::test_a_voice_write_must_ask_even_when_policy_allows_auto` and `::test_a_voice_read_still_runs_without_approval`; `ChatVoice.test.tsx` transcript→voice, edit→typed.)
 - [X] 20. Test log redaction with a real transcript. (A registered secret and a private sentence both come out masked, and the test fails when redaction is removed.)
 - [X] 21. Put export and delete-everything on the page. (Settings exports all data as JSON and requires typing delete-everything before delete; frontend test covers it.)
-- [ ] 22. Add a kill switch. (Open: only a per-run Stop exists.)
+- [X] 22. Add a kill switch. (`KillSwitch` in `skylar_api/runs.py` and `POST`/`DELETE`/`GET /api/kill-switch`; engaging sets the stop flag of every open run and `/api/chat`, `/api/agent`, `/api/coordinator`, voice transcribe and voice speak refuse with 503 `kill_switch` until release. Settings shows a Stop everything button and a Release button. 2 tests in `test_kill_switch.py` and the SettingsView frontend test cover engage, refusal and release.)
 - [ ] 23. Write the incident runbook. (Open: no runbook text in the README or a docs folder.)
 - [ ] 24. Check that no port is open to the network. (Open: no scan from a second device yet.)
 
