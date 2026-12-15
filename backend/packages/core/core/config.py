@@ -115,6 +115,8 @@ ENV_NAMES: dict[str, str] = {
     "bind_host": "SKYLAR_BIND_HOST",
     "allow_remote": "SKYLAR_ALLOW_REMOTE",
     "remote_allowlist": "SKYLAR_REMOTE_ALLOWLIST",
+    "tls_cert": "SKYLAR_TLS_CERT",
+    "tls_key": "SKYLAR_TLS_KEY",
 }
 
 
@@ -346,6 +348,10 @@ class Settings(BaseModel):
     bind_host: str = "127.0.0.1"
     allow_remote: bool = False
     remote_allowlist: tuple[str, ...] = ()
+    # Phase 12.3: browsers allow the microphone only on HTTPS (or localhost), so
+    # a phone needs TLS. Both paths are required together; empty means plain HTTP.
+    tls_cert: Path | None = None
+    tls_key: Path | None = None
     # Secrets, so that printing or logging the settings object cannot leak them.
     access_token: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
@@ -388,6 +394,32 @@ class Settings(BaseModel):
     def db_url(self) -> str:
         """The async SQLAlchemy URL: `DATABASE_URL` wins, else the SQLite file."""
         return self.database_url or default_database_url(self.database_path)
+
+    @field_validator("tls_cert", "tls_key", mode="before")
+    @classmethod
+    def _blank_tls_path_means_http(cls, value: object) -> object:
+        """A blank variable turns TLS off; a relative path is under the project root."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        if isinstance(value, str):
+            path = Path(value.strip())
+            return path if path.is_absolute() else PROJECT_ROOT / path
+        return value
+
+    @model_validator(mode="after")
+    def _tls_pair_and_files_exist(self) -> Settings:
+        """Phase 12.3: a certificate and key come as a pair, and both must exist."""
+        if (self.tls_cert is None) != (self.tls_key is None):
+            raise ValueError("set both SKYLAR_TLS_CERT and SKYLAR_TLS_KEY, or leave both empty")
+        for name, path in (("SKYLAR_TLS_CERT", self.tls_cert), ("SKYLAR_TLS_KEY", self.tls_key)):
+            if path is not None and not path.is_file():
+                raise ValueError(f"{name} file not found: {path}")
+        return self
+
+    @property
+    def tls_enabled(self) -> bool:
+        """True when both the certificate and its key are configured."""
+        return self.tls_cert is not None and self.tls_key is not None
 
     @field_validator("remote_allowlist")
     @classmethod
@@ -525,6 +557,8 @@ class Settings(BaseModel):
             "bind_host": _value(source, "SKYLAR_BIND_HOST", "127.0.0.1"),
             "allow_remote": _value(source, "SKYLAR_ALLOW_REMOTE", "0"),
             "remote_allowlist": _list(source, "SKYLAR_REMOTE_ALLOWLIST", ()),
+            "tls_cert": _value(source, "SKYLAR_TLS_CERT", ""),
+            "tls_key": _value(source, "SKYLAR_TLS_KEY", ""),
             "max_concurrent_runs": _value(source, "SKYLAR_MAX_CONCURRENT_RUNS", "2"),
             "agent_tokens_per_day": _value(source, "SKYLAR_AGENT_TOKENS_PER_DAY", "150000"),
             "agent_runs_per_day": _value(source, "SKYLAR_AGENT_RUNS_PER_DAY", "50"),

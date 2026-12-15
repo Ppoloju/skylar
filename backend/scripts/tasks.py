@@ -134,13 +134,17 @@ def security() -> bool:
 
 
 def serve() -> bool:
-    """Migrate, then start the API on its bind host (127.0.0.1 by default)."""
+    """Migrate, then start the API on its bind host (127.0.0.1 by default).
+
+    Phase 12.3: when SKYLAR_TLS_CERT and SKYLAR_TLS_KEY are set, serve HTTPS so
+    a phone browser allows the microphone.
+    """
     try:
         settings = Settings.from_env()
     except ConfigError as error:
         print(f"!! {error}", file=sys.stderr)
         return False
-    return migrate() and run(
+    command = [
         "uvicorn",
         "skylar_api.main:create_app",
         "--factory",
@@ -148,7 +152,15 @@ def serve() -> bool:
         settings.bind_host,
         "--port",
         API_PORT,
-    )
+    ]
+    if settings.tls_cert is not None and settings.tls_key is not None:
+        command += [
+            "--ssl-certfile",
+            str(settings.tls_cert),
+            "--ssl-keyfile",
+            str(settings.tls_key),
+        ]
+    return migrate() and run(*command)
 
 
 TASKS: dict[str, str] = {
@@ -160,7 +172,7 @@ TASKS: dict[str, str] = {
     "check": "lint, typecheck and tests together",
     "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
     "migrate": "apply the database migrations (alembic upgrade head)",
-    "run": "migrate, then start the API on its bind host (http://127.0.0.1:8000 by default)",
+    "run": "migrate, then start the API (http://127.0.0.1:8000 by default; HTTPS when TLS is set)",
     "clean-check": "prove a clean export of HEAD installs and serves (Phase 11.1)",
     "security": "pip-audit and npm audit (Phase 11.4)",
     "bench": "measure local models (numbers recorded in idea.md Appendix L)",
