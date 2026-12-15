@@ -28,10 +28,10 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.config import PROJECT_ROOT, Settings
+from core.config import PROJECT_ROOT, Settings, address_allowed, check_bind
 from core.errors import ConfigError, PermissionDenied
 from core.logging import (
     configure_logging,
@@ -69,7 +69,7 @@ from skylar_api import __version__
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
-from skylar_api.errors import APIError, install_error_handlers
+from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.runs import KillSwitch, RunRegistry
@@ -331,6 +331,16 @@ def create_app(
     embedder and their own tools; the real app reads the environment and builds the
     local speech and embedding engines and the Phase 9 and 10 tools."""
     settings = settings or Settings.from_env()
+    # Phase 12.2 (ADR-011): the app refuses to start on a non-loopback interface
+    # unless the switch is set and the address is on the allow-list.
+    try:
+        check_bind(
+            settings.bind_host,
+            allow_remote=settings.allow_remote,
+            allowlist=settings.remote_allowlist,
+        )
+    except ValueError as error:
+        raise ConfigError(str(error)) from error
     token = settings.access_token.get_secret_value()
     if not token and not settings.allow_unauthenticated:
         # 4.5: an assistant with local file and model access is not open by default.
@@ -512,7 +522,22 @@ def create_app(
         request_token = set_request_id()
         started = time.perf_counter()
         try:
-            response = await call_next(request)
+            client_host = request.client.host if request.client else ""
+            if settings.allow_remote and not address_allowed(
+                client_host, settings.remote_allowlist
+            ):
+                log.warning(
+                    "refused a client outside SKYLAR_REMOTE_ALLOWLIST",
+                    extra={"path": request.url.path},
+                )
+                response: Response = JSONResponse(
+                    status_code=403,
+                    content=error_body(
+                        "forbidden_client", "this address is not in SKYLAR_REMOTE_ALLOWLIST"
+                    ),
+                )
+            else:
+                response = await call_next(request)
         except Exception:
             log.exception(
                 "request failed",

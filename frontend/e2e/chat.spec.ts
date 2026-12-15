@@ -7,29 +7,42 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((token) => sessionStorage.setItem("skylar.token", token), TOKEN);
 });
 
-test("a message streams back and is saved to the thread", async ({ page }) => {
+// The desktop and phone projects share one backend and one database, so each
+// test uses its own words and checks the last answer in the log.
+function uniqueWords(testInfo: { project: { name: string }; title: string }): string {
+  return `hello there ${testInfo.project.name} ${testInfo.title}`;
+}
+
+test("a message streams back and is saved to the thread", async ({ page }, testInfo) => {
+  const message = uniqueWords(testInfo);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "SKYLAR" })).toBeVisible();
 
-  await page.getByLabel("Message").fill("hello there");
+  await page.getByLabel("Message").fill(message);
   await page.getByRole("button", { name: "Send" }).click();
 
-  await expect(page.getByText("hello there")).toBeVisible();
-  await expect(page.getByText("Hello from the fake model.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(message)).toBeVisible();
+  const answer = page.locator(".log .msg.assistant").last();
+  await expect(answer).toContainText("Hello from the fake model.", { timeout: 15_000 });
   await expect(page.getByText(/Saved/)).toBeVisible();
 });
 
-test("the avatar shows thinking while a reply streams, then goes idle", async ({ page }) => {
+test("the avatar shows thinking while a reply streams, then goes idle", async ({
+  page,
+}, testInfo) => {
+  const message = uniqueWords(testInfo);
   await page.goto("/");
   await expect(page.locator('.skylar-avatar[data-pose="idle"]')).toBeVisible();
   await expect(page.getByText("Idle", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Message").fill("hello there");
+  await page.getByLabel("Message").fill(message);
   await page.getByRole("button", { name: "Send" }).click();
 
   await expect(page.locator('.skylar-avatar[data-pose="thinking"]')).toBeVisible();
   await expect(page.getByText("Thinking", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Saved/)).toBeVisible({ timeout: 15_000 });
+  const answer = page.locator(".log .msg.assistant").last();
+  await expect(answer).toContainText("Hello from the fake model.", { timeout: 15_000 });
+  await expect(page.getByText(/Saved/)).toBeVisible();
   await expect(page.locator('.skylar-avatar[data-pose="idle"]')).toBeVisible();
 });
 

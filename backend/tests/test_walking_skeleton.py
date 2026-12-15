@@ -7,23 +7,27 @@ import importlib.util
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from support import AUTH, TOKEN, prepare_database
 
 from core.config import Settings
+from core.errors import ConfigError
 from llm import FakeProvider
 from skylar_api.db import Database
 from skylar_api.main import create_app
 
 
-def _settings(tmp_path: Path) -> Settings:
-    return Settings(
-        provider="fake",
-        model="fake-1",
-        database_url=f"sqlite+aiosqlite:///{(tmp_path / 'skylar.db').as_posix()}",
-        access_token=TOKEN,
-        embedding_provider="hashing",
-    )
+def _settings(tmp_path: Path, **overrides: Any) -> Settings:
+    values: dict[str, Any] = {
+        "provider": "fake",
+        "model": "fake-1",
+        "database_url": f"sqlite+aiosqlite:///{(tmp_path / 'skylar.db').as_posix()}",
+        "access_token": TOKEN,
+        "embedding_provider": "hashing",
+    }
+    values.update(overrides)
+    return Settings(**values)
 
 
 def _client(tmp_path: Path) -> TestClient:
@@ -87,13 +91,21 @@ def test_the_page_loads_without_a_token_but_every_data_route_needs_one(tmp_path:
         assert client.get(path, headers=AUTH).status_code == 200, path
 
 
-def test_the_api_can_only_listen_on_loopback() -> None:
-    """`tasks.py run` passes a literal loopback host, with no way to override it."""
+def _tasks_module() -> Any:
     path = Path(__file__).resolve().parents[1] / "scripts" / "tasks.py"
     spec = importlib.util.spec_from_file_location("skylar_tasks", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_the_api_listens_on_loopback_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`tasks.py run` passes the validated bind host, loopback unless allowed."""
+    monkeypatch.setenv("SKYLAR_BIND_HOST", "127.0.0.1")
+    monkeypatch.delenv("SKYLAR_ALLOW_REMOTE", raising=False)
+    monkeypatch.delenv("SKYLAR_REMOTE_ALLOWLIST", raising=False)
+    module = _tasks_module()
 
     recorded: list[list[str]] = []
     module.run = lambda name, *args: bool(recorded.append([name, *args])) or True
@@ -104,7 +116,54 @@ def test_the_api_can_only_listen_on_loopback() -> None:
     assert command[:2] == ["uvicorn", "skylar_api.main:create_app"]
     host = command[command.index("--host") + 1]
     assert host == "127.0.0.1"
-    assert module.API_HOST == "127.0.0.1"
+
+
+def test_the_api_refuses_a_public_interface_without_the_switch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Phase 12.2: a non-loopback host needs SKYLAR_ALLOW_REMOTE=1 and the allow-list."""
+    monkeypatch.setenv("SKYLAR_BIND_HOST", "203.0.113.10")
+    monkeypatch.delenv("SKYLAR_ALLOW_REMOTE", raising=False)
+    monkeypatch.delenv("SKYLAR_REMOTE_ALLOWLIST", raising=False)
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env()
+    assert "SKYLAR_ALLOW_REMOTE" in str(caught.value)
+
+    # The app builder refuses even a settings object built without validation.
+    bypassed = Settings.model_construct(bind_host="203.0.113.10", allow_remote=False)
+    with pytest.raises(ConfigError) as caught_app:
+        create_app(bypassed)
+    assert "SKYLAR_ALLOW_REMOTE" in str(caught_app.value)
+
+    # `tasks.py run` stops before it starts uvicorn.
+    module = _tasks_module()
+    recorded: list[list[str]] = []
+    module.run = lambda name, *args: bool(recorded.append([name, *args])) or True
+    module.execute = lambda label, command, **kwargs: True
+    assert module.serve() is False
+    assert recorded == []
+
+
+def test_a_client_outside_the_allow_list_is_refused(tmp_path: Path) -> None:
+    settings = _settings(
+        tmp_path,
+        bind_host="100.64.0.5",
+        allow_remote=True,
+        remote_allowlist=("100.64.0.0/10",),
+    )
+    asyncio.run(prepare_database(settings.db_url))
+    app = create_app(settings, provider=FakeProvider("ok"))
+
+    allowed = TestClient(app, headers=AUTH, client=("100.64.0.7", 50000))
+    assert allowed.get("/health").status_code == 200
+
+    refused = TestClient(app, headers=AUTH, client=("10.168.161.20", 50000))
+    response = refused.get("/health")
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden_client"
+
+    loopback = TestClient(app, headers=AUTH, client=("127.0.0.1", 50000))
+    assert loopback.get("/health").status_code == 200
 
 
 def test_the_schema_file_is_a_sqlite_database(tmp_path: Path) -> None:

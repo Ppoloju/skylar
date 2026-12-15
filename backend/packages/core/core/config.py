@@ -8,12 +8,21 @@ start-up failure is the first thing a new user sees.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationInfo, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic import ValidationError as PydanticValidationError
 
 from core.errors import ConfigError
@@ -21,6 +30,8 @@ from core.errors import ConfigError
 __all__ = [
     "PROJECT_ROOT",
     "Settings",
+    "address_allowed",
+    "check_bind",
     "load_env_file",
 ]
 
@@ -101,6 +112,9 @@ ENV_NAMES: dict[str, str] = {
     "access_token": "SKYLAR_ACCESS_TOKEN",
     "openai_api_key": "OPENAI_API_KEY",
     "anthropic_api_key": "ANTHROPIC_API_KEY",
+    "bind_host": "SKYLAR_BIND_HOST",
+    "allow_remote": "SKYLAR_ALLOW_REMOTE",
+    "remote_allowlist": "SKYLAR_REMOTE_ALLOWLIST",
 }
 
 
@@ -170,6 +184,76 @@ def _list(source: Mapping[str, str], name: str, default: tuple[str, ...]) -> tup
     if not raw:
         return default
     return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _parse_ip(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """An IP address, or None for a name that is not one."""
+    try:
+        return ipaddress.ip_address(host.strip().strip("[]"))
+    except ValueError:
+        return None
+
+
+def _is_loopback(host: str) -> bool:
+    host = host.strip().lower()
+    if host == "localhost":
+        return True
+    address = _parse_ip(host)
+    return address is not None and address.is_loopback
+
+
+def _matches(host: str, allowlist: tuple[str, ...]) -> bool:
+    """Whether an IP address matches one allow-list entry (an IP or a CIDR)."""
+    address = _parse_ip(host)
+    if address is None:
+        return False
+    for raw in allowlist:
+        entry = raw.strip()
+        if not entry:
+            continue
+        try:
+            if "/" in entry:
+                if address in ipaddress.ip_network(entry, strict=False):
+                    return True
+            elif address == ipaddress.ip_address(entry):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def address_allowed(host: str, allowlist: tuple[str, ...]) -> bool:
+    """Phase 12.2: loopback or a listed address may reach the API."""
+    return _is_loopback(host) or _matches(host, allowlist)
+
+
+def check_bind(host: str, *, allow_remote: bool, allowlist: tuple[str, ...]) -> str:
+    """Return the bind host, or refuse it with a message naming the setting to fix.
+
+    Phase 12.2: loopback is the default. A non-loopback bind needs the explicit
+    switch and must itself be on the allow-list. A wildcard address is always
+    refused: name the one overlay address instead.
+    """
+    value = host.strip()
+    if value in ("0.0.0.0", "::", "[::]"):
+        raise ValueError(
+            "SKYLAR_BIND_HOST must name one address, not every interface (0.0.0.0 or ::)"
+        )
+    if _is_loopback(value):
+        return value
+    if not allow_remote:
+        raise ValueError("SKYLAR_BIND_HOST is not loopback; set SKYLAR_ALLOW_REMOTE=1 to allow it")
+    if not allowlist:
+        raise ValueError(
+            "SKYLAR_BIND_HOST is not loopback; add the address to SKYLAR_REMOTE_ALLOWLIST"
+        )
+    if _parse_ip(value) is None:
+        raise ValueError(
+            "SKYLAR_BIND_HOST must be an IP address (for example a Tailscale address) or localhost"
+        )
+    if not _matches(value, allowlist):
+        raise ValueError(f"SKYLAR_BIND_HOST {value} is not in SKYLAR_REMOTE_ALLOWLIST")
+    return value
 
 
 def _readable_errors(error: PydanticValidationError) -> str:
@@ -256,6 +340,12 @@ class Settings(BaseModel):
     agent_runs_per_day: int = Field(default=50, ge=1)
     # A token is required; this switch exists so a developer can opt out on purpose.
     allow_unauthenticated: bool = False
+    # Phase 12.2 (ADR-011): loopback only by default. A phone reaches the API
+    # through a private overlay network, so a non-loopback bind needs the switch
+    # and the bind address itself on the allow-list.
+    bind_host: str = "127.0.0.1"
+    allow_remote: bool = False
+    remote_allowlist: tuple[str, ...] = ()
     # Secrets, so that printing or logging the settings object cannot leak them.
     access_token: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
@@ -298,6 +388,37 @@ class Settings(BaseModel):
     def db_url(self) -> str:
         """The async SQLAlchemy URL: `DATABASE_URL` wins, else the SQLite file."""
         return self.database_url or default_database_url(self.database_path)
+
+    @field_validator("remote_allowlist")
+    @classmethod
+    def _remote_allowlist_entries_are_addresses(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Keep IP addresses and CIDR networks only; blanks and repeats are dropped."""
+        entries: list[str] = []
+        for raw in value:
+            entry = raw.strip()
+            if not entry:
+                continue
+            try:
+                if "/" in entry:
+                    ipaddress.ip_network(entry, strict=False)
+                else:
+                    ipaddress.ip_address(entry)
+            except ValueError as error:
+                raise ValueError(
+                    f"SKYLAR_REMOTE_ALLOWLIST entry {entry!r} must be an IP address or CIDR"
+                ) from error
+            if entry not in entries:
+                entries.append(entry)
+        return tuple(entries)
+
+    @model_validator(mode="after")
+    def _bind_host_is_local_or_allow_listed(self) -> Settings:
+        checked = check_bind(
+            self.bind_host, allow_remote=self.allow_remote, allowlist=self.remote_allowlist
+        )
+        # Frozen model: write the stripped host through object.__setattr__.
+        object.__setattr__(self, "bind_host", checked)
+        return self
 
     @field_validator("tool_command_allowlist")
     @classmethod
@@ -401,6 +522,9 @@ class Settings(BaseModel):
             "knowledge_min_score": _value(source, "KNOWLEDGE_MIN_SCORE", "0.2"),
             "max_document_bytes": _value(source, "MAX_DOCUMENT_BYTES", str(20 * 1024 * 1024)),
             "allow_unauthenticated": _value(source, "SKYLAR_ALLOW_UNAUTHENTICATED", "0"),
+            "bind_host": _value(source, "SKYLAR_BIND_HOST", "127.0.0.1"),
+            "allow_remote": _value(source, "SKYLAR_ALLOW_REMOTE", "0"),
+            "remote_allowlist": _list(source, "SKYLAR_REMOTE_ALLOWLIST", ()),
             "max_concurrent_runs": _value(source, "SKYLAR_MAX_CONCURRENT_RUNS", "2"),
             "agent_tokens_per_day": _value(source, "SKYLAR_AGENT_TOKENS_PER_DAY", "150000"),
             "agent_runs_per_day": _value(source, "SKYLAR_AGENT_RUNS_PER_DAY", "50"),

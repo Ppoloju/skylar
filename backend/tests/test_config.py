@@ -191,3 +191,75 @@ def test_an_unknown_llm_mode_names_the_variable(project: Path) -> None:
     message = str(caught.value)
     assert "LLM_MODE" in message
     assert "local-only" in message or "cloud" in message
+
+
+def test_the_bind_defaults_to_loopback(project: Path) -> None:
+    settings = Settings.from_env(env={})
+
+    assert settings.bind_host == "127.0.0.1"
+    assert settings.allow_remote is False
+    assert settings.remote_allowlist == ()
+
+
+def test_a_non_loopback_bind_needs_the_switch(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_BIND_HOST": "100.64.0.5"})
+
+    message = str(caught.value)
+    assert "SKYLAR_BIND_HOST" in message
+    assert "SKYLAR_ALLOW_REMOTE" in message
+
+
+def test_a_non_loopback_bind_needs_an_allow_list(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_BIND_HOST": "100.64.0.5", "SKYLAR_ALLOW_REMOTE": "1"})
+
+    assert "SKYLAR_REMOTE_ALLOWLIST" in str(caught.value)
+
+
+def test_the_bind_address_must_be_on_the_allow_list(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(
+            env={
+                "SKYLAR_BIND_HOST": "100.64.0.5",
+                "SKYLAR_ALLOW_REMOTE": "1",
+                "SKYLAR_REMOTE_ALLOWLIST": "100.64.0.9",
+            }
+        )
+
+    assert "SKYLAR_REMOTE_ALLOWLIST" in str(caught.value)
+
+
+def test_an_allowed_overlay_address_is_accepted(project: Path) -> None:
+    settings = Settings.from_env(
+        env={
+            "SKYLAR_BIND_HOST": "100.64.0.5",
+            "SKYLAR_ALLOW_REMOTE": "1",
+            "SKYLAR_REMOTE_ALLOWLIST": "100.64.0.0/10",
+        }
+    )
+
+    assert settings.bind_host == "100.64.0.5"
+    assert settings.allow_remote is True
+    assert settings.remote_allowlist == ("100.64.0.0/10",)
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::"])
+def test_a_wildcard_bind_is_always_refused(project: Path, host: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(
+            env={
+                "SKYLAR_BIND_HOST": host,
+                "SKYLAR_ALLOW_REMOTE": "1",
+                "SKYLAR_REMOTE_ALLOWLIST": "0.0.0.0/0,::/0",
+            }
+        )
+
+    assert "SKYLAR_BIND_HOST" in str(caught.value)
+
+
+def test_a_bad_allow_list_entry_is_refused(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_REMOTE_ALLOWLIST": "not-an-address"})
+
+    assert "SKYLAR_REMOTE_ALLOWLIST" in str(caught.value)

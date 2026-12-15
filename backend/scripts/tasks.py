@@ -15,11 +15,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from core.config import Settings
+from core.errors import ConfigError
+
 ROOT = Path(__file__).resolve().parents[1]
-# Loopback only, and a constant on purpose: a setting or an environment
-# variable would let a copied command open the token and the chats to the
-# local network. A non-loopback bind would be a code change, reviewed as one.
-API_HOST = "127.0.0.1"
+# Phase 12.2 (ADR-011): the host comes from settings, which default to
+# 127.0.0.1 and refuse a non-loopback bind without SKYLAR_ALLOW_REMOTE=1 and an
+# allow-list entry. There is no constant to edit by accident.
 API_PORT = "8000"
 
 
@@ -132,13 +134,18 @@ def security() -> bool:
 
 
 def serve() -> bool:
-    """Migrate, then start the API on localhost."""
+    """Migrate, then start the API on its bind host (127.0.0.1 by default)."""
+    try:
+        settings = Settings.from_env()
+    except ConfigError as error:
+        print(f"!! {error}", file=sys.stderr)
+        return False
     return migrate() and run(
         "uvicorn",
         "skylar_api.main:create_app",
         "--factory",
         "--host",
-        API_HOST,
+        settings.bind_host,
         "--port",
         API_PORT,
     )
@@ -153,7 +160,7 @@ TASKS: dict[str, str] = {
     "check": "lint, typecheck and tests together",
     "coverage": "tests with coverage of core, llm and tools (at least 80 percent)",
     "migrate": "apply the database migrations (alembic upgrade head)",
-    "run": "migrate, then start the API on http://127.0.0.1:8000",
+    "run": "migrate, then start the API on its bind host (http://127.0.0.1:8000 by default)",
     "clean-check": "prove a clean export of HEAD installs and serves (Phase 11.1)",
     "security": "pip-audit and npm audit (Phase 11.4)",
     "bench": "measure local models (numbers recorded in idea.md Appendix L)",

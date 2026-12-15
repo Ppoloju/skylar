@@ -115,14 +115,17 @@ code {
 .app {
   display: grid;
   grid-template-rows: auto 1fr;
+  /* 100dvh follows the on-screen keyboard on a phone; 100% is the fallback. */
   height: 100%;
+  height: 100dvh;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 10px 16px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px
+    calc(16px + env(safe-area-inset-left));
   border-bottom: 1px solid var(--line);
   background: #0b0e13;
 }
@@ -265,8 +268,9 @@ button.nav.active {
 
 .chat-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
 }
@@ -279,6 +283,12 @@ button.nav.active {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.model-selector select {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .model-selector label {
@@ -345,6 +355,8 @@ select {
 .approvals {
   border-top: 1px solid var(--line);
   padding: 10px 16px;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 .approvals h2 {
@@ -357,16 +369,31 @@ select {
   padding: 0;
 }
 
+.approvals li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 0;
+}
+
+.approvals li .mono {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .composer {
   display: flex;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
   border-top: 1px solid var(--line);
   background: #0b0e13;
 }
 
 .composer textarea {
   flex: 1;
+  min-width: 0;
   resize: none;
   min-height: 46px;
   max-height: 140px;
@@ -574,11 +601,31 @@ fieldset label {
   }
 
   .status {
-    display: none;
+    font-size: 11px;
   }
 
   .msg {
     max-width: 100%;
+  }
+
+  .chat-bar,
+  .composer,
+  .approvals,
+  .voice-row {
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+  }
+
+  .composer {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .msg {
+    padding: 8px 12px;
+  }
+
+  .panel {
+    overflow-x: auto;
   }
 }
 
