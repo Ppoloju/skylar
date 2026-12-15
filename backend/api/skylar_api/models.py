@@ -22,6 +22,7 @@ __all__ = [
     "Base",
     "ChunkRow",
     "ConversationRow",
+    "DeviceTokenRow",
     "DocumentRow",
     "MemoryRow",
     "MessageRow",
@@ -215,6 +216,23 @@ class RunRow(Base):
         Index("ix_runs_status", "status"),
         Index("ix_runs_task_id", "task_id"),
     )
+
+
+class DeviceTokenRow(Base):
+    """One paired device token (Phase 12.4).
+
+    Only the SHA-256 hash is stored. Revoking sets `revoked_at`; the row stays so
+    the list can show that the device was revoked.
+    """
+
+    __tablename__ = "device_tokens"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class SettingRow(Base):

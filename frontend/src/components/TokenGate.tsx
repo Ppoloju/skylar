@@ -15,8 +15,9 @@ export function TokenGate({ onReady }: Props) {
     <main className="gate">
       <h1>SKYLAR</h1>
       <p className="muted">
-        Paste the <code>SKYLAR_ACCESS_TOKEN</code> from your <code>.env</code>. It is kept
-        in this browser session only.
+        Paste the <code>SKYLAR_ACCESS_TOKEN</code> from your <code>.env</code>, or a
+        device token from <code>scripts/devices.py</code>. It is kept in this browser
+        session only.
       </p>
       <form
         onSubmit={(event) => {

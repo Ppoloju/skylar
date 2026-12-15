@@ -30,6 +30,7 @@ from skylar_api.models import (
     Base,
     ChunkRow,
     ConversationRow,
+    DeviceTokenRow,
     DocumentRow,
     MemoryRow,
     MessageRow,
@@ -702,6 +703,51 @@ class Database:
             row = (await session.execute(statement)).one()
         return DailyUsage(day=day, runs=int(row[0] or 0), tokens=int(row[1] or 0))
 
+    # --- device tokens (Phase 12.4) ------------------------------------------
+
+    async def create_device(self, *, name: str, token_hash: str) -> DeviceTokenRow:
+        """Store one paired device; the token itself is never stored."""
+        row = DeviceTokenRow(id=uuid4().hex, name=name[:80], token_hash=token_hash)
+        async with self.sessions() as session:
+            session.add(row)
+            await session.commit()
+        return row
+
+    async def find_active_device(self, token_hash: str) -> DeviceTokenRow | None:
+        """The paired device for this hash, unless it has been revoked."""
+        statement = (
+            select(DeviceTokenRow)
+            .where(DeviceTokenRow.token_hash == token_hash)
+            .where(DeviceTokenRow.revoked_at.is_(None))
+        )
+        async with self.sessions() as session:
+            return (await session.scalars(statement)).first()
+
+    async def touch_device(self, device_id: str) -> None:
+        """Record that this device made a request just now."""
+        async with self.sessions() as session:
+            row = await session.get(DeviceTokenRow, device_id)
+            if row is not None:
+                row.last_used_at = datetime.now(UTC)
+                await session.commit()
+
+    async def list_devices(self) -> list[DeviceTokenRow]:
+        """Every paired device, newest first, revoked ones included."""
+        statement = select(DeviceTokenRow).order_by(DeviceTokenRow.created_at.desc())
+        async with self.sessions() as session:
+            return list((await session.scalars(statement)).all())
+
+    async def revoke_device(self, device_id: str) -> bool:
+        """Mark one device revoked; False only when the id does not exist."""
+        async with self.sessions() as session:
+            row = await session.get(DeviceTokenRow, device_id)
+            if row is None:
+                return False
+            if row.revoked_at is None:
+                row.revoked_at = datetime.now(UTC)
+                await session.commit()
+            return True
+
     # --- settings and spend --------------------------------------------------
 
     async def get_setting(self, key: str) -> str | None:
@@ -807,6 +853,7 @@ class Database:
     async def delete_all(self) -> dict[str, int]:
         """Delete every row this app wrote, children first; the schema stays."""
         order = (
+            DeviceTokenRow,
             ChunkRow,
             DocumentRow,
             MessageRow,

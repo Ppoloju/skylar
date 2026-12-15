@@ -81,6 +81,7 @@ ENV_NAMES: dict[str, str] = {
     "max_request_bytes": "MAX_REQUEST_BYTES",
     "rate_limit_per_minute": "RATE_LIMIT_PER_MINUTE",
     "chat_rate_limit_per_minute": "CHAT_RATE_LIMIT_PER_MINUTE",
+    "device_rate_limit_per_minute": "SKYLAR_DEVICE_RATE_LIMIT_PER_MINUTE",
     "context_window": "CONTEXT_WINDOW",
     "context_max_chars": "CONTEXT_MAX_CHARS",
     "voice_enabled": "VOICE_ENABLED",
@@ -300,6 +301,9 @@ class Settings(BaseModel):
     max_request_bytes: int = Field(default=1_000_000, ge=1024)
     rate_limit_per_minute: int = Field(default=120, ge=1)
     chat_rate_limit_per_minute: int = Field(default=12, ge=1)
+    # Phase 12.4: one bucket per paired device, separate from the client address,
+    # so one phone cannot spend the whole address's allowance or another's.
+    device_rate_limit_per_minute: int = Field(default=60, ge=1)
     context_window: int = Field(default=20, ge=2)
     context_max_chars: int = Field(default=24_000, ge=500)
     # Phase 6: both engines run locally; only recorded audio crosses the browser.
@@ -530,6 +534,9 @@ class Settings(BaseModel):
             "max_request_bytes": _value(source, "MAX_REQUEST_BYTES", "1000000"),
             "rate_limit_per_minute": _value(source, "RATE_LIMIT_PER_MINUTE", "120"),
             "chat_rate_limit_per_minute": _value(source, "CHAT_RATE_LIMIT_PER_MINUTE", "12"),
+            "device_rate_limit_per_minute": _value(
+                source, "SKYLAR_DEVICE_RATE_LIMIT_PER_MINUTE", "60"
+            ),
             "context_window": _value(source, "CONTEXT_WINDOW", "20"),
             "context_max_chars": _value(source, "CONTEXT_MAX_CHARS", "24000"),
             "voice_enabled": _value(source, "VOICE_ENABLED", "1"),

@@ -69,9 +69,11 @@ from skylar_api import __version__
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
+from skylar_api.devices import hash_device_token, new_device_token
 from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
+from skylar_api.models import DeviceTokenRow
 from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
 from tools.permissions import Approval, PermissionGate
@@ -190,6 +192,14 @@ class SettingsUpdate(BaseModel):
 
     provider: str | None = Field(default=None, max_length=64)
     model: str | None = Field(default=None, max_length=128)
+
+
+class DevicePair(BaseModel):
+    """A name for the new device token, so a revoked one is easy to recognise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
 
 
 def _event(payload: dict[str, Any]) -> str:
@@ -359,6 +369,8 @@ def create_app(
     engine = provider or build_router(settings)
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
+    # Phase 12.4: every paired device gets its own bucket, keyed by its id.
+    device_limit = RateLimiter(settings.device_rate_limit_per_minute)
     runs = RunRegistry()
     # Hardening task 22: one switch for all runs, agents, voice and tools.
     kill_switch = KillSwitch()
@@ -479,14 +491,46 @@ def create_app(
                 "the kill switch is on; release it before starting new work",
             )
 
-    def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
-        """Every data route checks the token."""
+    async def require_token(
+        request: Request, authorization: Annotated[str | None, Header()] = None
+    ) -> None:
+        """Every data route checks the token: the master token or a device token.
+
+        A device token is found by its hash and must not be revoked (Phase 12.4).
+        Each device has its own rate-limit bucket, separate from the client
+        address and from the master token.
+        """
         if not token:
             return
-        expected = f"Bearer {token}"
         # Constant-time compare, so the token cannot be guessed a character at a time.
-        if authorization is None or not secrets.compare_digest(authorization, expected):
-            raise APIError(401, "unauthorized", "invalid or missing token")
+        if authorization is not None and secrets.compare_digest(authorization, f"Bearer {token}"):
+            return
+        presented = (
+            authorization[len("Bearer ") :]
+            if authorization is not None and authorization.startswith("Bearer ")
+            else ""
+        )
+        if presented:
+            device = await db.find_active_device(hash_device_token(presented))
+            if device is not None:
+                wait = device_limit.retry_after(f"device:{device.id}")
+                if wait > 0:
+                    seconds = max(1, int(wait + 0.999))
+                    raise APIError(
+                        429,
+                        "rate_limited",
+                        f"too many requests; try again in {seconds} second(s)",
+                        headers={"Retry-After": str(seconds)},
+                    )
+                request.state.device_id = device.id
+                await db.touch_device(device.id)
+                return
+        raise APIError(401, "unauthorized", "invalid or missing token")
+
+    def require_master(request: Request) -> None:
+        """Only the master token may pair, list or revoke a device."""
+        if getattr(request.state, "device_id", None) is not None:
+            raise APIError(403, "forbidden", "only the master token can manage devices")
 
     app.state.settings = settings
     app.state.db = db
@@ -579,6 +623,42 @@ def create_app(
             "build": os.environ.get("SKYLAR_BUILD_SHA", "dev"),
             "python": platform.python_version(),
         }
+
+    def device_snapshot(row: DeviceTokenRow) -> dict[str, Any]:
+        """What the device list shows; the token and its hash are never included."""
+        return {
+            "id": row.id,
+            "name": row.name,
+            "created_at": row.created_at.isoformat() if row.created_at else "",
+            "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
+            "revoked_at": row.revoked_at.isoformat() if row.revoked_at else None,
+            "active": row.revoked_at is None,
+        }
+
+    @api.get("/api/devices", dependencies=[Depends(require_master)])
+    async def devices_list() -> dict[str, Any]:
+        """The paired devices, newest first; a revoked device stays listed."""
+        rows = await db.list_devices()
+        return {"devices": [device_snapshot(row) for row in rows]}
+
+    @api.post("/api/devices/pair", dependencies=[Depends(require_master)])
+    async def devices_pair(body: DevicePair) -> dict[str, Any]:
+        """Make one token for one device. The token is shown once and stored as a hash."""
+        name = body.name.strip()
+        if not name:
+            raise APIError(400, "invalid_request", "name the device, for example phone")
+        token = new_device_token()
+        row = await db.create_device(name=name, token_hash=hash_device_token(token))
+        log.info("device paired", extra={"device_id": row.id, "device": row.name})
+        return {"device": device_snapshot(row), "token": token}
+
+    @api.delete("/api/devices/{device_id}", dependencies=[Depends(require_master)])
+    async def devices_revoke(device_id: str) -> dict[str, Any]:
+        """Revoke one device token; its next request gets 401, others keep working."""
+        if not await db.revoke_device(device_id):
+            raise APIError(404, "not_found", "no device with that id")
+        log.warning("device token revoked", extra={"device_id": device_id})
+        return {"revoked": True, "id": device_id}
 
     @api.get("/api/messages")
     async def messages(
