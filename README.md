@@ -176,6 +176,50 @@ computer is untested. The PostgreSQL branch is untested too, because no server
 is installed here. A wrong passphrase fails with "wrong passphrase, or the file
 has changed" and changes nothing.
 
+## If something goes wrong (incident runbook)
+
+Use this when the token, a file or the machine may be in the wrong hands. Do
+what you can. Each step works on its own.
+
+1. **Stop all work.** Open Settings and click **Stop everything**. The kill
+   switch stops every open run, and chat, agents and voice answer 503 until you
+   release it. Click **Release kill switch** when it is safe to start again.
+   From a terminal, with your token:
+
+   ```bash
+   curl -X POST http://127.0.0.1:8000/api/kill-switch -H "Authorization: Bearer <token>"
+   curl -X DELETE http://127.0.0.1:8000/api/kill-switch -H "Authorization: Bearer <token>"
+   ```
+
+   To cut the microphone and all network use too, stop the app (Ctrl+C in the
+   terminal that runs it). A stopped app opens no port.
+
+2. **Revoke Google tokens.** SKYLAR does not connect to Google today, so there
+   is nothing to revoke. If you add Google access later, remove SKYLAR at
+   https://myaccount.google.com/permissions and delete the stored token from
+   `backend/.env`.
+
+3. **Rotate the keys.** Make a new access token (Install step 3 prints one),
+   put it in `backend/.env` and restart the app. The old token answers 401 at
+   once. The backup passphrase is a key too: to change it, set the new one in
+   `SKYLAR_BACKUP_PASSPHRASE` and take a new backup. Old copies still need the
+   old passphrase. Keep the new passphrase somewhere else.
+
+4. **Restore the vault from a backup.** The vault is the database file:
+   `backend/data/skylar.db` holds chats, memories, documents, tasks, runs and
+   audit rows. Follow [Restore a backup](#restore-a-backup). Then open the page
+   and check one chat and one memory.
+
+5. **Review the audit log.** Open the **Activity** view in the page. It lists
+   the last 100 events (suggested, approved, denied, attempted, completed,
+   failed) with names and no secret values. For more, use the token:
+
+   ```bash
+   curl "http://127.0.0.1:8000/api/audit?limit=500" -H "Authorization: Bearer <token>"
+   ```
+
+   Look for actions you did not do.
+
 ## Common commands
 
 Run from `backend/` unless noted.

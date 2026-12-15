@@ -770,6 +770,38 @@ run resolves it.
 
 Task 19 (confirm for a sensitive voice action): a voice run may not let a call above read level run without a confirm on screen, even if policy says auto. The page sends `origin` (voice only for an unedited transcript; typing clears it), the API carries it through `AgentLoop`/`AgentRunner`/`Coordinator` to `PermissionGate.decision_for_origin`, and `execute` refuses a voice WRITE-like call with no approval. Deny stays deny and a voice READ still runs.
 
+### Hardening list, tasks 23 and 24 (15 December 2026)
+
+**Task 23, the incident runbook.** The README now has a section, "If something
+goes wrong (incident runbook)", with five numbered steps in the order the
+design asks for: stop all work with the kill switch (Settings buttons, or `POST`
+and `DELETE /api/kill-switch` with the token, plus stopping the app to close the
+microphone and every port); revoke Google tokens (SKYLAR has no Google
+connection yet, so the section says so and names the permissions page for
+later); rotate the keys (new `SKYLAR_ACCESS_TOKEN` in `backend/.env` and a new
+backup passphrase); restore the vault from a backup (through the
+"Restore a backup" section); and review the audit log (the Activity view, or
+`GET /api/audit?limit=500`). Proof on a running app on 15 December 2026: `GET
+/api/kill-switch` and `GET /api/audit?limit=5` answered 200 with the real token,
+`/api/audit` returned `{"events":[]}` on the live database, and a search of
+`backend/` found no Google client or token code. Honest limits: no command in the
+runbook was run against a real incident, the rotation step was not run on the
+live `.env` because it would change the token this machine uses, and the audit
+curl shows events only after actions have happened.
+
+**Task 24, no port open to the network.** `tasks.py run` was started and
+`netstat -ano` showed one SKYLAR socket: `127.0.0.1:8000`, PID 15948, loopback
+only. `http://127.0.0.1:8000/health` answered 401 (token needed, as designed),
+while `http://10.168.161.20:8000/health`, the laptop's own Wi-Fi address, refused
+the connection (curl exit 7). From WSL 2, a separate network host (172.31.42.7),
+a TCP connect to 10.168.161.20 was refused on every port checked: 135, 139, 445,
+3306 (MySQL), 5040, 5357, 7680, 8000 and 11434 (Ollama on loopback). Windows
+Firewall reported `Enabled: True` on Domain, Private and Public profiles. Honest
+limit: no second physical device on the Wi-Fi was available, so the scan came
+from WSL 2 on this laptop, not from a phone. The other listening sockets `netstat`
+shows on `0.0.0.0` belong to Windows and MySQL, not SKYLAR, and Windows Firewall
+blocked them from the WSL host.
+
 ### Privacy
 
 - Keep personal documents and memories **local by default**. Use a local embedding model so documents need not leave your machine.
