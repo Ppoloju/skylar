@@ -7,7 +7,7 @@ step by step from scratch.**
 |---|---|
 | Version | 2.0 (ten-part structure). The content is the 1.6 text, split and re-linked |
 | Date | 17 December 2026 |
-| Status | **Working prototype.** Phases 0 to 7 are built and tested. `cd backend && uv run python scripts/tasks.py check` (ruff, format check, mypy, pytest) passed on 2 Dec 2026 with **257 Python tests**. Phase 8 is next. A `[X]` box means done **and** its own check passed |
+| Status | **Working prototype.** Phases 0 to 11 are recorded complete with documented gaps; Phase 12 is in progress — [`part-06-implementation-plan.md`](part-06-implementation-plan.md) §16 is the authority. `cd backend && uv run python scripts/tasks.py check` (ruff, format check, mypy, pytest) passed on 17 Dec 2026 with **725 Python tests** (1 skipped). A `[X]` box means done **and** its own check passed |
 | Source of truth | **This folder.** It replaces the single `idea.md` (4,408 lines) split on 2 Dec 2026 into the ten parts below. Nothing else in the repository defines scope |
 | Cost rule | Free only. No paid services, no API keys from other companies |
 | Deployment | None yet. One native Windows process; no containers, no cluster (ADR-017) |
@@ -151,7 +151,7 @@ E01-E11: central web app, agents, model routing, memory, documents, voice, integ
 
 #### Proposed modules
 
-M01-M17: LLM optimisation, evaluation, adaptive memory, multimodal, multilingual, browser automation, federated learning, MLOps, RAG, video and anomaly, LLM benchmarking, DevPilot, coding agents, SentinelMind, security and governance, agentic voice, advanced voice.
+M01-M17: LLM optimisation, agent evaluation, adaptive memory/GraphRAG, multimodal, federated learning, industrial anomaly detection, multilingual NLP, MLOps, explainable AI, reinforcement learning, LLM benchmarking, software engineering (DevPilot), cloud/DevOps, security compliance (SentinelMind), agent security, video intelligence, recommendation RL.
 
 #### Module rule
 
