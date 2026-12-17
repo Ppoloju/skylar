@@ -58,7 +58,7 @@ Sources:
 - Edit and run backend (`uv run ...`), frontend (`npm ...`) and tests locally on Windows.
 - Use SQLite by default; keep Ollama models on D:.
 - Run only one heavy workload at a time (one model, one heavy test/demo).
-- Keep backend lint/type/test gate `cd backend && uv run python scripts/tasks.py check` as the local gate once the untracked-script lint issue is fixed.
+- Keep backend lint/type/test gate `cd backend && uv run python scripts/tasks.py check` as the local gate (the earlier untracked-script lint issue is resolved; the check passes as of 2026-12-17).
 
 ### Clean environment and cross-platform checks (₹0 within Codespaces quota)
 - Use GitHub Codespaces for occasional clean-clone tests, Linux-only tools, Java/Spring Boot builds for SentinelMind, or Docker Compose/PostgreSQL adapter checks.
