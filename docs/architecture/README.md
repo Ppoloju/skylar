@@ -1,0 +1,43 @@
+# SKYLAR modular ecosystem architecture (Part 2)
+
+Status: **proposed architecture**. No module repository has been created, no source code has been moved, and no existing runtime behaviour has been changed.
+
+This folder holds the Part 2 design for splitting existing SKYLAR capabilities and adding 17 specialised modules. The existing specification in [`idea/`](../../idea/README.md) remains authoritative. [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) remains the only implementation ledger.
+
+## Documents
+
+| Document | Purpose |
+|---|---|
+| [SKYLAR_MASTER_ARCHITECTURE.md](SKYLAR_MASTER_ARCHITECTURE.md) | Overall ecosystem, boundaries, trust zones and development stages |
+| [EXISTING_MODULE_CATALOG.md](EXISTING_MODULE_CATALOG.md) | E01–E11 extracted from the current repository |
+| [SPECIALISED_MODULE_CATALOG.md](SPECIALISED_MODULE_CATALOG.md) | M01–M17 new specialised modules |
+| [MODULE_REPOSITORY_PLAN.md](MODULE_REPOSITORY_PLAN.md) | Repository count, names, ownership and standard repository contents |
+| [MODULE_API_STANDARD.md](MODULE_API_STANDARD.md) | Common HTTP contract, schemas, auth, errors and async tasks |
+| [MODULE_REGISTRY_ARCHITECTURE.md](MODULE_REGISTRY_ARCHITECTURE.md) | Central registry, discovery, routing, health and scheduling |
+| [MODULE_DEPENDENCY_MATRIX.md](MODULE_DEPENDENCY_MATRIX.md) | Dependencies, optional integrations and overlap ownership |
+| [MODULE_DATA_OWNERSHIP.md](MODULE_DATA_OWNERSHIP.md) | Who owns each data class and how sharing works |
+| [STANDALONE_EXECUTION_STANDARD.md](STANDALONE_EXECUTION_STANDARD.md) | How each module runs without the SKYLAR repository |
+| [FINAL_INTEGRATION_STRATEGY.md](FINAL_INTEGRATION_STRATEGY.md) | Stage D/E integration and the central changes needed |
+| [MODULE_SECURITY_STANDARD.md](MODULE_SECURITY_STANDARD.md) | Security boundaries, permissions, egress and audit rules |
+| [MODULE_HARDWARE_FEASIBILITY.md](MODULE_HARDWARE_FEASIBILITY.md) | Resource classes for the documented laptop and for optional cloud use |
+| [MODULE_VERSIONING_AND_RELEASE_POLICY.md](MODULE_VERSIONING_AND_RELEASE_POLICY.md) | Versioning, compatibility, releases and deprecation |
+
+## Part 5 engineering standards (proposed)
+
+Added by Part 5. Each records the proposed target and its pending decision dependencies (D1–D10); none approves a decision.
+
+| Document | Purpose |
+|---|---|
+| [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md) | Language, tooling, coding, config and dependency conventions |
+| [REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md](REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md) | Normative module repository layout; mandatory vs conditional items |
+| [API_AND_CONTRACT_ENGINEERING_STANDARD.md](API_AND_CONTRACT_ENGINEERING_STANDARD.md) | Contract engineering rules; Contract v1 marked draft pending D5/D6 |
+| [SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md](SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md) | Implementation-level security/privacy rules extending MODULE_SECURITY_STANDARD |
+| [INTEGRATION_AND_RELEASE_STANDARD.md](INTEGRATION_AND_RELEASE_STANDARD.md) | Stage E integration components, gates and release/rollback rules |
+
+Part 5 workflow documents live in [`docs/roadmap/part-05/`](../roadmap/part-05/README.md); consolidation registers in [`DOCUMENTATION_CONSOLIDATION_PLAN.md`](../roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md).
+
+Architecture decisions ADR-019 to ADR-026 are added to the existing ADR log in [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md), because that is the existing authoritative ADR location.
+
+## Reading rule
+
+Statements marked **existing** describe code present at the Part 1 audit baseline. Statements marked **proposed** describe a target design that still needs approval and implementation. Nothing in this folder proves a module is already independent.
