@@ -355,3 +355,32 @@ commit message suggested (or made if asked) following the commit rules.
 | 0.x | 20 Nov 2026 | Earlier idea files (now archived) |
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Data and storage scope
+
+- E10 owns data, storage, and backup.
+- M08 is proposed for MLOps and data pipelines.
+- M09 is proposed for RAG and retrieval extensions.
+- M03 is proposed for adaptive memory and graph indexes.
+- M04 is proposed for multimodal content.
+
+### Data ownership rules
+
+- Each module owns its private data.
+- Modules do not share private databases.
+- Cross-module access goes through versioned contracts.
+- Backup, export, deletion, and retention remain central platform duties.
+- Privacy and data ownership remain required.
+
+### Cost and risk controls
+
+- Mandatory infrastructure cost remains zero.
+- Heavy workloads run one at a time.
+- Reference repositories are research only and are not dependencies.
+- Zphisher remains restricted to defensive research.

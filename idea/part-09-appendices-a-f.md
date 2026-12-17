@@ -843,3 +843,24 @@ These matter mostly for later phases, but plan for them now.
 - [] Backend still bound to localhost, token required
 - [] A restore from backup was tested
 - [] Audit log reviewed for unexpected actions
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Architecture of record
+
+- The central platform is the integration and orchestration authority.
+- E01-E11 are existing functionality boundaries.
+- M01-M17 are proposed module boundaries.
+- Module governance is documented in `docs/SKYLAR_MASTER_BLUEPRINT.md`.
+- The reference-repository catalogue is research only.
+
+### Security appendices
+
+- SentinelMind is specified but not built. It stays in M14 and defensive-only.
+- DevPilot is in M12 and is read-only by default.
+- A5 is absent. The no-coauthor policy remains manual.
+- HSTS remains documented but absent from inspected backend security headers.

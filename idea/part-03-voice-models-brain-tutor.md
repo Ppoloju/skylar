@@ -443,3 +443,33 @@ Give SKYLAR your notes, syllabus or textbook (local files). It builds a **concep
 Your learning data (mistakes, scores, confidence) is stored in the vault, used only for teaching, and fully deletable.
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Voice and multimodal scope
+
+- E06 owns voice, TTS, and STT.
+- M04 is proposed for multimodal content.
+- M16 is proposed for agentic voice and multimodal interaction.
+- M17 is proposed for advanced voice interaction.
+- Voice remains a core SKYLAR capability. It is not a simple add-on.
+
+### Model and AI boundaries
+
+- E03 owns provider routing and model selection.
+- M01 is proposed for LLM optimisation.
+- M02 is proposed for evaluation and benchmarking.
+- M11 is proposed for LLM benchmarking.
+- M05 is proposed for multilingual support.
+- Local providers remain the default. Cloud providers remain optional and default-off.
+
+### Evaluation and safety
+
+- E08 owns evaluation and quality checks.
+- M02 and M11 extend evaluation.
+- M14 includes SentinelMind as a defensive-only module.
+- Approval gates remain required for sensitive actions.

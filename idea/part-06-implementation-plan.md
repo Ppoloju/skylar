@@ -486,3 +486,29 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 8. Android companion, then the full JARVIS-style interface
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation note (17 December 2026)
+
+This note is documentation context. It does not change any task status in this ledger.
+
+### Current readiness
+
+- Part 10 status is `READY_WITH_EXPLICIT_PRECONDITIONS`.
+- Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.
+- The modular architecture is documented but not implemented.
+- M01-M17 remain proposed.
+- E01-E11 remain existing functionality boundaries.
+
+### Implementation gate
+
+Implementation remains blocked until:
+
+- D1-D10 are resolved.
+- The API contract is finalised.
+- Wave 0 is established.
+- A5 is approved or an equivalent gate is approved.
+- Live checks pass.
+
+No task status was changed by this note.

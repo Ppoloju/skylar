@@ -1266,3 +1266,26 @@ worth remembering for P1.
   WARN/REDACT/BLOCK, run incrementally if it ever meets a stream.
 - **No code was copied**, and `reference/` stays excluded from lint, types, tests, secret
   scanning, CI and editor search.
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Additional governance records
+
+- Six development tools are selected: Freebuff, Devin, GitHub Copilot, GitHub Codespaces, Antigravity, and Google Jules.
+- A5 is absent. The no-coauthor policy remains manual.
+- SentinelMind is specified but not built and remains defensive-only.
+- DevPilot is in M12 and is read-only by default.
+- The reference-repository catalogue contains 103 unique repositories.
+- The eight user-starred references are preserved.
+- `100_days_100_web_project` remains excluded.
+- Zphisher remains restricted to defensive research.
+
+### Scope classification
+
+- Existing, approved, planned, proposed, deferred, unresolved, and historical items remain distinct.
+- No proposed module is described as implemented.
+- No unapproved proposal is promoted to approved scope.

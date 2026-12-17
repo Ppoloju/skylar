@@ -142,3 +142,48 @@ Your new requirements override earlier choices. This table is the summary.
 | Avatar | A few static states | **A living avatar** that moves, blinks and changes expressions (Section 14) |
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Current scope status
+
+- The project scope is now recorded in ten parts plus `idea/README.md`.
+- `idea/README.md` is the scope index.
+- `idea/part-06-implementation-plan.md` remains the only implementation ledger.
+- `docs/SKYLAR_MASTER_BLUEPRINT.md` is the consolidated architecture and planning index.
+
+### Central platform
+
+SKYLAR has a central platform. The central platform is the integration and orchestration authority. It owns:
+
+- The user-facing application.
+- Policy enforcement.
+- Authentication and authorisation.
+- Module registry.
+- Scheduling and coordination.
+- Central audit records.
+
+Independent modules own their internal implementation. Modules do not access another module's private database. Modules communicate through versioned contracts and explicit adapters.
+
+### Existing and proposed scope
+
+- E01-E11 are existing functionality boundaries.
+- M01-M17 are proposed module boundaries.
+- Proposed modules are not implemented until approved and verified.
+- The modular architecture is documented in `docs/SKYLAR_MASTER_BLUEPRINT.md` and the architecture catalogues.
+
+### Governance
+
+- Six development tools are selected: Freebuff, Devin, GitHub Copilot, GitHub Codespaces, Antigravity, and Google Jules.
+- The no-coauthor policy is absolute. A5 is absent, so commit controls remain manual.
+- SentinelMind is specified but not built. It stays inside M14 and defensive-only.
+- DevPilot is in M12 and is read-only by default.
+- The reference-repository catalogue contains 103 unique repositories. It is research only.
+
+### Readiness
+
+Part 10 status is `READY_WITH_EXPLICIT_PRECONDITIONS`. Implementation is not authorised. Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.

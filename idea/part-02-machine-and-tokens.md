@@ -235,3 +235,34 @@ Every node and edge stores: source, confidence, created and updated time, `untru
 You can run Graphify on your **own code repositories** so a coding assistant reads a graph map instead of every file. Its deterministic code pass needs no model. Its semantic pass depends on the assistant it runs inside, and Freebuff was not in the list of supported platforms I saw *(verify)*. Clone it into `reference/graphify` first, read its code for ideas, and decide later.
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Hardware and resource constraints
+
+- The project remains CPU-first.
+- The documented machine has 2 cores, 4 threads, 15.87 GB RAM, and Intel HD 620 graphics.
+- There is no CUDA GPU.
+- Mandatory infrastructure cost remains zero.
+- Heavy workloads run one at a time.
+- Module resource classes are documented in `docs/architecture/MODULE_HARDWARE_FEASIBILITY.md`.
+
+### Token and context governance
+
+- Token economy remains a core constraint.
+- E03 owns runtime model and provider routing.
+- M01 is proposed for LLM optimisation experiments.
+- M11 is proposed for LLM benchmarking.
+- Local models remain the default. Cloud mode stays optional and default-off.
+
+### Resource ownership
+
+- E04 owns memory records.
+- E05 owns document chunks and citations.
+- M03 adds adaptive memory and graph indexes.
+- M04 adds multimodal indexes.
+- Module data isolation is a required architecture rule.

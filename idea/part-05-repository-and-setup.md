@@ -337,3 +337,63 @@ The `idea/skylar-starter/` folder was a scaffold, not an implementation. Its use
 Nothing in the pack was running code, and nothing in it was needed to run the repository. Anything specified there but not yet built is a task in Section 16 or a backlog item in Appendix J.
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Modules division
+
+SKYLAR uses a central platform plus independent modules.
+
+#### Existing functionality (E01-E11)
+
+- E01: Central web application.
+- E02: Agent orchestration and run control.
+- E03: Runtime model and provider routing.
+- E04: Memory records.
+- E05: Document chunks and citations.
+- E06: Voice, TTS, and STT.
+- E07: Application integration and external services.
+- E08: Evaluation and quality checks.
+- E09: Security controls.
+- E10: Data, storage, and backup.
+- E11: Core platform infrastructure.
+
+#### Proposed modules (M01-M17)
+
+- M01: LLM optimisation experiments.
+- M02: Evaluation and benchmarking extensions.
+- M03: Adaptive memory and graph indexes.
+- M04: Multimodal content.
+- M05: Multilingual support.
+- M06: Browser automation.
+- M07: Federated and reinforcement learning.
+- M08: MLOps and data pipelines.
+- M09: RAG and retrieval extensions.
+- M10: Video and anomaly detection.
+- M11: LLM benchmarking.
+- M12: DevPilot.
+- M13: Coding and developer agents.
+- M14: SentinelMind, specified but not built and defensive-only.
+- M15: Security and governance layer.
+- M16: Agentic voice and multimodal interaction.
+- M17: Advanced voice interaction.
+
+### Repository governance
+
+- Module repositories use the name format `skylar-module-<module-name>`.
+- The central repository uses `skylar/modules/skylar-module-<module-name>/`.
+- Git submodules are the documented preferred approach.
+- Repositories are created only through approval gates.
+- No uncreated repository or submodule is claimed to exist.
+
+### Module rules
+
+- The central platform remains the orchestration authority.
+- Modules own their internal implementation.
+- Modules do not share private databases.
+- Modules communicate through versioned contracts and explicit adapters.
+- Dependencies and ownership are documented in `docs/architecture/MODULE_DEPENDENCY_MAP.md`.

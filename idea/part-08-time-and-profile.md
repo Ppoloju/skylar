@@ -219,3 +219,25 @@ are written up as measurements to read rather than reproduce (`modules/sentinelm
 - **The honest limits:** `modules/sentinelmind/research.md` section 42.
 
 ---
+
+---
+
+## Post-Part-10 scope reconciliation update (17 December 2026)
+
+This section adds the current documented scope. It does not remove or replace the original text above.
+
+### Roadmap and readiness
+
+- Part 10 status is `READY_WITH_EXPLICIT_PRECONDITIONS`.
+- Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.
+- Implementation is not authorised.
+- Wave 0 is not established.
+- D1-D10 remain pending.
+- Q1-Q17 remain open.
+
+### Time and capacity
+
+- The project remains a low-cost, CPU-first project.
+- Heavy workloads run one at a time.
+- No implementation or repository creation is authorised.
+- Future work must follow the approval gates and implementation governance.

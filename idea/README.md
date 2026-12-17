@@ -143,3 +143,21 @@ When an approved scope change is made:
    `docs/reports/post-part-10/idea-scope-reconciliation/`.
 6. Do not change task status in `idea/part-06-implementation-plan.md` unless the
    task's own verification has passed.
+
+---
+
+## Modules division (added 17 December 2026)
+
+The detailed modules division is recorded in `idea/part-05-repository-and-setup.md`.
+
+### Existing functionality
+
+E01-E11: central web app, agents, model routing, memory, documents, voice, integrations, evaluation, security, data and storage, core infrastructure.
+
+### Proposed modules
+
+M01-M17: LLM optimisation, evaluation, adaptive memory, multimodal, multilingual, browser automation, federated learning, MLOps, RAG, video and anomaly, LLM benchmarking, DevPilot, coding agents, SentinelMind, security and governance, agentic voice, advanced voice.
+
+### Module rule
+
+The central platform remains the integration and orchestration authority. Modules own their internal implementation and communicate through versioned contracts.
