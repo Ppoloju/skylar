@@ -222,7 +222,7 @@ are written up as measurements to read rather than reproduce (`modules/sentinelm
 
 ---
 
-## Post-Part-10 scope reconciliation update (17 December 2026)
+## Final scope reconciliation update (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

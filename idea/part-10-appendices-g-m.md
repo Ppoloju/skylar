@@ -526,6 +526,54 @@ One short entry per important choice. Add new ones at the bottom.
 - **Why:** LangGraph describes itself as a low-level orchestration framework for long-running, stateful agents: graphs of shared state, checkpointers per `thread_id`, `interrupt()` and `Command(resume=…)`, and stream modes. SKYLAR already has the three things that would motivate it, and each sits outside the loop on purpose: the approval gate (an `Approval` bound to an argument digest, single use, 300 s TTL — 9.4), the audit log (the suggested/attempted/completed/denied rows the Activity view reads), and the untrusted-text fence (the only path by which a page, file or tool result reaches a prompt). A graph runtime would sit beside those, not replace them: `interrupt()` would still call the gate, and its checkpointer would be a second state store with no reader on a machine where the loop already holds one request open for the seconds a person takes to click. LangGraph also re-runs a node from its start after an interrupt or a retry, so every side effect before the pause repeats unless it is made idempotent — SKYLAR's requirement is stronger and simpler, that an approved tool runs exactly once, and the gate enforces it today. The cost is real too: one more dependency, a Pydantic model set and a checkpoint schema against a 2-core, 16 GB laptop (ADR-009) and a zero-cloud-budget default (ADR-005), for control flow that is a straight loop.
 - **Consequence:** The loop stays the one place that talks to a provider, and its tests (15 in `tests/test_agent_loop.py`, 12 security cases in `tests/test_security.py`) stay the proof of Phase 9's guarantees. Two limits are accepted and written down rather than hidden: a run lives inside one HTTP request, so a restart loses a pending approval and its run (the desk is in memory and `GET /api/approvals` starts empty), and there is no recorded state to resume from mid-run. Reopen this ADR when any of these becomes true: (1) an agent run must survive a process restart and resume after an approval, not merely a page reload; (2) Phase 10's coordinator needs fan-out/fan-in, parallel agent runs or delegation cycles — control flow drawn as a graph rather than a loop; (3) a second run type needs the same pause, resume and retry semantics, so the loop would be copied; (4) the loop grows branches a new reader cannot hold without a diagram. If it is reopened and LangGraph is adopted, `PermissionGate`, `AuditLog` and `UntrustedText` stay where they are and the graph's nodes call them: the security rules must not move into graph state or a checkpointer.
 
+#### ADR-019: Central SKYLAR orchestrator with independent module repositories
+- **Date:** 16 Dec 2026
+- **Decision:** SKYLAR becomes the central orchestrator, user interface and policy gateway. Existing capabilities are extracted into independent repositories over time, and each of the 17 new specialised modules gets its own repository. The central repository keeps only thin adapters, registry entries, orchestration, configuration and UI; module source code stays canonical in its own repository.
+- **Why:** Independent repositories allow each module to be developed, tested, versioned and run on its own, while SKYLAR remains the single integrated platform. Copying every module into one codebase would recreate the coupling Part 2 is meant to remove.
+- **Consequence:** A module must run without the central repository and must not import central code. Part 2 only designs this architecture; it creates no repository and moves no source code. See `docs/architecture/SKYLAR_MASTER_ARCHITECTURE.md` and `docs/architecture/FINAL_INTEGRATION_STRATEGY.md`.
+
+#### ADR-020: Versioned HTTP module contract; MCP is optional
+- **Date:** 16 Dec 2026
+- **Decision:** HTTP is the default interoperability boundary for every module, with a versioned contract: `GET /health`, `GET /capabilities`, `POST /v1/execute`, `GET /v1/status/{task_id}` and cancellation for long tasks. Long work is asynchronous. OpenAPI 3.1 describes HTTP modules. MCP is optional for modules that expose tool-like capabilities and is never a mandatory dependency.
+- **Why:** HTTP works across languages, gives a clear process and security boundary, and matches SKYLAR's existing FastAPI/JSON stack. Async tasks avoid holding requests open for long jobs on a slow laptop.
+- **Consequence:** Every module needs contract tests, error-envelope conformance, auth, idempotency and status endpoints. The full draft is in `docs/architecture/MODULE_API_STANDARD.md`.
+
+#### ADR-021: Modules never read the central vault, database or secrets directly
+- **Date:** 16 Dec 2026
+- **Decision:** The central SKYLAR platform keeps the master token, device tokens, central vault, database and secret store. Each module owns its own logical data classes and local data folder. Data moves between the platform and a module only through an explicit contract and named data classes. E10 can provide managed persistence adapters later, but it does not own the meaning of domain rows and other modules do not get raw database access.
+- **Why:** Direct vault or database access would break the security boundary and make independent execution impossible. Explicit ownership avoids duplicate data and hidden coupling.
+- **Consequence:** Cross-module joins and direct imports are forbidden. Export and delete in the central platform must call registered module adapters. See `docs/architecture/MODULE_DATA_OWNERSHIP.md` and `docs/architecture/MODULE_SECURITY_STANDARD.md`.
+
+#### ADR-022: E01–E11 existing module boundaries and proposed count
+- **Date:** 16 Dec 2026
+- **Decision:** Keep the ten existing candidates E01–E10 and add E11 Web Research and Verification. The audit found a separate implemented `research` package (search, fetch, pipeline, verify, cache) that E05 document RAG does not cover. Proposed target: 11 existing modules + 17 new modules = 28 module repositories, plus the central `skylar` repository (29 total). If the user rejects E11, the count returns to 27 module repositories plus the central repository.
+- **Why:** Web research is meaningful existing functionality and needs one owner. Forcing it into E05 would mix document ingestion and web acquisition and leave a tested package without a boundary.
+- **Consequence:** This changes the brief's initial 27-module target and needs approval. The avatar/presence UI stays central because it has no independent backend service need. See `docs/architecture/EXISTING_MODULE_CATALOG.md` and `docs/architecture/MODULE_REPOSITORY_PLAN.md`.
+
+#### ADR-023: SentinelMind stays inside M14 and is mock-only
+- **Date:** 16 Dec 2026
+- **Decision:** SentinelMind belongs to M14 `skylar-module-security-compliance` as a specialised cybersecurity subproject under `sentinelmind/`. It is not an 18th module and does not get a separate proposed repository. Its existing specification, mock-only mode, public/synthetic data rule, own data folder and Python + Java Spring Boot design are preserved.
+- **Why:** SentinelMind is a defensive cybersecurity research framework that fits M14's vulnerability and compliance scope. A separate repository adds maintenance cost before there is runnable code or an approved independent boundary.
+- **Consequence:** SentinelMind adds no repository to the count. A separate `skylar-module-sentinelmind` repository can be proposed later only with user approval. It remains specification-only until an approved build stage.
+
+#### ADR-024: Hardware-aware on-demand module execution
+- **Date:** 16 Dec 2026
+- **Decision:** Modules declare a resource class and run on demand. On the documented i3-7100U / 16 GB RAM / Windows 11 laptop, only one heavy workload runs at a time and one model stays loaded in Ollama at a time. Every module provides a lightweight CPU demo mode with synthetic or small public data. GPU and cloud GPU modes are optional and explicit.
+- **Why:** The measured baseline cannot run many models, databases or training jobs together. A module that needs a GPU for a demo cannot be verified on this machine.
+- **Consequence:** The registry must schedule, queue or refuse work by resource class. Model weights and large datasets stay outside Git. Cloud runs use public or synthetic data by default. See `docs/architecture/MODULE_HARDWARE_FEASIBILITY.md`.
+
+#### ADR-025: Independent semantic versioning and pinned contract ranges
+- **Date:** 16 Dec 2026
+- **Decision:** Each module has its own semantic module version and declares a compatible common contract version. The central registry pins a tested module version and contract range. Breaking module or contract changes need a major version. Central upgrades are deliberate; startup never auto-upgrades modules.
+- **Why:** Independent development needs independent releases, but integration needs a stable compatibility gate. Pinning prevents a module update from breaking SKYLAR without verification.
+- **Consequence:** Every release carries a changelog, lock file, tests and security check. A rollback restores the previous pin and adapter configuration. See `docs/architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`.
+
+#### ADR-026: Scoped module tokens and default-deny egress
+- **Date:** 16 Dec 2026
+- **Decision:** The central platform authenticates the user once and calls each module with a per-module scoped token. The user's master token, device tokens and vault keys are never passed to a module. Module egress is default-deny with an explicit host allow-list. External and destructive capabilities need explicit policy and, where required, human approval; a module cannot self-approve.
+- **Why:** A module token limits the damage if one module is faulty or compromised. Default-deny egress keeps SKYLAR local-first and stops accidental data transfer.
+- **Consequence:** Module-to-module calls need explicit routes and separate tokens. Logs and error envelopes must not contain secrets or private payloads. The central policy/audit enforcement remains in the gateway even when E09 is extracted. See `docs/architecture/MODULE_SECURITY_STANDARD.md`.
+
 #### ADR template
 
 ```
@@ -1269,7 +1317,7 @@ worth remembering for P1.
 
 ---
 
-## Post-Part-10 scope reconciliation update (17 December 2026)
+## Final scope reconciliation update (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

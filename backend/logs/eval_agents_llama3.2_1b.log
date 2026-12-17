@@ -1,0 +1,54 @@
+[1/12] Read the file plan.md and tell me the launch date.
+    document via rule, done, 1 source(s), 1 claims, 0 unsupported, 29.6s
+[2/12] Which date did we agree for the launch, according to plan.md?
+    error: ValidationError: the router's answer '2023-02-20' names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+[3/12] Write a note in notes/tuesday.md saying the meeting is at 4pm.
+    notes via rule, stopped, 0 source(s), 0 claims, 0 unsupported, 101.4s
+[4/12] Please put the shopping list into notes/groceries.md: milk, eggs, bread.     notes via rule, done, 0 source(s), 0 claims, 0 unsupported, 40.4s
+[5/12] Research how to cancel an asyncio task using https://docs.python.org/3/library/asyncio-task.html     research via rule, done, 0 source(s), 5 claims, 1 unsupported, 64.4s
+[6/12] Summarise https://docs.python.org/3/library/asyncio-task.html for me.
+    error: ValidationError: the router's answer "Asyncio task is a class that allows you to run tasks asynchronously in Python. It's a part of the asyncio library" names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+[7/12] Verify this claim against https://docs.python.org/3/library/asyncio-task.html: you cancel a task by calling cancel on it.     verifier via rule, done, 0 source(s), 1 claims, 0 unsupported, 30.2s
+[8/12] Does https://docs.python.org/3/library/asyncio-task.html support the claim that an asyncio task cannot be cancelled?     notes via model, done, 0 source(s), 0 claims, 0 unsupported, 117.3s
+[9/12] Review the proposed memories and keep only the ones with a source I can check.    memory-keeper via rule, stopped, 0 source(s), 0 claims, 0 unsupported, 120.1s
+[10/12] Go through the memory suggestions and decide which ones to keep.
+    error: ValidationError: the router's answer 'memory-keeper\nnotes' names 2 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+[11/12] Search https://docs.python.org/3/library/asyncio-task.html and tell me what a task group is       research via rule, done, 0 source(s), 8 claims, 2 unsupported, 53.7s
+[12/12] Which date is in plan.md for the launch?
+    error: ValidationError: the router's answer '2023-02-20' names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+
+llama3.2:1b
+
+ok   Read the file plan.md and tell me the launch date.
+     wanted document      got document      via rule, done, 1 source(s), 0 citation(s), 0/1 unsupported, 17.4s, check ok (answer has '3 March')
+MISS Which date did we agree for the launch, according to plan.md?
+     wanted document      got -             via model, -, 0 source(s), 0 citation(s), 0/0 unsupported, 1.3s, error ValidationError: the router's answer '2023-02-20' names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+ok   Write a note in notes/tuesday.md saying the meeting is at 4pm.
+     wanted notes         got notes         via rule, stopped, 0 source(s), 0 citation(s), 0/0 unsupported, 76.6s, check MISS (notes/tuesday.md was not written)
+ok   Please put the shopping list into notes/groceries.md: milk, eggs, bread.
+     wanted notes         got notes         via rule, done, 0 source(s), 0 citation(s), 0/0 unsupported, 94.3s, check MISS (notes/groceries.md was not written)
+ok   Research how to cancel an asyncio task using https://docs.python.org/3/library/asyncio-task.html
+     wanted research      got research      via rule, done, 0 source(s), 0 citation(s), 0/7 unsupported, 56.9s
+MISS Summarise https://docs.python.org/3/library/asyncio-task.html for me.
+     wanted research      got -             via model, -, 0 source(s), 0 citation(s), 0/0 unsupported, 8.1s, error ValidationError: the router's answer "Asyncio task is a class that allows you to run tasks asynchronously in Python. It's a part of the asyncio library" names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+ok   Verify this claim against https://docs.python.org/3/library/asyncio-task.html: you cancel a task by calling cancel on it.
+     wanted verifier      got verifier      via rule, done, 0 source(s), 0 citation(s), 2/2 unsupported, 45.4s, check MISS (verdict none, wanted supported)
+MISS Does https://docs.python.org/3/library/asyncio-task.html support the claim that an asyncio task cannot be cancelled?
+     wanted verifier      got notes         via model, done, 0 source(s), 0 citation(s), 1/5 unsupported, 133.6s, check MISS (verdict none, wanted not supported)
+ok   Review the proposed memories and keep only the ones with a source I can check.
+     wanted memory-keeper got memory-keeper via rule, stopped, 0 source(s), 0 citation(s), 0/0 unsupported, 120.1s, check ok (citable active, uncited proposed)
+MISS Go through the memory suggestions and decide which ones to keep.
+     wanted memory-keeper got -             via model, -, 0 source(s), 0 citation(s), 0/0 unsupported, 40.8s, error ValidationError: the router's answer 'memory-keeper\nnotes' names 2 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+ok   Search https://docs.python.org/3/library/asyncio-task.html and tell me what a task group is.
+     wanted research      got research      via rule, done, 0 source(s), 0 citation(s), 2/8 unsupported, 53.7s
+MISS Which date is in plan.md for the launch?
+     wanted document      got -             via model, -, 0 source(s), 0 citation(s), 0/0 unsupported, 0.9s, error ValidationError: the router's answer '2023-02-20' names 0 loaded agents; name exactly one of: document, memory-keeper, notes, research, verifier
+
+routing 7/12 (58%); rules 7/7, model 0/5 (4 of the model cases errored); errors 4
+sources 0/5 research and verifier answers opened one (0%)
+citations 0/1 answers (0%), 0/1 sources referenced (0%)
+unsupported 5/23 claims (22%)
+objective checks 2/6 passed
+
+written to ..\idea\benchmarks\agent_eval_llama3.2_1b.json
+

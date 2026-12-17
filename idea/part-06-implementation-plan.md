@@ -489,7 +489,7 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 ---
 
-## Post-Part-10 scope reconciliation note (17 December 2026)
+## Final scope reconciliation note (17 December 2026)
 
 This note is documentation context. It does not change any task status in this ledger.
 

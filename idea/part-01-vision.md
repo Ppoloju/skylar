@@ -145,7 +145,7 @@ Your new requirements override earlier choices. This table is the summary.
 
 ---
 
-## Post-Part-10 scope reconciliation update (17 December 2026)
+## Final scope reconciliation update (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

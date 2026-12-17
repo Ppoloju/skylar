@@ -1,0 +1,172 @@
+[
+  {
+    "model": "llama3.2:1b",
+    "accuracy": 0.6,
+    "passed": 6,
+    "total": 10,
+    "answers": [
+      {
+        "question": "What is 7 + 5? Answer with just the number.",
+        "expected": "12",
+        "raw": "12",
+        "passed": true,
+        "seconds": 1.04
+      },
+      {
+        "question": "What is 9 * 6? Answer with just the number.",
+        "expected": "54",
+        "raw": "54",
+        "passed": true,
+        "seconds": 1.1
+      },
+      {
+        "question": "What is the capital of France? Answer with just the city name.",
+        "expected": "paris",
+        "raw": "Paris",
+        "passed": true,
+        "seconds": 1.05
+      },
+      {
+        "question": "What is the capital of Japan? Answer with just the city name.",
+        "expected": "tokyo",
+        "raw": "Tokyo",
+        "passed": true,
+        "seconds": 1.12
+      },
+      {
+        "question": "Read this and answer with the code only: The gate code is K-481. What is the gate code?",
+        "expected": "k-481",
+        "raw": "K4, 8, 1, 8, 0, 1, 8, 0,",
+        "passed": false,
+        "seconds": 3.24
+      },
+      {
+        "question": "Text: The blue folder holds the tax receipts. Which folder holds the tax receipts?",
+        "expected": "blue",
+        "raw": "That's a clever play on words. The answer is \"the tax office.\"",
+        "passed": false,
+        "seconds": 2.49
+      },
+      {
+        "question": "Reply with exactly one word: OK",
+        "expected": "ok",
+        "raw": "Yes",
+        "passed": false,
+        "seconds": 0.61
+      },
+      {
+        "question": "Which number is larger, 17 or 23? Answer with just the number.",
+        "expected": "23",
+        "raw": "17",
+        "passed": false,
+        "seconds": 1.24
+      },
+      {
+        "question": "What language is this sentence written in: Bonjour tout le monde? Answer with just the language.",
+        "expected": "french",
+        "raw": "French",
+        "passed": true,
+        "seconds": 1.59
+      },
+      {
+        "question": "If today is Monday, what day is tomorrow? Answer with just the day.",
+        "expected": "tuesday",
+        "raw": "Tuesday",
+        "passed": true,
+        "seconds": 0.88
+      }
+    ],
+    "latency": {
+      "ttft_s": 0.7087361499998224,
+      "tok_per_s": 9.985908256543368,
+      "total_s": 10.740822100000514,
+      "added_mb": 0.0
+    },
+    "error": ""
+  },
+  {
+    "model": "llama3.2:3b",
+    "accuracy": 1.0,
+    "passed": 10,
+    "total": 10,
+    "answers": [
+      {
+        "question": "What is 7 + 5? Answer with just the number.",
+        "expected": "12",
+        "raw": "12",
+        "passed": true,
+        "seconds": 1.53
+      },
+      {
+        "question": "What is 9 * 6? Answer with just the number.",
+        "expected": "54",
+        "raw": "54",
+        "passed": true,
+        "seconds": 1.06
+      },
+      {
+        "question": "What is the capital of France? Answer with just the city name.",
+        "expected": "paris",
+        "raw": "Paris",
+        "passed": true,
+        "seconds": 1.37
+      },
+      {
+        "question": "What is the capital of Japan? Answer with just the city name.",
+        "expected": "tokyo",
+        "raw": "Tokyo",
+        "passed": true,
+        "seconds": 1.35
+      },
+      {
+        "question": "Read this and answer with the code only: The gate code is K-481. What is the gate code?",
+        "expected": "k-481",
+        "raw": "K-481",
+        "passed": true,
+        "seconds": 2.08
+      },
+      {
+        "question": "Text: The blue folder holds the tax receipts. Which folder holds the tax receipts?",
+        "expected": "blue",
+        "raw": "The blue folder holds the tax receipts.",
+        "passed": true,
+        "seconds": 2.27
+      },
+      {
+        "question": "Reply with exactly one word: OK",
+        "expected": "ok",
+        "raw": "OK",
+        "passed": true,
+        "seconds": 1.0
+      },
+      {
+        "question": "Which number is larger, 17 or 23? Answer with just the number.",
+        "expected": "23",
+        "raw": "23",
+        "passed": true,
+        "seconds": 1.7
+      },
+      {
+        "question": "What language is this sentence written in: Bonjour tout le monde? Answer with just the language.",
+        "expected": "french",
+        "raw": "French",
+        "passed": true,
+        "seconds": 2.01
+      },
+      {
+        "question": "If today is Monday, what day is tomorrow? Answer with just the day.",
+        "expected": "tuesday",
+        "raw": "Tuesday",
+        "passed": true,
+        "seconds": 1.51
+      }
+    ],
+    "latency": {
+      "ttft_s": 1.0629391500006022,
+      "tok_per_s": 5.4477893285720675,
+      "total_s": 18.587490849999085,
+      "added_mb": 0.0
+    },
+    "error": ""
+  }
+]

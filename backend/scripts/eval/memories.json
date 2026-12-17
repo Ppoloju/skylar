@@ -1,0 +1,126 @@
+{
+  "items": [
+    {
+      "id": "front-key",
+      "text": "The spare front door key is with Mr. Alvarez at number 14."
+    },
+    {
+      "id": "back-key",
+      "text": "The spare back door key is with Mr. Alvarez at number 14 too."
+    },
+    {
+      "id": "boiler-code",
+      "text": "The boiler service code is HS-2094."
+    },
+    {
+      "id": "boiler-lookalike",
+      "text": "The boiler service number HS-2094 is written on the boiler in the kitchen, and the boiler service number should be quoted for the boiler service visit."
+    },
+    {
+      "id": "hotspot",
+      "text": "Nora's wifi hotspot is called Maple-Lantern."
+    },
+    {
+      "id": "permit",
+      "text": "The parking permit for the blue car expires in November."
+    },
+    {
+      "id": "dentist",
+      "text": "The dentist appointment is on the first Thursday of each month."
+    },
+    {
+      "id": "policy",
+      "text": "The insurance policy number is POL-88231."
+    },
+    {
+      "id": "policy-lookalike",
+      "text": "The insurance policy number POL-88231 is the insurance policy number for the insurance policy, so quote the insurance policy number on the insurance policy form."
+    },
+    {
+      "id": "locker",
+      "text": "The parcel locker code for the station is 7742."
+    },
+    {
+      "id": "eyedrops",
+      "text": "Doctor Osei prescribed the eye drops."
+    },
+    {
+      "id": "library",
+      "text": "The library card PIN is 5091."
+    },
+    {
+      "id": "solar",
+      "text": "The rooftop solar inverter is model Sunny-7K."
+    },
+    {
+      "id": "plumber",
+      "text": "The landlord's plumber is called Ravi."
+    },
+    {
+      "id": "greenhouse",
+      "text": "The greenhouse watering timer runs at 06:30."
+    }
+  ],
+  "questions": [
+    {
+      "question": "Where is the spare front door key?",
+      "expected": "front-key",
+      "answer": "Alvarez"
+    },
+    {
+      "question": "What is the boiler service code, and where is it written?",
+      "expected": "boiler-code",
+      "answer": "HS-2094"
+    },
+    {
+      "question": "What is the name of Nora's wifi hotspot?",
+      "expected": "hotspot",
+      "answer": "Maple-Lantern"
+    },
+    {
+      "question": "When does the parking permit for the blue car expire?",
+      "expected": "permit",
+      "answer": "November"
+    },
+    {
+      "question": "When is the dentist appointment?",
+      "expected": "dentist",
+      "answer": "first Thursday"
+    },
+    {
+      "question": "What is the insurance policy number?",
+      "expected": "policy",
+      "answer": "POL-88231"
+    },
+    {
+      "question": "What is the parcel locker code for the station?",
+      "expected": "locker",
+      "answer": "7742"
+    },
+    {
+      "question": "Who prescribed the eye drops?",
+      "expected": "eyedrops",
+      "answer": "Osei"
+    },
+    {
+      "question": "What is the library card PIN?",
+      "expected": "library",
+      "answer": "5091"
+    },
+    {
+      "question": "Which solar inverter model is on the roof?",
+      "expected": "solar",
+      "answer": "Sunny-7K"
+    },
+    {
+      "question": "Who is the landlord's plumber?",
+      "expected": "plumber",
+      "answer": "Ravi"
+    },
+    {
+      "question": "What time does the greenhouse watering timer run?",
+      "expected": "greenhouse",
+      "answer": "06:30"
+    }
+  ]
+}
