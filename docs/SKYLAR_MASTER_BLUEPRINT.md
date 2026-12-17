@@ -294,7 +294,7 @@ Two registers: Part 3 [`RISK_REGISTER.md`](research/RISK_REGISTER.md) (R01–R22
 Canonical: [`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md) — **all pending**:
 
 - **D1** E11 `skylar-module-research` boundary (proposed approve) · **D2** 28-module/29-repo target with staged creation · **D3** SentinelMind inside M14 mock-only · **D4** DevPilot inside M12 (Option B) · **D5** Contract v1 + Part 3 additions, Wave 0 freeze · **D6** scoped per-module bearer tokens · **D7** per-module tech stacks / SQLite-first · **D8** Waves 0–4 order · **D9** MCP optional/off · **D10** repo names + docs layout.
-- **Q1–Q17** open in the register (baseline lint fix, licence, visibility, ports, Phoenix, scanners, Corsair/Hindsight identity, Wave 1A scope, Oracle VM, repo profiles, M14 timing, research route, HSTS, Phase 6B, no-coauthor workflow, uncommitted files). Factual note: the files Q17 asked about were committed in `8b8920c`; the register entry itself remains open pending user disposition.
+- **Q1–Q17**: Q1, Q13, Q14, Q16 and Q17 resolved 17 December 2026 (lint fixed, research documented library-only, HSTS gated on TLS, no-coauthor/A5 implemented, uncommitted files committed); Q2–Q12 and Q15 remain open (licence, visibility, ports, Phoenix, scanners, Corsair/Hindsight identity, Wave 1A scope, Oracle VM, repo profiles, M14 timing, Phase 6B art/mic proof).
 - Part 6 reconciliation: no status changes; new Part 6 findings registered separately in [`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md) — none promoted into Q-register without user approval.
 
 ## 33. Source-of-truth policy
@@ -323,7 +323,7 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 
 - **Nothing modular is implemented.** All E/M modules, contract v1, registry, adapters, DevPilot, SentinelMind are proposals pending approvals.
 - D1–D10 and Q1–Q17 all pending; Contract v1 draft; no module repo exists.
-- Known code/doc drift (research not wired, HSTS, stale `idea/README.md` status line) is recorded, not fixed — owned by Roadmap A. (`tasks.py check` no longer fails — verified 2026-12-17.)
+- Remaining known drift: the research package is not wired to `/api/research` or the UI — documented as library-only used through `open_url`; wiring is a feature decision, not a doc error. HSTS now emits only when TLS is configured and `idea/README.md` carries the current status (both fixed 17 December 2026). (`tasks.py check` passes — verified 2026-12-17.)
 - Benchmark evidence remains single-machine small-n; all benchmark files are now committed.
 - Effort estimates have wide error bars; free-tier quotas are point-in-time snapshots (access date 2026-12-16).
 - Part 6 found additional consistency items — see the contradiction/gap register in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) and related Part 6 docs.

@@ -166,8 +166,9 @@ telemetry, and any network calls. End with a proposed migration order. Do not co
 
 ### 15.7 Progress ledger
 
-Status on 29 November 2026. `Tested` means a passing check covers it; the evidence for each phase is
-in Section 16, and Appendix J carries the per-feature detail.
+Status on 29 November 2026; rows 8 to 12 refreshed on 17 December 2026. `Tested` means a
+passing check covers it; the evidence for each phase is in Section 16, and Appendix J carries
+the per-feature detail.
 
 | Phase | Name | Status |
 |---|---|---|
@@ -181,15 +182,16 @@ in Section 16, and Appendix J carries the per-feature detail.
 | 6 | Voice | Tested. 6.8 (wake word) stays optional and unbuilt |
 | 6B | Avatar | In progress. Sky is drawn in code with six poses; the Figma artwork (6B.1 to 6B.7) is not started |
 | 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015) |
-| 8 | Web research | Next |
-| 9 | Safe tools and agent loop | Not started |
-| 10 | Small agents, task board and coordinator | Not started |
-| 11 | Hardening and acceptance | Not started |
-| 12 | Other devices | Later, after Phase 11 |
+| 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests). Honest gap: not wired to the API or UI — it runs through the `open_url` tool only (Q13) |
+| 9 | Safe tools and agent loop | Tested |
+| 10 | Small agents, task board and coordinator | Tested |
+| 11 | Hardening and acceptance | Tested, with recorded gaps: the PostgreSQL restore path is untested, backups are encrypted (task 7), and HSTS is sent only when TLS is configured (Q14) |
+| 12 | Other devices | In progress. 12.1 (responsive UI) done; the rest later, after Phase 11 |
 
 Measured, not assumed: 2.5 s from question to first spoken word against a 5 s target; 12 of 12
-retrieval questions right against an 80 percent target; 240 Python tests and 27 component tests with
-no network and no model cost.
+retrieval questions right against an 80 percent target. As of 17 December 2026 the backend suite
+is 725 tests plus 1 skip, with ruff, format and mypy clean; the frontend adds Vitest and
+Playwright suites.
 
 Honest gaps: the Memory and Knowledge tabs and the citation lists are covered by component tests and
 the Playwright chat run, but were not clicked through by hand in a browser; the browser microphone

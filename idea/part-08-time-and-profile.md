@@ -229,7 +229,7 @@ are written up as measurements to read rather than reproduce (`modules/sentinelm
 - Implementation is not authorised.
 - Wave 0 is not established.
 - D1-D10 remain pending.
-- Q1-Q17 remain open.
+- Q2-Q12 and Q15 remain open; Q1, Q13, Q14, Q16 and Q17 were resolved on 17 December 2026.
 
 #### Time and capacity
 

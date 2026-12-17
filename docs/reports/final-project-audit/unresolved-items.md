@@ -22,3 +22,7 @@ Preserved open items. None closed by this audit; none invented resolutions.
 - Implementation remains blocked: no blanket authorisation; first slice (E03 fake-provider extraction) is proposed-only with blockers.
 - Reference catalogue is research-only; no adoption approved; licence/maintenance rechecks required before any reuse.
 - SentinelMind mock-only until Phase 12 + M14 base; DevPilot read-only.
+
+## Update — 17 December 2026
+
+Resolved after this audit: Q1, Q13, Q14, Q16 and Q17 in the register; A5 implemented (`no-coauthor.yml`, `scripts/sync_agent_rules.py` + generated rule files, `.githooks/commit-msg`, `install_hooks.ps1`, CI drift check); HSTS now emitted only when TLS is configured; `ANTHROPIC_API_KEY` documented as reserved; `idea/README.md`, `idea/part-05` §15.7 and ledger rows 5/11 corrected. Still open: D1–D10, Q2–Q12, Q15, Q18–Q20, ADR-019–026 conflicts, draft contract, Wave 0, PostgreSQL/live-check verifications, Jules EOL.

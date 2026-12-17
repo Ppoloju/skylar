@@ -858,5 +858,5 @@ These matter mostly for later phases, but plan for them now.
 
 - SentinelMind is specified but not built. It stays in M14 and defensive-only.
 - DevPilot is in M12 and is read-only by default.
-- A5 is absent. The no-coauthor policy remains manual.
-- HSTS remains documented but absent from inspected backend security headers.
+- A5 was absent when this was written; resolved 17 December 2026 — `no-coauthor.yml`, `sync_agent_rules.py` and the generated rule files now exist.
+- HSTS was absent when this was written; resolved 17 December 2026 — `SecurityHeaders` emits it only when TLS is configured (Q14).
