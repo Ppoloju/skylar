@@ -50,12 +50,22 @@ SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
     ("Permissions-Policy", "microphone=(self), camera=(), geolocation=()"),
 )
 
+# Sent only when the app itself terminates TLS (SKYLAR_TLS_CERT/SKYLAR_TLS_KEY):
+# over plain HTTP a browser ignores it, so emitting it always would claim a
+# guarantee the current connection does not have.
+HSTS_HEADER = ("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+
 
 class SecurityHeaders:
-    """Add `SECURITY_HEADERS` to every HTTP response, whatever its status."""
+    """Add `SECURITY_HEADERS` to every HTTP response, whatever its status.
 
-    def __init__(self, app: ASGIApp) -> None:
+    `hsts` adds the transport-security header; pass `settings.tls_enabled` so the
+    header appears exactly when uvicorn serves the app over HTTPS.
+    """
+
+    def __init__(self, app: ASGIApp, *, hsts: bool = False) -> None:
         self.app = app
+        self.headers = (*SECURITY_HEADERS, HSTS_HEADER) if hsts else SECURITY_HEADERS
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -68,7 +78,7 @@ class SecurityHeaders:
                     **message,
                     "headers": [
                         *message.get("headers", []),
-                        *[(name.encode(), value.encode()) for name, value in SECURITY_HEADERS],
+                        *[(name.encode(), value.encode()) for name, value in self.headers],
                     ],
                 }
             await send(message)

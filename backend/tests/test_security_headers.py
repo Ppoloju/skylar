@@ -74,6 +74,30 @@ def test_the_policy_allows_this_origin_only(tmp_path: Path) -> None:
     assert "base-uri 'none'" in policy
 
 
+def test_hsts_is_sent_only_when_tls_is_configured(tmp_path: Path) -> None:
+    """Plain HTTP must not claim transport security it does not have."""
+    plain = _client(tmp_path).get("/health", headers=AUTH)
+    assert "strict-transport-security" not in plain.headers
+
+    cert, key = tmp_path / "cert.pem", tmp_path / "key.pem"
+    cert.write_text("cert")
+    key.write_text("key")
+    settings = Settings(
+        provider="fake",
+        model="fake-1",
+        database_url=f"sqlite+aiosqlite:///{(tmp_path / 'tls.db').as_posix()}",
+        access_token=TOKEN,
+        embedding_provider="hashing",
+        tls_cert=cert,
+        tls_key=key,
+    )
+    asyncio.run(prepare_database(settings.db_url))
+    client = TestClient(create_app(settings, provider=FakeProvider("hi")))
+
+    response = client.get("/health", headers=AUTH)
+    assert response.headers["strict-transport-security"] == "max-age=31536000; includeSubDomains"
+
+
 def test_the_hosted_docs_and_schema_are_not_served(tmp_path: Path) -> None:
     """/docs, /redoc and /openapi.json take no token, so this app serves none."""
     client = _client(tmp_path)

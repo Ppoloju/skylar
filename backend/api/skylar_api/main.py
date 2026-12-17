@@ -480,7 +480,7 @@ def create_app(
     )
     # Added last, so it is the outermost layer: a 401, a 413 or an error answer
     # carries the same policy as a normal one.
-    app.add_middleware(SecurityHeaders)
+    app.add_middleware(SecurityHeaders, hsts=settings.tls_enabled)
 
     def require_not_halted() -> None:
         """Refuse new work while the kill switch is on."""
