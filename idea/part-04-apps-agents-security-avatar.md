@@ -509,7 +509,7 @@ A transparent, always-on-top window lets Sky live on your desktop. It needs a de
 
 ---
 
-## Final scope reconciliation update (17 December 2026)
+## Current scope (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

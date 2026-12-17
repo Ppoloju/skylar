@@ -358,7 +358,7 @@ commit message suggested (or made if asked) following the commit rules.
 
 ---
 
-## Final scope reconciliation update (17 December 2026)
+## Current scope (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

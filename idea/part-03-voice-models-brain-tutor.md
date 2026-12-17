@@ -446,7 +446,7 @@ Your learning data (mistakes, scores, confidence) is stored in the vault, used o
 
 ---
 
-## Final scope reconciliation update (17 December 2026)
+## Current scope (17 December 2026)
 
 This section adds the current documented scope. It does not remove or replace the original text above.
 

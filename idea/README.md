@@ -6,7 +6,7 @@ step by step from scratch.**
 | | |
 |---|---|
 | Version | 2.0 (ten-part structure). The content is the 1.6 text, split and re-linked |
-| Date | 2 December 2026 |
+| Date | 17 December 2026 |
 | Status | **Working prototype.** Phases 0 to 7 are built and tested. `cd backend && uv run python scripts/tasks.py check` (ruff, format check, mypy, pytest) passed on 2 Dec 2026 with **257 Python tests**. Phase 8 is next. A `[X]` box means done **and** its own check passed |
 | Source of truth | **This folder.** It replaces the single `idea.md` (4,408 lines) split on 2 Dec 2026 into the ten parts below. Nothing else in the repository defines scope |
 | Cost rule | Free only. No paid services, no API keys from other companies |
@@ -96,7 +96,18 @@ skylar/
 
 ---
 
-## Scope status after Part 10 (added 17 December 2026)
+## What changed on 17 December 2026
+
+- The specification now records the current modular scope: E01-E11 existing
+  functionality and M01-M17 proposed modules.
+- Repository, tool, security, SentinelMind, DevPilot and reference-repository
+  governance are documented in the ten parts and `docs/`.
+- The idea scope reconciliation added a capability matrix and reports under
+  `docs/reports/post-part-10/idea-scope-reconciliation/`.
+- The Part 11 final audit committed the documentation changes.
+- No application code or implementation status changed.
+
+## Current scope status (17 December 2026)
 
 The original monolithic `idea/idea.md` was split into the ten parts above on
 2 December 2026. It is not recreated as a single file. This README is the
@@ -146,7 +157,7 @@ When an approved scope change is made:
 
 ---
 
-## Modules division (added 17 December 2026)
+## Modules division (17 December 2026)
 
 The detailed modules division is recorded in `idea/part-05-repository-and-setup.md`.
 
