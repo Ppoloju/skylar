@@ -349,3 +349,16 @@ Implementation is not authorised. The final master plan remains subject to D1–
 Part 9 results remain unchanged: 25 `PASS`, 14 `DRY_RUN`, 4 `BLOCKED`, 1 `UNAVAILABLE`, 0 `FAIL`.
 
 Part 10 package index: [`docs/roadmap/part-10/README.md`](roadmap/part-10/README.md).
+
+---
+
+## External open-source reference-repository governance (post-Part-10)
+
+- Canonical catalogue location: `docs/research/reference-repositories/`.
+- Master register: `docs/research/reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md`.
+- User-starred references are marked `USER_STARRED_REFERENCE`. This status records user interest only. It does not approve adoption, licence use, dependency use, code copying or integration.
+- The eight user-starred references are Paperclip, OpenJarvis, Future AGI, Zphisher, FalkorDB, Corsair, OLMES and Hindsight.
+- `100_days_100_web_project` is explicitly excluded from the reference catalogue.
+- Zphisher is restricted to defensive security research only. Do not run the toolkit, deploy phishing pages, collect credentials, capture tokens, create credential-harvesting infrastructure, provide operational phishing instructions or use it against real users or systems.
+- Every module task packet must include a reference-research section. Implementation owners must recheck current maintenance, licence and architecture status before reuse.
+- No reference repository is a SKYLAR repository, dependency, approved adoption or integrated component unless a separate evaluation and approval record exists.

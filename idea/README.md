@@ -93,3 +93,53 @@ skylar/
   22.4 (Part 8); the measurements it produced are kept in `idea/benchmarks/`.
 - The machine, free-GPU and agentic-AI decisions moved to `setup/`, outside the
   specification, because they describe the hardware rather than the product.
+
+---
+
+## Scope status after Part 10 (added 17 December 2026)
+
+The original monolithic `idea/idea.md` was split into the ten parts above on
+2 December 2026. It is not recreated as a single file. This README is the
+scope index, and the ten parts remain the detailed specification.
+
+Current scope authority:
+
+1. `idea/README.md` — scope index and reading guide.
+2. `idea/part-01-vision.md` to `idea/part-10-appendices-g-m.md` — detailed
+   product, machine, voice, apps, repository, implementation, costs, time and
+   appendices.
+3. `idea/part-06-implementation-plan.md` — the only implementation ledger.
+4. `docs/SKYLAR_MASTER_BLUEPRINT.md` — consolidated architecture and planning
+   index.
+5. `docs/roadmap/part-10/` — final planning and readiness package.
+6. `docs/research/reference-repositories/` — external reference catalogue.
+
+Scope classifications used across the project:
+
+- `Existing`: verified in the current project.
+- `Approved`: accepted as project scope.
+- `Planned`: included in an established plan but not implemented.
+- `Proposed`: candidate capability or design without required approval.
+- `Deferred`: intentionally postponed.
+- `Unresolved`: final status still uncertain.
+- `Historical`: retained for traceability but no longer current scope.
+
+The modular architecture (E01-E11 existing functionality and M01-M17 proposed
+modules), repository governance, six-tool AI development governance, absolute
+no-coauthor governance, SentinelMind and DevPilot boundaries, and the
+reference-repository catalogue are documented in `docs/`. They are not
+implemented unless the ledger says otherwise.
+
+## Scope maintenance rule
+
+When an approved scope change is made:
+
+1. Update the affected `idea/part-*.md` file.
+2. Update `idea/README.md` if the index or scope status changes.
+3. Update `docs/SKYLAR_MASTER_BLUEPRINT.md` and the relevant roadmap or
+   architecture document.
+4. Record the decision in the decision register or ADR log.
+5. Update the reconciliation package under
+   `docs/reports/post-part-10/idea-scope-reconciliation/`.
+6. Do not change task status in `idea/part-06-implementation-plan.md` unless the
+   task's own verification has passed.

@@ -81,3 +81,7 @@ No branch is blocked. Limitations are listed in each document and in the final r
 - No existing file was moved or renamed.
 - No implementation status changed in the Phase ledger.
 - No secret value was read into a report. Sensitive files remain identified by path only.
+
+## External reference repositories
+
+Canonical catalogue: [`reference-repositories/README.md`](reference-repositories/README.md). Master register: [`reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md`](reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md).
