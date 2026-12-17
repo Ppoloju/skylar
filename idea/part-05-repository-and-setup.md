@@ -190,7 +190,7 @@ the per-feature detail.
 
 Measured, not assumed: 2.5 s from question to first spoken word against a 5 s target; 12 of 12
 retrieval questions right against an 80 percent target. As of 17 December 2026 the backend suite
-is 725 tests plus 1 skip, with ruff, format and mypy clean; the frontend adds Vitest and
+is 726 tests plus 1 skip, with ruff, format and mypy clean; the frontend adds Vitest and
 Playwright suites.
 
 Honest gaps: the Memory and Knowledge tabs and the citation lists are covered by component tests and
