@@ -487,13 +487,11 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 ---
 
----
-
-## Current readiness note (17 December 2026)
+### Current readiness note (17 December 2026)
 
 This note is documentation context. It does not change any task status in this ledger.
 
-### Current readiness
+#### Current readiness
 
 - Part 10 status is `READY_WITH_EXPLICIT_PRECONDITIONS`.
 - Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.
@@ -501,7 +499,7 @@ This note is documentation context. It does not change any task status in this l
 - M01-M17 remain proposed.
 - E01-E11 remain existing functionality boundaries.
 
-### Implementation gate
+#### Implementation gate
 
 Implementation remains blocked until:
 

@@ -107,7 +107,7 @@ skylar/
 - The Part 11 final audit committed the documentation changes.
 - No application code or implementation status changed.
 
-## Current scope status (17 December 2026)
+### Current scope status (17 December 2026)
 
 The original monolithic `idea/idea.md` was split into the ten parts above on
 2 December 2026. It is not recreated as a single file. This README is the
@@ -141,6 +141,22 @@ no-coauthor governance, SentinelMind and DevPilot boundaries, and the
 reference-repository catalogue are documented in `docs/`. They are not
 implemented unless the ledger says otherwise.
 
+### Modules division (17 December 2026)
+
+The detailed modules division is recorded in `idea/part-05-repository-and-setup.md`.
+
+#### Existing functionality
+
+E01-E11: central web app, agents, model routing, memory, documents, voice, integrations, evaluation, security, data and storage, core infrastructure.
+
+#### Proposed modules
+
+M01-M17: LLM optimisation, evaluation, adaptive memory, multimodal, multilingual, browser automation, federated learning, MLOps, RAG, video and anomaly, LLM benchmarking, DevPilot, coding agents, SentinelMind, security and governance, agentic voice, advanced voice.
+
+#### Module rule
+
+The central platform remains the integration and orchestration authority. Modules own their internal implementation and communicate through versioned contracts.
+
 ## Scope maintenance rule
 
 When an approved scope change is made:
@@ -157,18 +173,4 @@ When an approved scope change is made:
 
 ---
 
-## Modules division (17 December 2026)
 
-The detailed modules division is recorded in `idea/part-05-repository-and-setup.md`.
-
-### Existing functionality
-
-E01-E11: central web app, agents, model routing, memory, documents, voice, integrations, evaluation, security, data and storage, core infrastructure.
-
-### Proposed modules
-
-M01-M17: LLM optimisation, evaluation, adaptive memory, multimodal, multilingual, browser automation, federated learning, MLOps, RAG, video and anomaly, LLM benchmarking, DevPilot, coding agents, SentinelMind, security and governance, agentic voice, advanced voice.
-
-### Module rule
-
-The central platform remains the integration and orchestration authority. Modules own their internal implementation and communicate through versioned contracts.

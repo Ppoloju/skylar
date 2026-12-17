@@ -1315,13 +1315,9 @@ worth remembering for P1.
 - **No code was copied**, and `reference/` stays excluded from lint, types, tests, secret
   scanning, CI and editor search.
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Additional governance records
+#### Additional governance records
 
 - Six development tools are selected: Freebuff, Devin, GitHub Copilot, GitHub Codespaces, Antigravity, and Google Jules.
 - A5 is absent. The no-coauthor policy remains manual.
@@ -1332,7 +1328,7 @@ This section adds the current documented scope. It does not remove or replace th
 - `100_days_100_web_project` remains excluded.
 - Zphisher remains restricted to defensive research.
 
-### Scope classification
+#### Scope classification
 
 - Existing, approved, planned, proposed, deferred, unresolved, and historical items remain distinct.
 - No proposed module is described as implemented.

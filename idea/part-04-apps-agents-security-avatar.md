@@ -507,13 +507,9 @@ A transparent, always-on-top window lets Sky live on your desktop. It needs a de
 
 ---
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Application and agent scope
+#### Application and agent scope
 
 - E01 owns the central web application.
 - E02 owns agent orchestration and run control.
@@ -523,14 +519,14 @@ This section adds the current documented scope. It does not remove or replace th
 - M14 includes SentinelMind as specified but not built.
 - M15 is proposed for the security and governance layer.
 
-### DevPilot and SentinelMind
+#### DevPilot and SentinelMind
 
 - DevPilot is in M12. It is read-only by default.
 - SentinelMind is in M14. It is specified but not built.
 - SentinelMind is defensive-only.
 - Neither component expands its authority without approval.
 
-### Security and governance
+#### Security and governance
 
 - E09 owns security controls.
 - M15 is proposed for advanced security and governance.
@@ -538,7 +534,7 @@ This section adds the current documented scope. It does not remove or replace th
 - Module isolation and egress control remain required.
 - The no-coauthor policy is absolute and remains manual because A5 is absent.
 
-### Tool governance
+#### Tool governance
 
 - The selected six tools are Freebuff, Devin, GitHub Copilot, GitHub Codespaces, Antigravity, and Google Jules.
 - Responsibilities and handoffs are documented in `docs/DEVELOPMENT_TOOL_GOVERNANCE.md`.

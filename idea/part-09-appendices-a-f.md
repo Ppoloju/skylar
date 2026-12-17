@@ -844,13 +844,9 @@ These matter mostly for later phases, but plan for them now.
 - [] A restore from backup was tested
 - [] Audit log reviewed for unexpected actions
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Architecture of record
+#### Architecture of record
 
 - The central platform is the integration and orchestration authority.
 - E01-E11 are existing functionality boundaries.
@@ -858,7 +854,7 @@ This section adds the current documented scope. It does not remove or replace th
 - Module governance is documented in `docs/SKYLAR_MASTER_BLUEPRINT.md`.
 - The reference-repository catalogue is research only.
 
-### Security appendices
+#### Security appendices
 
 - SentinelMind is specified but not built. It stays in M14 and defensive-only.
 - DevPilot is in M12 and is read-only by default.

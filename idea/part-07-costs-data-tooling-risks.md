@@ -356,13 +356,9 @@ commit message suggested (or made if asked) following the commit rules.
 
 ---
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Data and storage scope
+#### Data and storage scope
 
 - E10 owns data, storage, and backup.
 - M08 is proposed for MLOps and data pipelines.
@@ -370,7 +366,7 @@ This section adds the current documented scope. It does not remove or replace th
 - M03 is proposed for adaptive memory and graph indexes.
 - M04 is proposed for multimodal content.
 
-### Data ownership rules
+#### Data ownership rules
 
 - Each module owns its private data.
 - Modules do not share private databases.
@@ -378,7 +374,7 @@ This section adds the current documented scope. It does not remove or replace th
 - Backup, export, deletion, and retention remain central platform duties.
 - Privacy and data ownership remain required.
 
-### Cost and risk controls
+#### Cost and risk controls
 
 - Mandatory infrastructure cost remains zero.
 - Heavy workloads run one at a time.

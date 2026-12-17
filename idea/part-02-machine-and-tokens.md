@@ -236,13 +236,9 @@ You can run Graphify on your **own code repositories** so a coding assistant rea
 
 ---
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Hardware and resource constraints
+#### Hardware and resource constraints
 
 - The project remains CPU-first.
 - The documented machine has 2 cores, 4 threads, 15.87 GB RAM, and Intel HD 620 graphics.
@@ -251,7 +247,7 @@ This section adds the current documented scope. It does not remove or replace th
 - Heavy workloads run one at a time.
 - Module resource classes are documented in `docs/architecture/MODULE_HARDWARE_FEASIBILITY.md`.
 
-### Token and context governance
+#### Token and context governance
 
 - Token economy remains a core constraint.
 - E03 owns runtime model and provider routing.
@@ -259,7 +255,7 @@ This section adds the current documented scope. It does not remove or replace th
 - M11 is proposed for LLM benchmarking.
 - Local models remain the default. Cloud mode stays optional and default-off.
 
-### Resource ownership
+#### Resource ownership
 
 - E04 owns memory records.
 - E05 owns document chunks and citations.

@@ -338,17 +338,13 @@ Nothing in the pack was running code, and nothing in it was needed to run the re
 
 ---
 
----
+### Current scope (17 December 2026)
 
-## Current scope (17 December 2026)
-
-This section adds the current documented scope. It does not remove or replace the original text above.
-
-### Modules division
+##### Modules division
 
 SKYLAR uses a central platform plus independent modules.
 
-#### Existing functionality (E01-E11)
+##### Existing functionality (E01-E11)
 
 - E01: Central web application.
 - E02: Agent orchestration and run control.
@@ -362,7 +358,7 @@ SKYLAR uses a central platform plus independent modules.
 - E10: Data, storage, and backup.
 - E11: Core platform infrastructure.
 
-#### Proposed modules (M01-M17)
+##### Proposed modules (M01-M17)
 
 - M01: LLM optimisation experiments.
 - M02: Evaluation and benchmarking extensions.
@@ -382,7 +378,7 @@ SKYLAR uses a central platform plus independent modules.
 - M16: Agentic voice and multimodal interaction.
 - M17: Advanced voice interaction.
 
-### Repository governance
+##### Repository governance
 
 - Module repositories use the name format `skylar-module-<module-name>`.
 - The central repository uses `skylar/modules/skylar-module-<module-name>/`.
@@ -390,7 +386,7 @@ SKYLAR uses a central platform plus independent modules.
 - Repositories are created only through approval gates.
 - No uncreated repository or submodule is claimed to exist.
 
-### Module rules
+##### Module rules
 
 - The central platform remains the orchestration authority.
 - Modules own their internal implementation.
