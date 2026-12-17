@@ -42,7 +42,7 @@ The modular ecosystem extends this vision: each capability becomes an independen
 
 ## 3. Existing SKYLAR baseline
 
-Verified live state (final audit, 2026-12-17): branch `main` @ `899e97b`, working tree clean — all prior uncommitted work (docs tree, benchmark JSONs, eval scripts, ADR-019..026) was committed across `e55c1e4`–`899e97b` (`verified` via `git status`/`git log`).
+Verified live state (final audit, 2026-12-17; HEAD has since advanced to `1a87f45` with the documentation-error resolution commits — tree clean, `verified` via `git status`/`git log`): branch `main`, all prior uncommitted work (docs tree, benchmark JSONs, eval scripts, ADR-019..026) committed across `e55c1e4`–`899e97b`, plus the Q1/Q13/Q14/Q16/Q17 resolutions and A5 tooling in `9b9c01c`–`1a87f45`.
 
 Existing monolith (per Part 1 audit, `agent_reported` test evidence):
 
@@ -59,7 +59,7 @@ Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PAR
 
 - Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; hardening tasks 1–24 done; Phase 12.1–12.4 done, 12.5–12.8 and Gate 12 open; 6B Figma tasks open. **Ledger untouched by Parts 1–6.**
 - Prototype tag: `v0.1-prototype`.
-- Test baseline (`verified` 2026-12-17 by direct run): `tasks.py check` **passes** — ruff clean, `ruff format` 183 files clean, mypy clean on 63 files, pytest **725 passed / 1 skipped** (~114s). Earlier reports of a ruff failure on the eval scripts are stale: the scripts were committed in `8b8920c` and are lint-clean. Frontend: 51 Vitest + 14 Playwright per Part 1/4 reports (`agent_reported`, not re-run). Roadmap A task A1's original premise no longer holds — the roadmap document itself is unchanged (historical).
+- Test baseline (`verified` 2026-12-17 by direct run): `tasks.py check` **passes** — ruff clean, `ruff format` 183 files clean, mypy clean on 63 files, pytest **726 passed / 1 skipped** (~157s; 725 before the HSTS test was added on 17 Dec). Earlier reports of a ruff failure on the eval scripts are stale: the scripts were committed in `8b8920c` and are lint-clean. Frontend: 51 Vitest + 14 Playwright per Part 1/4 reports (`agent_reported`, not re-run). Roadmap A task A1's original premise no longer holds — the roadmap document itself is unchanged (historical).
 - Stale docs noted by Part 1: `idea/README.md` status line and `part-05` §15.7 lag actual phase/test state (historical staleness; owned by Roadmap A A4).
 
 ## 5. Scope and requirements
@@ -335,6 +335,7 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 | 1.0 | 2026-12-16 | Created by Part 6: consolidated Parts 1–5 outputs into single navigable reference; no spec/ledger/code changes; report locations standardised to `docs/reports/part-NN/` |
 | 1.1 | 2026-12-17 | Updated by Part 10 final planning: Part 10 status section and reference-repository governance section added |
 | 1.2 | 2026-12-17 | Final project audit: refreshed stale git state (tree now clean @ `899e97b`), `tasks.py check` result (now passing: 725 tests), benchmark commit state, A1/Q17 factual notes; no scope or decision changes |
+| 1.3 | 2026-12-17 | Documentation-error resolution pass: Q1/Q13/Q14/Q16/Q17 resolved in the register; HSTS emitted only under TLS; A5 implemented (`no-coauthor.yml`, `sync_agent_rules.py`, `.githooks`, CI drift check); `idea/` ledgers and Appendix J refreshed to current state; test baseline now 726 |
 
 ---
 

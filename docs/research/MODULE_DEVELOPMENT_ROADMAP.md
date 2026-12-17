@@ -113,7 +113,7 @@ Scores: 5 = highest. "Reuse/learning/integration" is early value. "Risk" high sc
 - Create repository template, CI template, `.env.example`, `.gitignore`, security/licence docs.
 - Define central registry config schema and module token scopes.
 - Define Stage C verification report template.
-- Fix the baseline lint/format failure in untracked backend scripts only if the user asks; do not discard them.
+- ~~Fix the baseline lint/format failure in untracked backend scripts~~ — resolved 17 Dec 2026: the scripts are tracked, lint-clean and `tasks.py check` passes (Q1).
 
 **Gate:** user approval recorded; contract fixture tests pass in the central repo; no repository creation before approval.
 

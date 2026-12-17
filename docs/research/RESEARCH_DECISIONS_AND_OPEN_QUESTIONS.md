@@ -118,7 +118,7 @@ Access date: **2026-12-16**. Status: **decision register for user approval**. No
 
 | ID | Question | Current lean | Needed before |
 |---|---|---|---|
-| Q1 | Should the baseline lint/format failures in untracked `backend/scripts/eval_memory.py` and `model_compare.py` be fixed now? | Fix only when user asks; do not discard scripts | Next backend check / Part 4 start |
+| Q1 | Should the baseline lint/format failures in untracked `backend/scripts/eval_memory.py` and `model_compare.py` be fixed now? | **Resolved 17 Dec 2026** — scripts tracked in `8b8920c`, lint-clean, `tasks.py check` passes | — |
 | Q2 | Default licence for new module repos? | MIT unless dependency requires different; record third-party notices | Repository creation |
 | Q3 | Repository visibility? | Private first; publish only after licence/privacy review | Repository creation |
 | Q4 | Exact port allocation and data directory per module? | Registry config; loopback 127.0.0.1; isolated data dirs | Wave 0 contract/config |

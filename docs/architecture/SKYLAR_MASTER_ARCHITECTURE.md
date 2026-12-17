@@ -125,4 +125,4 @@ This architecture is not implemented.
 - The current backend is still a modular monolith with workspace packages.
 - The current API has no module registry and no generic `/capabilities` or `/execute` endpoints.
 - The current `modules/sentinelmind` folder is specification only and holds no runnable code.
-- Existing checks from Part 1: the backend check command is blocked by lint/format errors in two untracked scripts; mypy, pytest, frontend tests, build, Playwright and the security task passed when run separately.
+- Existing checks: `tasks.py check` passes end to end (ruff, format, mypy, pytest — 726 tests, verified 2026-12-17); frontend tests, build, Playwright and the security task also pass.

@@ -379,10 +379,10 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 - Deterministic fake evaluation, metric calculation, report schema, regression threshold behaviour, no-network run.
 
 **Can it separate without behaviour change?**
-- Partly. Scripts are independent but import packages in the monorepo and include untracked scripts with lint/format failures. Tests reference scripts.
+- Partly. Scripts are independent but import packages in the monorepo. Tests reference scripts. (The two scripts' lint/format failures were fixed and they are tracked since `8b8920c`; `tasks.py check` passes.)
 
 **Remaining work**
-- Fix lint/format issues in untracked scripts, package the runner, create a small HTTP/CLI contract, publish fixtures separately from private data.
+- Package the runner, create a small HTTP/CLI contract, publish fixtures separately from private data.
 
 ---
 
