@@ -4,14 +4,14 @@
 |---|---|
 | **Title** | SKYLAR Master Blueprint — consolidated project reference |
 | **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state for the remaining Master Development parts (7–10). |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Date** | 2026-12-17 |
-| **Status** | **Consolidated planning blueprint updated by Part 10 — final planning complete, implementation not authorised.** This is *not* final implementation authorisation, *not* an implementation ledger, and *not* a replacement for `idea/`. |
-| **Baseline** | `Ppoloju/skylar`, branch `main` @ `72edc70` ("Add per-device tokens with revoke and rate limit"), inspected 2026-12-16 |
+| **Status** | **Consolidated planning blueprint updated by Part 10 and the final project audit — final planning complete, implementation not authorised.** This is *not* final implementation authorisation, *not* an implementation ledger, and *not* a replacement for `idea/`. |
+| **Baseline** | `Ppoloju/skylar`, branch `main` @ `899e97b` ("docs(skylar): rename scope subsections to meaningful headings"), inspected 2026-12-17; original Part 6 baseline was `72edc70` (2026-12-16) |
 | **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/sentinelmind/`, all of `docs/` (architecture, research, roadmap, reports), and live `git status`/`git log` output |
 | **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. This blueprint summarises and links; detailed specifications stay in their canonical documents. Nothing here approves D1–D10 or Q1–Q17. No module repository exists; no module is implemented, verified or integrated. |
 | **Related documents** | [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
-| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation |
+| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims |
 
 **Evidence labels used below:** `verified` = checked against the live repository in this session; `documentation_only` = supported by documents/reports but not re-executed; `agent_reported` = claimed by a tool/agent, not independently confirmed; `unverified` = no evidence; `partially_verified` = some evidence confirmed, gaps remain.
 
@@ -27,8 +27,7 @@ The Master Development process (Parts 1–10) is evolving SKYLAR from a working 
 
 - The monolith exists and works: FastAPI backend + React frontend, chat, local LLM routing, voice, memory, document Q&A, agents, approval-gated tools, security controls, backups, device tokens, TLS config. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress ([`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md) — `verified` for file/git state; test results are `agent_reported` from that report's own runs).
 - The modular ecosystem is **entirely proposed**: 28 module repositories + central `skylar` = 29 repositories; **none created**. All architecture, research, roadmap and standards documents describe a target pending approvals D1–D10.
-- `docs/` (Parts 2–5 output) is **entirely untracked** in git — preserved, awaiting user commit decision.
-- Parts 1–5 are complete as planning/documentation stages. Part 6 (this consolidation) prepares Parts 7–10; it does not begin them.
+- All Master Development parts 1–10 are complete as planning/documentation stages; the working tree is clean at `899e97b` (`verified` 2026-12-17). A post-Part-10 documentation cleanup and `idea/` scope reconciliation were committed in `e203f6d`–`899e97b`.
 
 ## 2. Project vision and objectives
 
@@ -43,7 +42,7 @@ The modular ecosystem extends this vision: each capability becomes an independen
 
 ## 3. Existing SKYLAR baseline
 
-Verified live state (this session): branch `main` @ `72edc70`; modified `idea/benchmarks/agent_eval_llama3.2_1b.json` and `idea/part-10-appendices-g-m.md` (ADR-019..026 additions); untracked `docs/`, `backend/logs/`, `backend/scripts/eval/memories.json`, `backend/scripts/eval_memory.py`, `backend/scripts/model_compare.py`, `idea/benchmarks/model_compare.json`. All preserved untouched.
+Verified live state (final audit, 2026-12-17): branch `main` @ `899e97b`, working tree clean — all prior uncommitted work (docs tree, benchmark JSONs, eval scripts, ADR-019..026) was committed across `e55c1e4`–`899e97b` (`verified` via `git status`/`git log`).
 
 Existing monolith (per Part 1 audit, `agent_reported` test evidence):
 
@@ -52,7 +51,7 @@ Existing monolith (per Part 1 audit, `agent_reported` test evidence):
 | Backend | FastAPI app (`backend/api/skylar_api`), uv workspace packages: `core`, `llm`, `tools`, `memory`, `voice`, `research`, `skylar_agents`, `presence`; SQLite default / PostgreSQL via `DATABASE_URL`; Alembic migrations |
 | Frontend | React + TypeScript + Vite, served from API origin; SSE streaming; Vitest + Playwright |
 | Capabilities | Streaming chat with saved history; Ollama + cloud-provider routing with budget/retry/fallback; model selection; Whisper STT + Piper TTS; code-drawn `SkylarAvatar` (6 poses); scoped memory + hybrid retrieval; PDF/DOCX ingestion with citations; five agents + task board + coordinator + budgets; approval-gated tools with workspace confinement and command allow-list; export/delete; AES-256-GCM encrypted backup; kill switch; per-device SHA-256 tokens; TLS config; responsive phone layout |
-| Known gaps | Research pipeline exists but is **not wired into API/UI** (only `PageFetcher` imported); Phase 6B Figma art + real-mic proof open; Phase 12.5–12.8 + Gate 12 open; PostgreSQL untested locally; `tasks.py check` fails at ruff on two untracked scripts |
+| Known gaps | Research pipeline exists but is **not wired into API/UI** (only `PageFetcher` imported); Phase 6B Figma art + real-mic proof open; Phase 12.5–12.8 + Gate 12 open; PostgreSQL untested locally |
 
 Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md); baseline detail: [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
 
@@ -60,7 +59,7 @@ Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PAR
 
 - Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; hardening tasks 1–24 done; Phase 12.1–12.4 done, 12.5–12.8 and Gate 12 open; 6B Figma tasks open. **Ledger untouched by Parts 1–6.**
 - Prototype tag: `v0.1-prototype`.
-- Test baseline (Part 1/4 reports, `agent_reported`): 726 backend pytest tests (1 skip), mypy clean on 63 files, 51 Vitest tests, 14 Playwright tests, `tasks.py security` clean — but `tasks.py check` currently fails at ruff/format on untracked scripts (Roadmap A task A1).
+- Test baseline (`verified` 2026-12-17 by direct run): `tasks.py check` **passes** — ruff clean, `ruff format` 183 files clean, mypy clean on 63 files, pytest **725 passed / 1 skipped** (~114s). Earlier reports of a ruff failure on the eval scripts are stale: the scripts were committed in `8b8920c` and are lint-clean. Frontend: 51 Vitest + 14 Playwright per Part 1/4 reports (`agent_reported`, not re-run). Roadmap A task A1's original premise no longer holds — the roadmap document itself is unchanged (historical).
 - Stale docs noted by Part 1: `idea/README.md` status line and `part-05` §15.7 lag actual phase/test state (historical staleness; owned by Roadmap A A4).
 
 ## 5. Scope and requirements
@@ -119,7 +118,7 @@ Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CA
 | E05 | `skylar-module-rag` | PDF/DOCX ingest, chunks, embeddings, retrieval, citations | `packages/memory/documents.py` | Not extracted | 2 | E03 embed; opt E04/E10/M04 | Ingest, bad-file checks, retrieval/citations, delete cascade |
 | E06 | `skylar-module-voice` | Whisper STT, Piper TTS, resident worker, audio interfaces | `packages/voice` | Not extracted | 1B | None core | Fake STT/TTS, worker shutdown, corrupt audio, licence notice |
 | E07 | `skylar-module-tools` | Tool registry, built-ins, workspace confinement, permission gate, approvals | `packages/tools`, approvals API | Not extracted | 2 | E09 audit/policy; opt E11 | Approval matrix, expiry/replay/args binding, confinement, audit |
-| E08 | `skylar-module-evaluation` | Eval scripts: agents, memory, retrieval, voice, prompts, tokens | `backend/scripts/` eval + tests | Not extracted; untracked scripts need A1 fix | 1A | Opt all module adapters | Fake eval, metric/report/threshold tests, lint clean |
+| E08 | `skylar-module-evaluation` | Eval scripts: agents, memory, retrieval, voice, prompts, tokens | `backend/scripts/` eval + tests | Not extracted; eval scripts committed and lint-clean (A1 premise resolved) | 1A | Opt all module adapters | Fake eval, metric/report/threshold tests, lint clean |
 | E09 | `skylar-module-security` | Security policy, audit schema, redaction, untrusted wrapper, backup helpers | `headers.py`, `limits.py`, audit, `core.untrusted` | **Stays central longer** — helpers/ports only in Wave 3 | 3 | None core | Helpers pass; central enforcement unchanged |
 | E10 | `skylar-module-data` | DB engine, migrations, persistence adapters, backup/export | `db.py`, `models.py`, Alembic | **Stays central longer** — storage ports only in Wave 3 (needs A8 Postgres) | 3 | None core | Per-domain adapters, migration parity, namespace isolation |
 | E11 | `skylar-module-research` | Web search, page fetch, research pipeline, claim verification, cache | `packages/research` (only `PageFetcher` wired) | Not extracted; **pending D1** | 1A (if approved) | E09 egress policy; opt E03/E07 | Fake pipeline, blocked hosts, verification, untrusted marking |
@@ -212,10 +211,10 @@ Core controls: central gateway enforcement stays authoritative; per-module scope
 
 Canonical index: [`BENCHMARK_INVENTORY.md`](research/BENCHMARK_INVENTORY.md) → raw JSON in [`idea/benchmarks/`](../idea/benchmarks/README.md); published numbers in `idea/part-10` Appendix L.
 
-- Six JSON files + README: token_bench_t1, t2_curve, agent_eval (1b modified-uncommitted, 3b with 20.9h outlier), long_prompt, model_compare (untracked-uncommitted).
-- **Limitations:** single machine, small n, Q4_K_M quantisation, CPU-only; two files uncommitted; results are point-in-time — not general performance claims.
+- Six JSON files + README: token_bench_t1, t2_curve, agent_eval (1b, 3b with 20.9h outlier), long_prompt, model_compare — all committed in `8b8920c`.
+- **Limitations:** single machine, small n, Q4_K_M quantisation, CPU-only; results are point-in-time — not general performance claims.
 - Headline measured figures (Appendix L, `verified` as published spec data): llama3.2:1b ~12.1 tok/s, 0.47s TTFT; 3b ~5.5 tok/s; voice 2.5s question→speech vs 5s target; retrieval 12/12.
-- Part 1's live-diff observation: agent eval on 1b shows real runs can hit token budget (`stopped` at 76.6s) — `agent_reported` from report, uncommitted data preserved.
+- Part 1's live-diff observation: agent eval on 1b shows real runs can hit token budget (`stopped` at 76.6s) — `agent_reported` from report; the data is now committed.
 
 ## 17. Engineering standards
 
@@ -267,7 +266,7 @@ Baseline ([`setup/environment.md`](../setup/environment.md), measured 2026-12-02
 
 ## 28. Roadmap A — Existing SKYLAR stabilisation
 
-Canonical: [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](roadmap/part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md). Tasks A1–A9: A1 `tasks.py check` baseline (untracked eval scripts lint/format); A2 HSTS doc/code + unused `ANTHROPIC_API_KEY`; A3 research route/UI vs README claim; A4 doc-drift pass; A5 missing `no-coauthor.yml`/`sync_agent_rules.py`; A6 Phase 6B closure decision; A7 Phase 12 (12.5–12.8 + Gate 12); A8 PostgreSQL verification (CI/Codespaces); A9 clean security/E2E re-verification. **All proposed/open — none executed; code changes need separate authorisation.** Interaction rules: A1+A9 gate any E-module extraction; A2+A7 gate remote exposure/E09; A8 gates E10/Wave-2 DB changes; A7 gates SentinelMind runtime.
+Canonical: [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](roadmap/part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md). Tasks A1–A9: A1 `tasks.py check` baseline (originally: untracked eval scripts failing lint — **premise resolved**: scripts committed in `8b8920c`, `tasks.py check` verified passing 2026-12-17; the roadmap document is unchanged as history); A2 HSTS doc/code + unused `ANTHROPIC_API_KEY`; A3 research route/UI vs README claim; A4 doc-drift pass; A5 missing `no-coauthor.yml`/`sync_agent_rules.py` (confirmed still absent 2026-12-17); A6 Phase 6B closure decision; A7 Phase 12 (12.5–12.8 + Gate 12); A8 PostgreSQL verification (CI/Codespaces); A9 clean security/E2E re-verification. **All proposed/open — none executed as roadmap tasks; code changes need separate authorisation.** Interaction rules: A1+A9 gate any E-module extraction; A2+A7 gate remote exposure/E09; A8 gates E10/Wave-2 DB changes; A7 gates SentinelMind runtime.
 
 ## 29. Roadmap B — Modular ecosystem
 
@@ -288,14 +287,14 @@ Milestones (Part 4): MS1 stabilised monolith + Wave 0 (~1.5 mo realistic); MS2 f
 
 ## 31. Risks
 
-Two registers: Part 3 [`RISK_REGISTER.md`](research/RISK_REGISTER.md) (R01–R22) and Part 4 [`ROADMAP_RISK_REGISTER.md`](roadmap/part-04/ROADMAP_RISK_REGISTER.md) (RR-01–RR-18+). Top risks: 28-repo maintenance/burnout (R01/RR); E09/E10/E02 extraction coupling (R05/RR-01/02); contract drift (R04); security regression/token/egress (R06/RR-03–06); agent overclaiming (R19/RR-18); licence contamination (R09/RR-10); hardware limits (R10/RR-11); free-tier dependency (RR-12); current `tasks.py check` failure (RR-14/A1); SentinelMind creep (R14/RR-16); unresolved approvals blocking everything (R17).
+Two registers: Part 3 [`RISK_REGISTER.md`](research/RISK_REGISTER.md) (R01–R22) and Part 4 [`ROADMAP_RISK_REGISTER.md`](roadmap/part-04/ROADMAP_RISK_REGISTER.md) (RR-01–RR-18+). Top risks: 28-repo maintenance/burnout (R01/RR); E09/E10/E02 extraction coupling (R05/RR-01/02); contract drift (R04); security regression/token/egress (R06/RR-03–06); agent overclaiming (R19/RR-18); licence contamination (R09/RR-10); hardware limits (R10/RR-11); free-tier dependency (RR-12); SentinelMind creep (R14/RR-16); unresolved approvals blocking everything (R17). (The RR-14/A1 `tasks.py check` failure premise is resolved — check passes as of 2026-12-17.)
 
 ## 32. Decision and approval register
 
 Canonical: [`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md) — **all pending**:
 
 - **D1** E11 `skylar-module-research` boundary (proposed approve) · **D2** 28-module/29-repo target with staged creation · **D3** SentinelMind inside M14 mock-only · **D4** DevPilot inside M12 (Option B) · **D5** Contract v1 + Part 3 additions, Wave 0 freeze · **D6** scoped per-module bearer tokens · **D7** per-module tech stacks / SQLite-first · **D8** Waves 0–4 order · **D9** MCP optional/off · **D10** repo names + docs layout.
-- **Q1–Q17** open (baseline lint fix, licence, visibility, ports, Phoenix, scanners, Corsair/Hindsight identity, Wave 1A scope, Oracle VM, repo profiles, M14 timing, research route, HSTS, Phase 6B, no-coauthor workflow, uncommitted files).
+- **Q1–Q17** open in the register (baseline lint fix, licence, visibility, ports, Phoenix, scanners, Corsair/Hindsight identity, Wave 1A scope, Oracle VM, repo profiles, M14 timing, research route, HSTS, Phase 6B, no-coauthor workflow, uncommitted files). Factual note: the files Q17 asked about were committed in `8b8920c`; the register entry itself remains open pending user disposition.
 - Part 6 reconciliation: no status changes; new Part 6 findings registered separately in [`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md) — none promoted into Q-register without user approval.
 
 ## 33. Source-of-truth policy
@@ -324,9 +323,8 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 
 - **Nothing modular is implemented.** All E/M modules, contract v1, registry, adapters, DevPilot, SentinelMind are proposals pending approvals.
 - D1–D10 and Q1–Q17 all pending; Contract v1 draft; no module repo exists.
-- Known code/doc drift (research not wired, HSTS, stale status docs, `tasks.py check` failing on untracked scripts) is recorded, not fixed — owned by Roadmap A.
-- `docs/` entirely untracked; commit timing is the user's decision.
-- Benchmark data partially uncommitted; single-machine small-n evidence only.
+- Known code/doc drift (research not wired, HSTS, stale `idea/README.md` status line) is recorded, not fixed — owned by Roadmap A. (`tasks.py check` no longer fails — verified 2026-12-17.)
+- Benchmark evidence remains single-machine small-n; all benchmark files are now committed.
 - Effort estimates have wide error bars; free-tier quotas are point-in-time snapshots (access date 2026-12-16).
 - Part 6 found additional consistency items — see the contradiction/gap register in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) and related Part 6 docs.
 
@@ -335,6 +333,8 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-16 | Created by Part 6: consolidated Parts 1–5 outputs into single navigable reference; no spec/ledger/code changes; report locations standardised to `docs/reports/part-NN/` |
+| 1.1 | 2026-12-17 | Updated by Part 10 final planning: Part 10 status section and reference-repository governance section added |
+| 1.2 | 2026-12-17 | Final project audit: refreshed stale git state (tree now clean @ `899e97b`), `tasks.py check` result (now passing: 725 tests), benchmark commit state, A1/Q17 factual notes; no scope or decision changes |
 
 ---
 

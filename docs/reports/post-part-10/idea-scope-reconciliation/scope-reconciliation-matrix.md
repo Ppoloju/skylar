@@ -84,5 +84,3 @@ Legend for classification: `Existing`, `Approved`, `Planned`, `Proposed`, `Defer
 | Roadmap B modular ecosystem | `docs/roadmap/part-04/MASTER_IMPLEMENTATION_ROADMAP.md` | Partial | Planned | Cross-cutting | Clarify | Waves 0-4 |
 | First production slice E03 fake-provider extraction | `docs/roadmap/part-10/FIRST_PRODUCTION_SLICE_AND_DAY_ONE_PLAN.md` | Missing | Proposed | E03 | Add | Default-off feature flag; blockers remain |
 | Permanent conformance governance | `docs/SKYLAR_MASTER_BLUEPRINT.md` §38 | Missing | Approved | Cross-cutting | Add | Review at milestones |
-EOF
-echo written

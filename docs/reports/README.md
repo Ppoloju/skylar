@@ -14,8 +14,7 @@ Canonical location for all Master Development part reports. One final report per
 | 8 — AI Development Tool Orchestration & Governance | [`part-08/PART_08_FINAL_REPORT.md`](part-08/PART_08_FINAL_REPORT.md) | Complete with findings |
 | 9 — End-to-End Workflow Simulation & Validation | [`part-09/PART_09_FINAL_REPORT.md`](part-09/PART_09_FINAL_REPORT.md) | Complete with findings |
 | 10 — Final Master Plan & Implementation Authorisation | [`part-10/PART_10_FINAL_REPORT.md`](part-10/PART_10_FINAL_REPORT.md) | Complete with findings |
-| 10 — Final Master Plan & Implementation Authorisation | — | Not started |
 
-Related entry points: [`docs/SKYLAR_MASTER_BLUEPRINT.md`](../SKYLAR_MASTER_BLUEPRINT.md) (consolidated overview) · [`docs/roadmap/part-06/`](../roadmap/part-06/README.md) (Part 6 package) · [`docs/roadmap/part-07/`](../roadmap/part-07/README.md) (Part 7 audit package) · [`docs/roadmap/part-08/`](../roadmap/part-08/README.md) (Part 8 orchestration package) · [`docs/roadmap/part-09/`](../roadmap/part-09/README.md) (Part 9 validation package) · [`docs/roadmap/part-10/`](../roadmap/part-10/README.md) (Part 10 final planning package).
+Post-ten-part audit packages (not numbered development parts): [`part-11/`](part-11/README.md) (prior final audit) · [`post-part-10/`](post-part-10/README.md) (documentation cleanup, reference catalogue, idea scope reconciliation).
 
-Post-Part-10 documentation cleanup and reference-repository governance: [`post-part-10/README.md`](post-part-10/README.md).
+Related entry points: [`docs/SKYLAR_MASTER_BLUEPRINT.md`](../SKYLAR_MASTER_BLUEPRINT.md) (consolidated overview) · [`docs/roadmap/part-06/`](../roadmap/part-06/README.md) (Part 6 package) · [`docs/roadmap/part-07/`](../roadmap/part-07/README.md) (Part 7 audit package) · [`docs/roadmap/part-08/`](../roadmap/part-08/README.md) (Part 8 orchestration package) · [`docs/roadmap/part-09/`](../roadmap/part-09/README.md) (Part 9 validation package) · [`docs/roadmap/part-10/`](../roadmap/part-10/README.md) (Part 10 final planning package) · [`docs/reports/final-project-audit/`](final-project-audit/README.md) (final project audit).
