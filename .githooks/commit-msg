@@ -1,0 +1,8 @@
+#!/bin/sh
+# Strip co-author and tool-attribution lines, then check the subject line.
+f="$1"
+grep -v -i -E '^(co-authored-by:|generated (with|by)|made with)' "$f" | grep -v '🤖' > "$f.tmp" && mv "$f.tmp" "$f"
+subject=$(head -n 1 "$f")
+if [ -z "$subject" ]; then echo "Empty commit message."; exit 1; fi
+if [ "${#subject}" -gt 72 ]; then echo "Subject is longer than 72 characters."; exit 1; fi
+exit 0

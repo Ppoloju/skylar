@@ -1,0 +1,13 @@
+name: no-coauthor
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 50 }
+      - name: Fail on co-author lines
+        run: |
+          if git log -n 50 --format=%B | grep -i -E '^co-authored-by:'; then
+            echo "Co-author line found"; exit 1
+          fi
