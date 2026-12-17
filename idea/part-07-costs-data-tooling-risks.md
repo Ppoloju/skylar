@@ -356,7 +356,7 @@ commit message suggested (or made if asked) following the commit rules.
 
 ---
 
-### Current scope (17 December 2026)
+### Data, storage and risk controls (17 December 2026)
 
 #### Data and storage scope
 

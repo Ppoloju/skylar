@@ -338,7 +338,7 @@ Nothing in the pack was running code, and nothing in it was needed to run the re
 
 ---
 
-### Current scope (17 December 2026)
+### Modules division and repository governance (17 December 2026)
 
 ##### Modules division
 

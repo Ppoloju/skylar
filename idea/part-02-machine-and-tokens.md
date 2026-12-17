@@ -236,7 +236,7 @@ You can run Graphify on your **own code repositories** so a coding assistant rea
 
 ---
 
-### Current scope (17 December 2026)
+### Hardware, tokens and resource ownership (17 December 2026)
 
 #### Hardware and resource constraints
 

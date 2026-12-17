@@ -444,7 +444,7 @@ Your learning data (mistakes, scores, confidence) is stored in the vault, used o
 
 ---
 
-### Current scope (17 December 2026)
+### Voice, models and evaluation scope (17 December 2026)
 
 #### Voice and multimodal scope
 

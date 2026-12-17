@@ -143,7 +143,7 @@ Your new requirements override earlier choices. This table is the summary.
 
 ---
 
-### Current scope (17 December 2026)
+### Scope, platform and governance (17 December 2026)
 
 #### Current scope status
 

@@ -487,9 +487,8 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 ---
 
-### Current readiness note (17 December 2026)
+### Readiness and implementation gate (17 December 2026)
 
-This note is documentation context. It does not change any task status in this ledger.
 
 #### Current readiness
 

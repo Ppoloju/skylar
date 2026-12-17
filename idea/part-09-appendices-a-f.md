@@ -844,7 +844,7 @@ These matter mostly for later phases, but plan for them now.
 - [] A restore from backup was tested
 - [] Audit log reviewed for unexpected actions
 
-### Current scope (17 December 2026)
+### Architecture and security scope (17 December 2026)
 
 #### Architecture of record
 

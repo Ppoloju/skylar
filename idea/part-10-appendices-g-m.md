@@ -1315,7 +1315,7 @@ worth remembering for P1.
 - **No code was copied**, and `reference/` stays excluded from lint, types, tests, secret
   scanning, CI and editor search.
 
-### Current scope (17 December 2026)
+### Governance records and scope classification (17 December 2026)
 
 #### Additional governance records
 

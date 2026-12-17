@@ -507,7 +507,7 @@ A transparent, always-on-top window lets Sky live on your desktop. It needs a de
 
 ---
 
-### Current scope (17 December 2026)
+### Application, agent and security scope (17 December 2026)
 
 #### Application and agent scope
 

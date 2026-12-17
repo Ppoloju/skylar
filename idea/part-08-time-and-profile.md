@@ -220,7 +220,7 @@ are written up as measurements to read rather than reproduce (`modules/sentinelm
 
 ---
 
-### Current scope (17 December 2026)
+### Roadmap and readiness (17 December 2026)
 
 #### Roadmap and readiness
 
