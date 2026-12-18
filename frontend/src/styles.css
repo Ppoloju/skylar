@@ -263,6 +263,7 @@ button.nav.active {
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   min-height: 0;
+  min-width: 0;
   height: 100%;
 }
 
@@ -567,12 +568,23 @@ fieldset label {
   .topbar {
     flex-wrap: wrap;
     gap: 8px 12px;
+    min-width: 0;
   }
 
   .topbar nav {
     order: 3;
     flex-basis: 100%;
-    flex-wrap: wrap;
+    /* Phase 12.6: one scrollable row keeps the header short when the
+       on-screen keyboard shrinks the page. */
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .topbar nav button {
+    flex-shrink: 0;
   }
 
   .chat-layout {
@@ -614,6 +626,21 @@ fieldset label {
   .voice-row {
     padding-left: calc(12px + env(safe-area-inset-left));
     padding-right: calc(12px + env(safe-area-inset-right));
+  }
+
+  .voice-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .voice-row > *,
+  .voice-bar > * {
+    flex-shrink: 0;
+  }
+
+  .voice-bar {
+    flex-wrap: nowrap;
   }
 
   .composer {
@@ -984,5 +1011,13 @@ button.ptt.listening {
 
   .skylar-avatar .pulse {
     opacity: 0;
+  }
+}
+
+/* Phase 12.6: the avatar drops to a smaller size on a phone. */
+@media (max-width: 720px) {
+  .skylar-avatar svg {
+    width: 32px;
+    height: 32px;
   }
 }

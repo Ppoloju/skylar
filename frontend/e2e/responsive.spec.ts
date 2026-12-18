@@ -65,3 +65,44 @@ test("chat, approvals and Stop stay reachable on the screen", async ({ page }) =
   const height = await page.evaluate(() => window.innerHeight);
   expect((composer?.y ?? height) + (composer?.height ?? 0)).toBeLessThanOrEqual(height + 1);
 });
+
+test("small screens use a drawer, a smaller avatar and a docked composer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const avatar = page.locator(".skylar-avatar svg");
+  await expect(avatar).toBeVisible();
+  expect((await avatar.boundingBox())?.width).toBe(40);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(async () => (await avatar.boundingBox())?.width).toBe(32);
+  await expectNoSidewaysScroll(page);
+
+  // The sidebar starts off screen. The Threads button opens it as a drawer,
+  // and choosing New closes it again.
+  const toggle = page.getByRole("button", { name: "Threads" });
+  await expect(toggle).toBeVisible();
+  const threads = page.locator("aside.threads");
+  expect((await threads.boundingBox())?.x ?? 0).toBeLessThan(0);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await threads.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(-1);
+  expect((await threads.boundingBox())?.x ?? 0).toBeGreaterThanOrEqual(-1);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(async () => (await threads.boundingBox())?.x ?? 0).toBeLessThan(0);
+
+  // A shorter viewport stands in for the on-screen keyboard: the composer
+  // and Send must stay inside the visible area.
+  await page.setViewportSize({ width: 360, height: 420 });
+  const input = page.getByLabel("Message");
+  const send = page.getByRole("button", { name: "Send" });
+  await expect(input).toBeVisible();
+  await expect(send).toBeVisible();
+  const inputBox = await input.boundingBox();
+  const sendBox = await send.boundingBox();
+  expect(inputBox?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((inputBox?.y ?? 999) + (inputBox?.height ?? 0)).toBeLessThanOrEqual(421);
+  expect(sendBox?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((sendBox?.y ?? 999) + (sendBox?.height ?? 0)).toBeLessThanOrEqual(421);
+  await expectNoSidewaysScroll(page);
+});
