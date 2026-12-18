@@ -345,14 +345,16 @@ runs as one native process since ADR-017 retired the container path.
   confirmed delete-everything route, two dependency audits with `filelock` moved
   past its advisories, a threat-list review, a licence record, and the acceptance
   run. The tag is `v0.1-prototype`.
-- **Phase 12 in progress:** 12.1 (responsive UI down to 360 px) and 12.4
-  (per-device pairing tokens) are done; the rest is later work.
+- **Phase 12 in progress:** 12.1 (responsive UI down to 360 px) to 12.4
+  (per-device pairing tokens) are done, and 12.8 (threat list) closed on 18
+  December 2026; 12.5 to 12.7 and Gate 12 are later work.
 - **Honest gaps:** the Figma artwork for the avatar (6B.1 to 6B.7) is not drawn;
   the page's Sky is code-drawn, so a Figma export would replace its shapes, not
   its behaviour. Gate 6B closed on 18 December 2026 by a real microphone
   exchange in Chromium: the spoken question was machine speech played through
   the laptop speakers and captured by its microphone. The Memory and Knowledge
-  tabs were not clicked through by hand. HSTS is sent only when
+  tabs were not clicked through by hand. No real phone has been tried over HTTPS
+  and the overlay network (Gate 12). HSTS is sent only when
   `SKYLAR_TLS_CERT`/`SKYLAR_TLS_KEY` are configured.
 
 Future scope, in priority order, is in Appendix E: the P0 remainder of the prototype (research, tools, agents, avatar), then P1 scheduling, vision, browser control, email and calendar, and a coding agent, then P2 calls, messaging, the model laboratory, a 3D interface and an Android companion. Two P1 ideas came from the OpenJarvis study and sit in the backlog: an OpenAI-compatible endpoint in front of the router, and an outbound secret/PII scan with WARN/REDACT/BLOCK modes.
@@ -617,6 +619,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.43 | 18 Dec 2026 | Phase 12.8: the threat list is reviewed. The local-network exposure row in Appendix F names the Phase 12.2 to 12.4 controls, and the 11.5 review row now names the tests for the loopback default, the opt-in bind and allow-list, `403 forbidden_client`, per-device SHA-256 tokens with revoke, HTTPS and response headers. A short "Phase 12.8 review" note records the limits, and Part 4's release checklist (Section 13.6) has a phone-access item. Gate 12's real-phone check stays open |
 | 0.42 | 18 Dec 2026 | The Gate 6B real microphone exchange passed. In a headed Chromium window on this laptop, Piper spoke "What is the capital of France?" through the Realtek speakers and the page captured it through the Realtek microphone with `getUserMedia` and `MediaRecorder` (no fake device). `/api/voice/transcribe` returned the question in 1543 ms; `llama3.2:1b` answered; Piper spoke the reply through two 200 responses; Sky's pose ran idle → listening → idle → thinking → speaking → idle, with "Microphone on" while the button was held. Gate 6B is closed; the Figma artwork (6B.1 to 6B.7) remains open. The spoken question was machine speech played aloud, not a person. PostgreSQL 16.2 parity and encrypted restore also passed this day |
 | 0.41 | 17 Dec 2026 | Phase 12 progress and governance: 12.1 responsive UI (Playwright at 360 px and desktop) and 12.4 per-device pairing tokens with independent revoke. Backups moved to AES-256-GCM encryption (14 Dec). HSTS is now sent only when `SKYLAR_TLS_CERT`/`SKYLAR_TLS_KEY` are set, and `.env.example` marks `ANTHROPIC_API_KEY` reserved. Commit hygiene gained `no-coauthor.yml`, `scripts/sync_agent_rules.py` with generated per-tool rule files, `.githooks/commit-msg` and a CI drift check. 726 Python tests (1 skipped) |
 | 0.40 | 12 Dec 2026 | The mouth analyser is proven with real audio, so 6B.10 is closed. `frontend/e2e/mouth.html` and `e2e/mouth.ts` build a WAV in the browser, play it through an `Audio` element and record what `trackMouthLevel` reports. Playwright reads a peak above 0.1 while the tone plays, `0.0000` after it ends, and a peak below 0.01 for a silent clip. `vite.config.ts` builds that page beside the app. 48 Vitest and 6 Playwright tests pass. 614 Python tests (1 skipped) |

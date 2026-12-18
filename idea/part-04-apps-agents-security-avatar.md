@@ -316,6 +316,7 @@ Every AI coding tool is a cloud service. Treat everything it can read as potenti
 - [] Kill switch works.
 - [] All dependency audits are clean or documented.
 - [] Delete-everything and export both work and are tested.
+- [] Phone access is closed by default: the backend stays on loopback unless one allow-listed overlay address is set with `SKYLAR_ALLOW_REMOTE=1` and HTTPS is configured; no router port is forwarded or public name used; a paired device token works and can be revoked, while the desktop keeps working; with the overlay off, another machine cannot reach the backend.
 
 ### 13.7 Privacy and legal notes (check for your country)
 

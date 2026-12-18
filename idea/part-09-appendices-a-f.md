@@ -523,7 +523,7 @@ Security is part of SKYLAR from the first commit, not a later add-on.
 | Runaway agent loop | An agent repeats calls and burns the API budget | `max_steps`, per-run and per-day budgets, global cost cap |
 | Leaked keys | An API key is committed or logged | Pre-commit secret scan, log redaction, key rotation |
 | Exposed service | Backend reachable from the network | Localhost binding, token auth, no public ports |
-| Backend opened to the local network for a phone | A phone, a guest or malware on the same Wi-Fi reaches chat, memory, documents and the tool API | Loopback by default; a non-loopback bind needs an explicit opt-in and an allow-list; per-device revocable tokens; HTTPS; a private overlay network instead of router port forwarding or a public name; built in Phase 12 |
+| Backend opened to the local network for a phone | A phone, a guest or malware on the same Wi-Fi reaches chat, memory, documents and the tool API | Loopback by default; a non-loopback bind needs an explicit opt-in and an allow-list; per-device revocable tokens; HTTPS; a private overlay network instead of router port forwarding or a public name; built in 12.2 to 12.4 (15 December 2026); the real-phone check is Gate 12 |
 | Malicious dependency | A compromised package | Lock files, audits, minimal dependencies, version pinning |
 | Unintended action | SKYLAR sends or deletes something wrongly | Approval for side effects, audit log, undo where possible |
 | Shared-memory poisoning | A wrong or malicious fact is saved and misleads every agent | Memory scopes, proposals for `shared`, approval for `user`, `untrusted` flag, source tracking, easy review and delete |
@@ -544,20 +544,37 @@ rerun them.
 | Over-broad file access | `tools.workspace.Workspace.check` resolves the path and refuses `..`, a backslash on every host, and a sensitive name before the gate sees it. `tests/test_builtin_tools.py` covers outside paths, the backslash case, `create_file`'s refusals and a secret path; `tests/test_security.py` has a model that cannot read outside the workspace | Defended |
 | Runaway agent loop | `RunBudget` stops at steps, tokens and seconds; `DailyBudget` caps the day; `ConcurrencyLimiter` caps the machine. `tests/test_agent_budgets.py`, and a stopped run keeps its `budget_stopped` row with the limit's line | Defended |
 | Leaked keys | The gitleaks hook scans the staged tree (`scripts/gitleaks.sh`); logging redacts registered secrets, including inside ordinary text (`tests/test_logging.py::test_registered_secrets_never_appear`, `tests/test_audit.py`). `run_command`'s child gets a reduced environment, so it cannot print the token (`tests/test_builtin_tools.py::test_run_command_does_not_pass_the_api_secrets`) | Defended |
-| Exposed service | `tasks.py run` passes `--host 127.0.0.1`, and every data route needs the token (`tests/test_walking_skeleton.py::test_the_page_loads_without_a_token_but_the_data_does_not`). CORS is an allowlist | Defended, with a gap: there is no host setting, so a non-loopback bind needs a code change rather than a switch; Phase 12.2 adds the explicit opt-in and allow-list |
-| Backend opened to the local network for a phone | Nothing beyond the loopback bind: no per-device tokens, HTTPS or allow-list exist yet | Open on purpose, for Phase 12.2 to 12.4; the threat row was added before the work, as 12.8 asks |
+| Exposed service | `tasks.py run` passes the validated bind host, loopback by default (`tests/test_config.py::test_the_bind_defaults_to_loopback`, `tests/test_walking_skeleton.py::test_the_api_listens_on_loopback_by_default`), and every data route needs the token (`tests/test_walking_skeleton.py::test_the_page_loads_without_a_token_but_the_data_does_not`). CORS is an allowlist. A non-loopback bind now needs the switch and allow-list from Phase 12.2 | Defended |
+| Backend opened to the local network for a phone | `core.config.Settings` keeps `bind_host` on `127.0.0.1` by default and refuses a non-loopback bind unless `SKYLAR_ALLOW_REMOTE=1` and `SKYLAR_REMOTE_ALLOWLIST` names that address; wildcard binds are always refused and `create_app` repeats the check. When remote access is on, a client outside the allow-list gets `403 forbidden_client`. `POST /api/devices/pair` makes one token per device and stores only its SHA-256 hash; `DELETE /api/devices/{id}` revokes it and the phone gets 401 while the desktop keeps working; a device token gets 403 on device management and has its own rate-limit bucket. `SKYLAR_TLS_CERT`/`SKYLAR_TLS_KEY` serve HTTPS on the same origin with HSTS; the response headers restrict framing, sources and the microphone. ADR-011 uses a private overlay network, not a router port or public name | Defended in code and tests since 15 December 2026, reviewed again on 18 December 2026 for Phase 12.8: `tests/test_config.py` (loopback default, opt-in, allow-list, wildcard), `tests/test_walking_skeleton.py` (refused bind, `403 forbidden_client` for an unlisted client), `tests/test_device_tokens.py` (hash only, revoke gives 401 while desktop keeps working, no device management, own rate limit), `tests/test_tls.py` and `tests/test_security_headers.py`. Limits: no real phone has been tried over HTTPS and the overlay (Gate 12); the allow-list checks an address, not a person, so the per-device token is the person-level gate; the token lives in `sessionStorage` |
 | Malicious dependency | `backend/uv.lock` and `frontend/package-lock.json` are committed and CI installs with `uv sync --frozen` and `npm ci`; `tasks.py security` ran clean on 11 Dec 2026 after `filelock` 4.2.12 was moved to 4.5.0 (11.4) | Defended, with a gap: `npm audit --omit=dev` leaves the dev tree unaudited, and pip-audit sees the installed environment rather than every locked package |
 | Unintended action | The gate asks for every write, external and destructive call, approvals are single-use and expire, the audit log runs `suggested → approved → attempted → completed`, and Stop ends a run; `tests/test_permissions.py`, `tests/test_approvals_api.py` and `tests/test_agents.py` cover the refusals | Defended, with a gap: a completed write has no undo, so the file has to be fixed by hand |
 | Shared-memory poisoning | Every write is checked by `memory.writes.plan_write`: `shared` is a proposal, `user` by an agent needs the person's approval, a `web:` or `document:` source is stored `untrusted`, and a proposal is reviewed before any agent reads it; deleting it removes it from retrieval and the export (10.7, 10.12, 10.13) | Defended, with a gap: an old accepted fact is not re-checked against its source later |
-| Data loss | `scripts/backup.py` copies the database through SQLite's backup API, seals the copy with AES-256-GCM, and writes a sha256 manifest; `restore` checks the stored bytes, decrypts, checks the database hash and refuses to overwrite without `--force`; 8 tests cover a restore into a second file, a tampered copy, a wrong passphrase, a refused plain copy and the force rule (11.2, task 7) | Partly: the restore is tested on SQLite and a fresh file, and the PostgreSQL path is written but untested. Encryption was added on 14 December 2026, so the rule table's "Encrypted backups" is now true |
+| Data loss | `scripts/backup.py` copies the database through SQLite's backup API or `pg_dump`, seals the copy with AES-256-GCM, and writes a sha256 manifest; `restore` checks the stored bytes, decrypts, checks the database hash and refuses to overwrite without `--force`; 8 tests cover a restore into a second file, a tampered copy, a wrong passphrase, a refused plain copy and the force rule (11.2, task 7); `tests/test_postgres.py` proves the backup and restore on PostgreSQL 16.2 | Defended: encryption was added on 14 December 2026 and the PostgreSQL restore passed on 18 December 2026, so the rule table's "Encrypted backups" is true and both database paths are tested |
 | Misleading output | Chat answers name their files and pages; the Verifier agent opens a cited page or file and reports supported, contradicted or not in the source (10.13) | Partly: verification is a request a person makes, not a pass over every answer |
 
 What this review changes: nothing in the code at the time of the review. It recorded
 one hole in data protection for backups and one untested path, plus four deliberate
-opens (the phone rows, the dev npm tree, undo, and automatic verification). The
+opens (the phone row, the dev npm tree, undo, and automatic verification). The
 backup hole was closed on 14 December 2026 by task 7: `scripts/backup.py` now
 refuses to write a copy without a passphrase and seals it with AES-256-GCM. The
-PostgreSQL restore is still untested, and the four opens stay open.
+PostgreSQL restore was tested on 18 December 2026 against PostgreSQL 16.2
+(`tests/test_postgres.py`). The phone row was reviewed again on 18 December 2026
+for Phase 12.8: the defences named in its row are in place and tested, while the
+real-phone check stays open under Gate 12. The dev npm tree, undo and automatic
+verification stay open.
+
+### Phase 12.8 review (18 December 2026)
+
+Phase 12.8 asks for the local-network exposure row and its review in 11.5. The row
+is in the threat model above. The 11.5 table row and the closing paragraph now
+carry the result of the review against the Phase 12.2 to 12.4 code: the bind is
+loopback by default, a non-loopback bind needs `SKYLAR_ALLOW_REMOTE=1` and an
+allow-listed address, an unlisted client gets `403 forbidden_client`, device
+tokens are stored as SHA-256 hashes and revoke independently, HTTPS has a real
+handshake test, and the response headers are sent on every reply. The release
+checklist in Part 4 (Section 13.6) has a phone-access item for this row. What
+remains open is the real-phone check over HTTPS and the overlay network (Gate
+12), which this list does not claim as passed.
 
 ### Security task pass (13 December 2026)
 

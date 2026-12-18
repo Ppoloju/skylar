@@ -186,7 +186,7 @@ the per-feature detail.
 | 9 | Safe tools and agent loop | Tested |
 | 10 | Small agents, task board and coordinator | Tested |
 | 11 | Hardening and acceptance | Tested, with recorded gaps: backups are encrypted (task 7) and HSTS is sent only when TLS is configured (Q14); PostgreSQL parity and restore were proven on 18 December 2026 against PostgreSQL 16.2 through `DATABASE_URL` |
-| 12 | Other devices | In progress. 12.1 (responsive UI) done; the rest later, after Phase 11 |
+| 12 | Other devices | In progress. 12.1 to 12.4 done; 12.8 (threat list) done on 18 December 2026; 12.5 to 12.7 and Gate 12 stay open |
 
 Measured, not assumed: 2.5 s from question to first spoken word against a 5 s target; 12 of 12
 retrieval questions right against an 80 percent target. As of 17 December 2026 the backend suite
@@ -200,7 +200,8 @@ Whisper transcribed it, `llama3.2:1b` answered, Piper spoke the reply and Sky mo
 listening, thinking and speaking (Gate 6B closed).
 
 Honest gaps: the Memory and Knowledge tabs and the citation lists are covered by component tests and
-the Playwright chat run, but were not clicked through by hand in a browser.
+the Playwright chat run, but were not clicked through by hand in a browser. No real phone has been
+tried over HTTPS and the overlay network (Gate 12).
 
 Phase check prompt:
 
