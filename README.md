@@ -173,9 +173,11 @@ verified and restored into a new file there. The restored file held the same
 `/api/conversations` and `/api/memories` both answering 200.
 
 Limits, said plainly: the copy stayed on this machine, so a restore on a second
-computer is untested. The PostgreSQL branch is untested too, because no server
-is installed here. A wrong passphrase fails with "wrong passphrase, or the file
-has changed" and changes nothing.
+computer is untested. The PostgreSQL branch was proven on 18 December 2026
+against PostgreSQL 16.2: an encrypted backup and restore passed through
+`DATABASE_URL` (the backup script needs `pg_dump` and `pg_restore` on PATH). A
+wrong passphrase fails with "wrong passphrase, or the file has changed" and
+changes nothing.
 
 ## If something goes wrong (incident runbook)
 

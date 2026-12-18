@@ -185,13 +185,15 @@ the per-feature detail.
 | 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests) and wired to the API (`POST /api/research`) and the page's Research mode; sources are saved as citations with links and the egress test covers the route (Q13 closed) |
 | 9 | Safe tools and agent loop | Tested |
 | 10 | Small agents, task board and coordinator | Tested |
-| 11 | Hardening and acceptance | Tested, with recorded gaps: the PostgreSQL restore path is untested, backups are encrypted (task 7), and HSTS is sent only when TLS is configured (Q14) |
+| 11 | Hardening and acceptance | Tested, with recorded gaps: backups are encrypted (task 7) and HSTS is sent only when TLS is configured (Q14); PostgreSQL parity and restore were proven on 18 December 2026 against PostgreSQL 16.2 through `DATABASE_URL` |
 | 12 | Other devices | In progress. 12.1 (responsive UI) done; the rest later, after Phase 11 |
 
 Measured, not assumed: 2.5 s from question to first spoken word against a 5 s target; 12 of 12
 retrieval questions right against an 80 percent target. As of 17 December 2026 the backend suite
 is 726 tests plus 1 skip, with ruff, format and mypy clean; the frontend adds Vitest and
-Playwright suites.
+Playwright suites. On 18 December 2026 the backend suite also passed against a real
+PostgreSQL 16.2 server through `DATABASE_URL`, including the Alembic migrations and an
+encrypted backup and restore (`tests/test_postgres.py`; set `SKYLAR_TEST_DATABASE_URL` to repeat).
 
 Honest gaps: the Memory and Knowledge tabs and the citation lists are covered by component tests and
 the Playwright chat run, but were not clicked through by hand in a browser; the browser microphone
