@@ -35,6 +35,7 @@ export interface FakeApi {
   agentCalls: string[];
   agentModes: string[];
   agentOrigins: string[];
+  researchCalls: string[];
   restore: () => void;
 }
 
@@ -68,6 +69,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
   const agentCalls: string[] = [];
   const agentModes: string[] = [];
   const agentOrigins: string[] = [];
+  const researchCalls: string[] = [];
   const tasks = options.tasks ? [...options.tasks] : [];
   const runs = options.runs ? [...options.runs] : [];
   let conversation = "default";
@@ -369,6 +371,60 @@ export function installFakeApi(options: Options = {}): FakeApi {
       release();
       return json({ run_id: runId, stopped: true });
     }
+    if (url === "/api/research" && method === "POST") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        question: string;
+        conversation_id?: string;
+      };
+      conversation = body.conversation_id ?? "default";
+      researchCalls.push(body.question);
+      const sources = [
+        {
+          number: 1,
+          title: "HTTP caching guide",
+          url: "https://example.org/guides/http-caching",
+          engine: "searxng",
+          cited: true,
+        },
+      ];
+      stoppedMessages.push({
+        id: stoppedMessages.length + 1,
+        conversation_id: conversation,
+        role: "user",
+        content: body.question,
+        model: "",
+        stopped: false,
+        created_at: "",
+      });
+      stoppedMessages.push({
+        id: stoppedMessages.length + 1,
+        conversation_id: conversation,
+        role: "assistant",
+        content: "A cache stores a response. [1]",
+        model: "fake-1",
+        stopped: false,
+        citations: sources.map((source) => ({
+          document_id: source.url,
+          document: source.title,
+          page: null,
+          text: "",
+          url: source.url,
+        })),
+        created_at: "",
+      });
+      return json({
+        question: body.question,
+        answer: "A cache stores a response. [1]",
+        queries: [body.question],
+        sources,
+        claims: [{ text: "A cache stores a response.", sources: [1], supported: true }],
+        unsupported_claims: [],
+        model: "fake-1",
+        cached: false,
+        markdown: "A cache stores a response. [1]\n\nSources:\n1. [HTTP caching guide](https://example.org/guides/http-caching)",
+        message_id: stoppedMessages.length,
+      });
+    }
     if (url === "/api/chat" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         message: string;
@@ -447,6 +503,7 @@ export function installFakeApi(options: Options = {}): FakeApi {
     agentCalls,
     agentModes,
     agentOrigins,
+    researchCalls,
     restore: () => {
       globalThis.fetch = original;
     },

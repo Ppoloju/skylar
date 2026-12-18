@@ -126,3 +126,81 @@ def test_a_research_turn_makes_no_outbound_connections(settings_factory, monkeyp
 
     _asyncio.run(run())
     assert all(host in LOOPBACK for host in seen)
+
+
+def test_the_research_route_makes_no_outbound_connections(settings_factory, monkeypatch) -> None:
+    """The research half of the audit, through the API route the page calls.
+
+    The search engine and the pages come from saved fixtures over a mock
+    transport, so the only sockets the code under test could open are stray
+    ones. The guard fails if the route adds a telemetry call, a cloud model
+    check or anything else off this machine in local-only mode.
+    """
+    import httpx
+    from support import ScriptedModel
+
+    from research.fetch import PageFetcher
+    from research.pipeline import ResearchPipeline
+    from research.search import SearXNGProvider
+
+    seen: list[str] = []
+    real_connect = socket.socket.connect
+
+    def guarded_connect(self, address):
+        host = address[0] if isinstance(address, tuple) else str(address)
+        seen.append(str(host))
+        assert host in LOOPBACK, f"outbound connection to {host}"
+        return real_connect(self, address)
+
+    real_getaddrinfo = socket.getaddrinfo
+
+    def guarded_getaddrinfo(host, *args, **kwargs):
+        name = host[0] if isinstance(host, tuple) else str(host)
+        assert name in LOOPBACK or name in {"", None}, f"lookup of {name}"
+        return real_getaddrinfo(name, *args, **kwargs)
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket, "getaddrinfo", guarded_getaddrinfo)
+
+    from pathlib import Path
+
+    turn = Path(__file__).parent / "fixtures" / "research"
+    saved_pages = {
+        "https://example.org/guides/http-caching": "http-caching.html",
+        "https://example.org/notes/http-caching": "hostile-notes.html",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "127.0.0.1":
+            return httpx.Response(
+                200,
+                text=(turn / "search.json").read_text(encoding="utf-8"),
+                headers={"content-type": "application/json"},
+            )
+        page = saved_pages.get(str(request.url))
+        if page is None:
+            return httpx.Response(404, text="not a saved URL")
+        return httpx.Response(
+            200,
+            text=(turn / page).read_text(encoding="utf-8"),
+            headers={"content-type": "text/html"},
+        )
+
+    transport = httpx.MockTransport(handler)
+    pipeline = ResearchPipeline(
+        search=SearXNGProvider("http://127.0.0.1:8888", transport=transport),
+        fetcher=PageFetcher(transport=transport),
+        llm=ScriptedModel("http caching", "[1] A cache stores a response."),
+    )
+    settings = settings_factory(llm_mode="local-only")
+    asyncio.run(prepare_database(settings.db_url))
+    client = TestClient(
+        create_app(settings, provider=FakeProvider("a local answer"), research=pipeline),
+        headers=AUTH,
+    )
+
+    response = client.post("/api/research", json={"question": "how does http caching work"})
+
+    assert response.status_code == 200
+    assert response.json()["sources"]
+    assert all(host in LOOPBACK for host in seen)

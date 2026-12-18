@@ -8,9 +8,8 @@
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
 > **Prototype.** The backend, the web page, voice, memory, document Q&A,
-> tools and five agents work and are tested. Web research is packaged but not
-> yet wired into the API or page. The tag is `v0.1-prototype`. This README says
-> what works today and what does not.
+> tools, five agents and web research work and are tested. The tag is
+> `v0.1-prototype`. This README says what works today and what does not.
 
 ## What is SKYLAR?
 
@@ -31,6 +30,8 @@ One command starts both.
 - Voice in and out. Hold a button to talk. Turn on "Speak replies" to hear.
 - Memory. Say "remember that ..." and it is stored with a scope.
 - Document Q&A. Upload a PDF or DOCX. Answers name file and page.
+- Web research. Pick Research in the composer. Answers list their source
+  links and flag claims the sources do not support.
 - Five agents share a task board.
 - A token is needed on every data route. No token means no start.
 

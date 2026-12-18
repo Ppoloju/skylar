@@ -5,7 +5,13 @@ import { api } from "../api/client";
 import { loadVoiceStatus, speak } from "../api/speech";
 import type { VoiceStatus } from "../api/speech";
 import { streamAgent, streamChat } from "../api/stream";
-import type { Citation, Conversation, Message, SettingsSnapshot } from "../api/types";
+import type {
+  Citation,
+  Conversation,
+  Message,
+  ResearchResponse,
+  SettingsSnapshot,
+} from "../api/types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { ModelSelector } from "./ModelSelector";
 import { SkylarAvatar } from "./SkylarAvatar";
@@ -22,7 +28,13 @@ function Sources({ citations }: { citations: Citation[] }) {
       <ul>
         {citations.map((citation, index) => (
           <li key={`${citation.document_id}-${index}`}>
-            <span className="mono">{citation.document}</span>
+            {citation.url ? (
+              <a href={citation.url} target="_blank" rel="noreferrer">
+                {citation.document || citation.url}
+              </a>
+            ) : (
+              <span className="mono">{citation.document}</span>
+            )}
             {citation.page === null ? null : (
               <span className="muted small">, page {citation.page}</span>
             )}
@@ -57,7 +69,7 @@ export function ChatView({ onModelChanged }: Props) {
   const [speakReplies, setSpeakReplies] = useState(false);
   // Ask never acts: it answers through the chat route, which has no tools. Assist
   // offers the tools, and a call that changes something still waits for approval.
-  const [mode, setMode] = useState<"ask" | "assist">("ask");
+  const [mode, setMode] = useState<"ask" | "assist" | "research">("ask");
   // Hardening task 19: the next send came from heard words, not the keyboard.
   // Typing clears it, so a person cannot hear one thing and send another.
   const [draftOrigin, setDraftOrigin] = useState<"typed" | "voice">("typed");
@@ -233,6 +245,43 @@ export function ChatView({ onModelChanged }: Props) {
     }
   }
 
+  /**
+   * Phase 8: one research turn. The route answers with its numbered sources
+   * and saves both turns, so the source list comes back from the saved thread.
+   */
+  async function sendResearch(text: string) {
+    setBusy(true);
+    setError("");
+    setDraft("");
+    setStatus("Researching the web…");
+    setMessages((previous) => [
+      ...previous,
+      {
+        id: -1,
+        conversation_id: activeId,
+        role: "user",
+        content: text,
+        model: "",
+        stopped: false,
+        created_at: "",
+      },
+    ]);
+    try {
+      const answer = await api<ResearchResponse>("/api/research", {
+        method: "POST",
+        body: JSON.stringify({ question: text, conversation_id: activeId }),
+      });
+      setStatus(answer.cached ? "Research · cached" : `Research · ${answer.model}`.trim());
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "the research turn failed");
+      setStatus("Failed");
+    } finally {
+      setBusy(false);
+      await loadMessages(activeId).catch(() => undefined);
+      await loadConversations().catch(() => undefined);
+    }
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
@@ -242,6 +291,10 @@ export function ChatView({ onModelChanged }: Props) {
     setDraftOrigin("typed");
     if (mode === "assist") {
       await sendWithTools(text, origin);
+      return;
+    }
+    if (mode === "research") {
+      await sendResearch(text);
       return;
     }
     setBusy(true);
@@ -477,7 +530,7 @@ export function ChatView({ onModelChanged }: Props) {
             Speak replies
           </button>
           <div className="row" role="group" aria-label="Mode">
-            {(["ask", "assist"] as const).map((choice) => (
+            {(["ask", "assist", "research"] as const).map((choice) => (
               <button
                 key={choice}
                 type="button"
@@ -486,7 +539,7 @@ export function ChatView({ onModelChanged }: Props) {
                 disabled={busy}
                 onClick={() => setMode(choice)}
               >
-                {choice === "ask" ? "Ask" : "Assist"}
+                {choice === "ask" ? "Ask" : choice === "assist" ? "Assist" : "Research"}
               </button>
             ))}
           </div>

@@ -23,6 +23,33 @@ export interface Citation {
   document: string;
   page: number | null;
   text: string;
+  /** A web source carries its link; a document source has none. */
+  url?: string | null;
+}
+
+export type ResearchRequest = NonNullable<
+  paths["/api/research"]["post"]["requestBody"]
+>["content"]["application/json"];
+
+export interface ResearchSource {
+  number: number;
+  title: string;
+  url: string;
+  engine: string;
+  cited: boolean;
+}
+
+export interface ResearchResponse {
+  question: string;
+  answer: string;
+  queries: string[];
+  sources: ResearchSource[];
+  claims: { text: string; sources: number[]; supported: boolean }[];
+  unsupported_claims: string[];
+  model: string;
+  cached: boolean;
+  markdown: string;
+  message_id: number;
 }
 
 export interface Message {

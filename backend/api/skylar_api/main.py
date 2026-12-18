@@ -58,7 +58,13 @@ from memory import (
     explicit_memory,
     parse_scope,
 )
-from research import PageFetcher
+from research import (
+    DEFAULT_SEARXNG_URL,
+    PageFetcher,
+    ResearchPipeline,
+    SQLiteResearchCache,
+    build_search_provider,
+)
 from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
 from skylar_agents.budgets import ConcurrencyLimit, ConcurrencyLimiter, DailyBudget, day_key
@@ -114,6 +120,15 @@ class AgentRequest(BaseModel):
     # Hardening task 19: typed text is at the keyboard. Voice is heard words;
     # a call above read level from a voice run must confirm on screen.
     origin: Origin = Origin.TYPED
+
+
+class ResearchRequest(BaseModel):
+    """One question for the web research route."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=8000)
+    conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
 
 
 class CoordinatorAsk(BaseModel):
@@ -336,6 +351,7 @@ def create_app(
     voice: VoiceEngines | None = None,
     embedder: Embedder | None = None,
     tools: Sequence[Tool] | None = None,
+    research: ResearchPipeline | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass a `FakeProvider`, fake voice engines, the offline
     embedder and their own tools; the real app reads the environment and builds the
@@ -400,9 +416,19 @@ def create_app(
     tool_audit = DBAuditLog(db)
     # The tools SKYLAR ships. Agent files are checked against this catalogue rather
     # than a test's narrower registry, so a typo in a tool name stops startup.
+    page_fetcher = PageFetcher()
     shipped = ToolRegistry()
     shipped.register_all(
-        default_tools(Workspace(settings.workspace_dir), PageFetcher(), memory=memories)
+        default_tools(Workspace(settings.workspace_dir), page_fetcher, memory=memories)
+    )
+    # Phase 8 wired into the API: the same pipeline the package tests cover, with
+    # the local SearXNG instance first, DuckDuckGo second, and a cache beside the
+    # database so the same question is not searched twice. Tests pass their own.
+    research_pipeline = research or ResearchPipeline(
+        search=build_search_provider(settings.searxng_url or DEFAULT_SEARXNG_URL),
+        fetcher=page_fetcher,
+        llm=engine,
+        cache=SQLiteResearchCache(settings.database_path.with_name("research_cache.db")),
     )
     registry = shipped
     if tools is not None:
@@ -1460,6 +1486,41 @@ def create_app(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
         )
+
+    @api.post("/api/research", dependencies=[Depends(chat_limit), Depends(require_not_halted)])
+    async def research_ask(request: ResearchRequest) -> dict[str, Any]:
+        """Answer a question from the web, save both turns, and return the sources.
+
+        The question and answer are saved like any chat turn, so the page shows
+        them again after a reload. Each source is stored as a citation with its
+        link; the passage itself stays out of the database.
+        """
+        conversation = request.conversation_id
+        await db.add_message(conversation, "user", request.question)
+        answer = await research_pipeline.research(request.question)
+        content = answer.answer.strip()
+        if answer.unsupported_claims:
+            flagged = "\n".join(f"- {claim.text}" for claim in answer.unsupported_claims)
+            content = f"{content}\n\nFlagged as unsupported by the sources:\n{flagged}"
+        citations = [
+            {
+                "document_id": source.url,
+                "document": source.title,
+                "page": None,
+                "text": "",
+                "url": source.url,
+            }
+            for source in answer.sources
+        ]
+        model = answer.model or _answering(engine)[1]
+        message_id = await save_answer(
+            db, conversation, [content], model, stopped=False, citations=citations
+        )
+        log.info(
+            "research answered",
+            extra={"sources": len(answer.sources), "cached": answer.cached},
+        )
+        return {**answer.to_dict(), "markdown": answer.to_markdown(), "message_id": message_id}
 
     app.include_router(api)
 

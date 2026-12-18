@@ -83,6 +83,22 @@ describe("ChatView", () => {
     expect(screen.getAllByText(", page 3").length).toBeGreaterThan(0);
   });
 
+  it("runs a research turn and shows its source links", async () => {
+    api = installFakeApi();
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(await screen.findByRole("button", { name: "Research" }));
+    await user.type(screen.getByLabelText("Message"), "how does http caching work");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    const link = await screen.findByRole("link", { name: "HTTP caching guide" });
+    expect(link).toHaveAttribute("href", "https://example.org/guides/http-caching");
+    await screen.findByText(/A cache stores a response/);
+    expect(api?.researchCalls).toEqual(["how does http caching work"]);
+    expect(api?.agentCalls).toEqual([]);
+  });
+
   it("stops a run and keeps only what was shown", async () => {
     api = installFakeApi({ reply: "one two three four five six seven eight", hold: true });
     const user = userEvent.setup();

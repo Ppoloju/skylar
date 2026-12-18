@@ -182,7 +182,7 @@ the per-feature detail.
 | 6 | Voice | Tested. 6.8 (wake word) stays optional and unbuilt |
 | 6B | Avatar | In progress. Sky is drawn in code with six poses; the Figma artwork (6B.1 to 6B.7) is not started |
 | 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015) |
-| 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests). Honest gap: not wired to the API or UI — it runs through the `open_url` tool only (Q13) |
+| 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests) and wired to the API (`POST /api/research`) and the page's Research mode; sources are saved as citations with links and the egress test covers the route (Q13 closed) |
 | 9 | Safe tools and agent loop | Tested |
 | 10 | Small agents, task board and coordinator | Tested |
 | 11 | Hardening and acceptance | Tested, with recorded gaps: the PostgreSQL restore path is untested, backups are encrypted (task 7), and HSTS is sent only when TLS is configured (Q14) |
