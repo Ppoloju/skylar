@@ -33,6 +33,10 @@ One command starts both.
 - Web research. Pick Research in the composer. Answers list their source
   links and flag claims the sources do not support.
 - Five agents share a task board.
+- Install as an app. The built page has a web app manifest, icons and a plain
+  offline page. The service worker caches only the app shell, never chat
+  data. It needs a secure origin (HTTPS or localhost) and the backend must
+  run to answer.
 - A token is needed on every data route. No token means no start.
 
 ## What you need
