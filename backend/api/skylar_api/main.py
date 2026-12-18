@@ -423,13 +423,23 @@ def create_app(
     )
     # Phase 8 wired into the API: the same pipeline the package tests cover, with
     # the local SearXNG instance first, DuckDuckGo second, and a cache beside the
-    # database so the same question is not searched twice. Tests pass their own.
-    research_pipeline = research or ResearchPipeline(
-        search=build_search_provider(settings.searxng_url or DEFAULT_SEARXNG_URL),
-        fetcher=page_fetcher,
-        llm=engine,
-        cache=SQLiteResearchCache(settings.database_path.with_name("research_cache.db")),
-    )
+    # database so the same question is not searched twice. It is built on the
+    # first research turn, not at startup, so creating the app opens no cache
+    # file. Tests pass their own pipeline.
+    research_holder: list[ResearchPipeline | None] = [research]
+
+    def research_engine() -> ResearchPipeline:
+        pipeline = research_holder[0]
+        if pipeline is None:
+            pipeline = ResearchPipeline(
+                search=build_search_provider(settings.searxng_url or DEFAULT_SEARXNG_URL),
+                fetcher=page_fetcher,
+                llm=engine,
+                cache=SQLiteResearchCache(settings.database_path.with_name("research_cache.db")),
+            )
+            research_holder[0] = pipeline
+        return pipeline
+
     registry = shipped
     if tools is not None:
         registry = ToolRegistry()
@@ -1497,7 +1507,7 @@ def create_app(
         """
         conversation = request.conversation_id
         await db.add_message(conversation, "user", request.question)
-        answer = await research_pipeline.research(request.question)
+        answer = await research_engine().research(request.question)
         content = answer.answer.strip()
         if answer.unsupported_claims:
             flagged = "\n".join(f"- {claim.text}" for claim in answer.unsupported_claims)
