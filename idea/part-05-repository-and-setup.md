@@ -180,7 +180,7 @@ the per-feature detail.
 | 4 | Backend and chat | Tested |
 | 5 | Web interface | Tested. 5.3 (approvals) waits for the Phase 9 endpoints |
 | 6 | Voice | Tested. 6.8 (wake word) stays optional and unbuilt |
-| 6B | Avatar | In progress. Sky is drawn in code with six poses; the Figma artwork (6B.1 to 6B.7) is not started |
+| 6B | Avatar | In progress. Sky is drawn in code with six poses; Gate 6B closed by a real microphone exchange on 18 December 2026. The Figma artwork (6B.1 to 6B.7) is not started |
 | 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015) |
 | 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests) and wired to the API (`POST /api/research`) and the page's Research mode; sources are saved as citations with links and the egress test covers the route (Q13 closed) |
 | 9 | Safe tools and agent loop | Tested |
@@ -194,10 +194,13 @@ is 726 tests plus 1 skip, with ruff, format and mypy clean; the frontend adds Vi
 Playwright suites. On 18 December 2026 the backend suite also passed against a real
 PostgreSQL 16.2 server through `DATABASE_URL`, including the Alembic migrations and an
 encrypted backup and restore (`tests/test_postgres.py`; set `SKYLAR_TEST_DATABASE_URL` to repeat).
+On 18 December 2026 a headed Chromium window on this laptop ran one real microphone exchange: Piper
+spoke the question through the Realtek speakers, the page recorded it through the Realtek microphone,
+Whisper transcribed it, `llama3.2:1b` answered, Piper spoke the reply and Sky moved through idle,
+listening, thinking and speaking (Gate 6B closed).
 
 Honest gaps: the Memory and Knowledge tabs and the citation lists are covered by component tests and
-the Playwright chat run, but were not clicked through by hand in a browser; the browser microphone
-path is covered by component tests, not by a recorded real-browser session.
+the Playwright chat run, but were not clicked through by hand in a browser.
 
 Phase check prompt:
 
