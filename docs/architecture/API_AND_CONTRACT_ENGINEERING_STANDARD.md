@@ -1,6 +1,6 @@
 # API and contract engineering standard
 
-**Status:** Proposed engineering standard. **Contract v1 is NOT frozen** — D5 (contract) and D6 (scoped tokens) remain pending user approval. This document specifies how contract work must be engineered once approved, and records the current proposed design.
+**Status:** Proposed engineering standard. D5 (contract) and D6 (scoped tokens) were approved on 18 December 2026. **Contract v1 is NOT frozen** — schemas and fixtures freeze at Wave 0. This document specifies how contract work must be engineered once approved, and records the current proposed design.
 **Source documents:** [`MODULE_API_STANDARD.md`](MODULE_API_STANDARD.md) (the proposed common contract — normative for endpoint shapes), [`MODULE_REGISTRY_ARCHITECTURE.md`](MODULE_REGISTRY_ARCHITECTURE.md), [`MODULE_VERSIONING_AND_RELEASE_POLICY.md`](MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md) (ADR-020 HTTP module contract, ADR-026 scoped module tokens), [`docs/roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md`](../roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md) (Wave 0 contract freeze plan), [`docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md) (D5/D6).
 **Date:** 2026-12-16
 
@@ -10,9 +10,9 @@
 
 | Item | Status |
 |---|---|
-| HTTP contract shape (`/health`, `/capabilities`, `/v1/execute`, `/v1/status/{id}`, cancel) | Proposed in `MODULE_API_STANDARD.md`; pending D5 approval |
+| HTTP contract shape (`/health`, `/capabilities`, `/v1/execute`, `/v1/status/{id}`, cancel) | Proposed in `MODULE_API_STANDARD.md`; D5 approved 18 December 2026; freeze at Wave 0 |
 | Contract v1 JSON Schemas + fixtures | Not created; planned for Wave 0 (`contracts/modules/v1/` in central repo) |
-| Scoped per-module bearer tokens | Proposed; pending D6 approval (ADR-026 records the direction) |
+| Scoped per-module bearer tokens | D6 approved 18 December 2026; ADR-026 records the direction |
 | MCP support | Optional, off by default; pending D9 |
 | Part 3 additions (SSE streaming, idempotency, untrusted/provenance fields, 5-level evidence) | Proposed additions to the Part 2 contract; pending D5 |
 

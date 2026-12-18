@@ -2,6 +2,8 @@
 
 **Status:** Part 6 preservation check of D1–D10 and Q1–Q17, plus new Part 6 findings kept separate.
 **Date:** 2026-12-16
+
+**Update 18 December 2026:** D1–D10 and Q2–Q12, Q15 were resolved by the user; see [`APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md). This file records the 16 December 2026 preservation check.
 **Canonical register:** [`docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md); research-side register [`docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md).
 
 ---

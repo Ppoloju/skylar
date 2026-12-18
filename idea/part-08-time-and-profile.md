@@ -228,8 +228,8 @@ are written up as measurements to read rather than reproduce (`modules/sentinelm
 - Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.
 - Implementation is not authorised.
 - Wave 0 is not established.
-- D1-D10 remain pending.
-- Q2-Q12 and Q15 remain open; Q1, Q13, Q14, Q16 and Q17 were resolved on 17 December 2026.
+- D1-D10 were resolved on 18 December 2026; answers are in `docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md` and in Part 6 under "Decisions resolved (18 December 2026)".
+- Q1, Q13, Q14, Q16 and Q17 were resolved on 17 December 2026; Q2-Q12 and Q15 were resolved on 18 December 2026.
 
 #### Time and capacity
 

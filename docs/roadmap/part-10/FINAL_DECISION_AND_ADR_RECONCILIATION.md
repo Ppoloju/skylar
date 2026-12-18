@@ -2,6 +2,8 @@
 
 **Status:** Part 10 reconciliation. No decision or ADR status was changed.
 
+**Update 18 December 2026:** D1–D10 and Q2–Q12, Q15 were resolved by the user; see [`APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md). This file records the Part 10 snapshot of 17 December 2026.
+
 ## 1. Decision status
 
 - D1–D10 remain pending.

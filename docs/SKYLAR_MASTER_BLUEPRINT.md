@@ -5,13 +5,13 @@
 | **Title** | SKYLAR Master Blueprint — consolidated project reference |
 | **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state for the remaining Master Development parts (7–10). |
 | **Version** | 1.2 |
-| **Date** | 2026-12-17 |
+| **Date** | 2026-12-18 |
 | **Status** | **Consolidated planning blueprint updated by Part 10 and the final project audit — final planning complete, implementation not authorised.** This is *not* final implementation authorisation, *not* an implementation ledger, and *not* a replacement for `idea/`. |
 | **Baseline** | `Ppoloju/skylar`, branch `main` @ `899e97b` ("docs(skylar): rename scope subsections to meaningful headings"), inspected 2026-12-17; original Part 6 baseline was `72edc70` (2026-12-16) |
 | **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/sentinelmind/`, all of `docs/` (architecture, research, roadmap, reports), and live `git status`/`git log` output |
-| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. This blueprint summarises and links; detailed specifications stay in their canonical documents. Nothing here approves D1–D10 or Q1–Q17. No module repository exists; no module is implemented, verified or integrated. |
+| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. This blueprint summarises and links; detailed specifications stay in their canonical documents. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; nothing here starts implementation. No module repository exists; no module is implemented, verified or integrated. |
 | **Related documents** | [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
-| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims |
+| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed |
 
 **Evidence labels used below:** `verified` = checked against the live repository in this session; `documentation_only` = supported by documents/reports but not re-executed; `agent_reported` = claimed by a tool/agent, not independently confirmed; `unverified` = no evidence; `partially_verified` = some evidence confirmed, gaps remain.
 
@@ -26,7 +26,7 @@ The Master Development process (Parts 1–10) is evolving SKYLAR from a working 
 **Where things stand (verified 2026-12-16):**
 
 - The monolith exists and works: FastAPI backend + React frontend, chat, local LLM routing, voice, memory, document Q&A, agents, approval-gated tools, security controls, backups, device tokens, TLS config. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress ([`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md) — `verified` for file/git state; test results are `agent_reported` from that report's own runs).
-- The modular ecosystem is **entirely proposed**: 28 module repositories + central `skylar` = 29 repositories; **none created**. All architecture, research, roadmap and standards documents describe a target pending approvals D1–D10.
+- The modular ecosystem is **entirely proposed**: 28 module repositories + central `skylar` = 29 repositories; **none created**. D1–D10 were approved on 18 December 2026, so the architecture, research, roadmap and standards documents describe an approved long-term target that is created just-in-time in staged waves.
 - All Master Development parts 1–10 are complete as planning/documentation stages; the working tree is clean at `899e97b` (`verified` 2026-12-17). A post-Part-10 documentation cleanup and `idea/` scope reconciliation were committed in `e203f6d`–`899e97b`.
 
 ## 2. Project vision and objectives
@@ -51,13 +51,13 @@ Existing monolith (per Part 1 audit, `agent_reported` test evidence):
 | Backend | FastAPI app (`backend/api/skylar_api`), uv workspace packages: `core`, `llm`, `tools`, `memory`, `voice`, `research`, `skylar_agents`, `presence`; SQLite default / PostgreSQL via `DATABASE_URL`; Alembic migrations |
 | Frontend | React + TypeScript + Vite, served from API origin; SSE streaming; Vitest + Playwright |
 | Capabilities | Streaming chat with saved history; Ollama + cloud-provider routing with budget/retry/fallback; model selection; Whisper STT + Piper TTS; code-drawn `SkylarAvatar` (6 poses); scoped memory + hybrid retrieval; PDF/DOCX ingestion with citations; five agents + task board + coordinator + budgets; approval-gated tools with workspace confinement and command allow-list; export/delete; AES-256-GCM encrypted backup; kill switch; per-device SHA-256 tokens; TLS config; responsive phone layout |
-| Known gaps | Research pipeline exists but is **not wired into API/UI** (only `PageFetcher` imported); Phase 6B Figma art + real-mic proof open; Phase 12.5–12.8 + Gate 12 open; PostgreSQL untested locally |
+| Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open |
 
 Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md); baseline detail: [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
 
 ## 4. Current implementation status
 
-- Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; hardening tasks 1–24 done; Phase 12.1–12.4 done, 12.5–12.8 and Gate 12 open; 6B Figma tasks open. **Ledger untouched by Parts 1–6.**
+- Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; hardening tasks 1–24 done; Phase 12.1–12.6 and 12.8 done, 12.7 and Gate 12 open; 6B Figma tasks open as optional later polish. **Ledger untouched by Parts 1–6.**
 - Prototype tag: `v0.1-prototype`.
 - Test baseline (`verified` 2026-12-17 by direct run): `tasks.py check` **passes** — ruff clean, `ruff format` 183 files clean, mypy clean on 63 files, pytest **726 passed / 1 skipped** (~157s; 725 before the HSTS test was added on 17 Dec). Earlier reports of a ruff failure on the eval scripts are stale: the scripts were committed in `8b8920c` and are lint-clean. Frontend: 51 Vitest + 14 Playwright per Part 1/4 reports (`agent_reported`, not re-run). Roadmap A task A1's original premise no longer holds — the roadmap document itself is unchanged (historical).
 - Stale docs noted by Part 1: `idea/README.md` status line and `part-05` §15.7 lag actual phase/test state (historical staleness; owned by Roadmap A A4).
@@ -65,7 +65,7 @@ Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PAR
 ## 5. Scope and requirements
 
 - Scope authority: `idea/` only. The ten-part spec covers vision (P1), machine/tokens (P2), voice/models/brain/tutor (P3), apps/agents/security/avatar (P4), repo/modules/setup (P5), implementation plan/ledger (P6), costs/data/tooling/risks (P7), time/profile/token-track (P8), appendices A–F (P9), appendices G–M (P10).
-- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — it is a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, and is **not yet approved** (D1–D10 pending).
+- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — it is a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, and approved in principle on 18 December 2026 (D1–D10 resolved); no repository is created and no module is implemented.
 - Out of scope for the prototype per spec: Docker/Kubernetes, paid APIs, cloud AI, deployment, Android build (deferred), wake word (optional/unbuilt).
 
 ## 6. System architecture
@@ -197,11 +197,11 @@ Canonical: [`MODULE_DATA_OWNERSHIP.md`](architecture/MODULE_DATA_OWNERSHIP.md).
 
 Canonical: [`MODULE_SECURITY_STANDARD.md`](architecture/MODULE_SECURITY_STANDARD.md), [`SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`](architecture/SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md), [`SECURITY_AND_QUALITY_GATES.md`](roadmap/part-04/SECURITY_AND_QUALITY_GATES.md) (21 controls), `idea/` Part 9 Appendix F (threat model).
 
-Core controls: central gateway enforcement stays authoritative; per-module scoped bearer tokens hashed at rest (D6 pending); default-deny egress (`allowed_hosts: []` default); loopback binding + remote allow-list; workspace real-path/symlink confinement; secret redaction; `UntrustedText` fencing + `RunTaint` lethal-trio; single-use argument-bound approvals; Gitleaks + pip-audit + optional Semgrep CE/Trivy; OWASP ASVS 5.0.0 / AISVS 1.01 / LLM-Agentic Top 10 2026 alignment; audit without secrets; cross-module and failure isolation; licence controls (Piper GPL process boundary ADR-013; Lessac non-commercial; reject Zphisher/AGPL copying).
+Core controls: central gateway enforcement stays authoritative; per-module scoped bearer tokens hashed at rest (D6 approved 18 December 2026); default-deny egress (`allowed_hosts: []` default); loopback binding + remote allow-list; workspace real-path/symlink confinement; secret redaction; `UntrustedText` fencing + `RunTaint` lethal-trio; single-use argument-bound approvals; Gitleaks + pip-audit + optional Semgrep CE/Trivy; OWASP ASVS 5.0.0 / AISVS 1.01 / LLM-Agentic Top 10 2026 alignment; audit without secrets; cross-module and failure isolation; licence controls (Piper GPL process boundary ADR-013; Lessac non-commercial; reject Zphisher/AGPL copying).
 
 ## 15. Research and technology decisions
 
-- Decision registers: D1–D10 ([`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md)) and Q1–Q17 — **all pending**. Research register: [`RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md).
+- Decision registers: D1–D10 ([`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md)) and Q1–Q17 — **resolved 17–18 December 2026**. Research register: [`RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md).
 - Technology matrix: [`MODULE_TECHNOLOGY_DECISION_MATRIX.md`](research/MODULE_TECHNOLOGY_DECISION_MATRIX.md) — Python 3.12 + FastAPI + Pydantic + uv + pytest + SQLite/JSONL/NetworkX default; React/TS stays central; Java 21 Spring Boot only inside SentinelMind; optional heavy ML libs per module; CLI+HTTP for analysis modules.
 - Rejected/avoided as defaults: AutoGen (archived), LangGraph/CrewAI/Composio frameworks, Opik/Langfuse heavy observability, Neo4j/FalkorDB/Redis/vector DBs, Docker/Kubernetes (ADR-017), Zphisher code.
 - Engineering standards: [`ENGINEERING_STANDARDS.md`](architecture/ENGINEERING_STANDARDS.md) + four companion standards — all `proposed`, each labelled with pending-decision dependencies.
@@ -291,10 +291,10 @@ Two registers: Part 3 [`RISK_REGISTER.md`](research/RISK_REGISTER.md) (R01–R22
 
 ## 32. Decision and approval register
 
-Canonical: [`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md) — **all pending**:
+Canonical: [`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md) — **resolved**:
 
-- **D1** E11 `skylar-module-research` boundary (proposed approve) · **D2** 28-module/29-repo target with staged creation · **D3** SentinelMind inside M14 mock-only · **D4** DevPilot inside M12 (Option B) · **D5** Contract v1 + Part 3 additions, Wave 0 freeze · **D6** scoped per-module bearer tokens · **D7** per-module tech stacks / SQLite-first · **D8** Waves 0–4 order · **D9** MCP optional/off · **D10** repo names + docs layout.
-- **Q1–Q17**: Q1, Q13, Q14, Q16 and Q17 resolved 17 December 2026 (lint fixed, research documented library-only, HSTS gated on TLS, no-coauthor/A5 implemented, uncommitted files committed); Q2–Q12 and Q15 remain open (licence, visibility, ports, Phoenix, scanners, Corsair/Hindsight identity, Wave 1A scope, Oracle VM, repo profiles, M14 timing, Phase 6B art/mic proof).
+- **D1–D10 (18 December 2026):** approve E11 `skylar-module-research`; 28-module/29-repo target with just-in-time staged creation; SentinelMind inside M14 mock-only; DevPilot inside M12 (Option B, read-only); Contract v1 + Part 3 additions frozen at Wave 0; scoped per-module bearer tokens; technology matrix defaults; Waves 0–4 order with gates; MCP optional and off; canonical repo names and docs layout.
+- **Q1–Q17:** Q1, Q13, Q14, Q16 and Q17 resolved 17 December 2026 (lint fixed, research documented library-only, HSTS gated on TLS, no-coauthor/A5 implemented, uncommitted files committed); Q2–Q12 and Q15 resolved 18 December 2026 (MIT licence, private repos, loopback ports and data dirs, defer Phoenix, optional Semgrep/Trivy, Corsair and Hindsight identities, Wave 1A first, no Oracle VM, just-in-time repo profiles, M14 before SentinelMind, accept the code-drawn avatar for the prototype while the Figma artwork stays optional).
 - Part 6 reconciliation: no status changes; new Part 6 findings registered separately in [`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md) — none promoted into Q-register without user approval.
 
 ## 33. Source-of-truth policy
@@ -317,12 +317,12 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 | 7 | Implementation readiness & final approval audit | [`PART_07_INPUT_AND_READINESS_GAPS.md`](roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md) |
 | 8 | AI development-tool orchestration & governance | Consolidated tool rules (§23); deeper spec to be produced there |
 | 9 | End-to-end workflow simulation & validation | Lifecycle + gates + contract draft as simulation basis |
-| 10 | Final master plan & implementation authorisation | This blueprint + all registers; user approvals D1–D10/Q1–Q17 required |
+| 10 | Final master plan & implementation authorisation | This blueprint + all registers; D1–D10 and Q1–Q17 resolved 17–18 December 2026 |
 
 ## 36. Limitations and unresolved issues
 
 - **Nothing modular is implemented.** All E/M modules, contract v1, registry, adapters, DevPilot, SentinelMind are proposals pending approvals.
-- D1–D10 and Q1–Q17 all pending; Contract v1 draft; no module repo exists.
+- D1–D10 and Q1–Q17 are resolved; Contract v1 is still draft and freezes at Wave 0; no module repo exists.
 - Remaining known drift: the research package is not wired to `/api/research` or the UI — documented as library-only used through `open_url`; wiring is a feature decision, not a doc error. HSTS now emits only when TLS is configured and `idea/README.md` carries the current status (both fixed 17 December 2026). (`tasks.py check` passes — verified 2026-12-17.)
 - Benchmark evidence remains single-machine small-n; all benchmark files are now committed.
 - Effort estimates have wide error bars; free-tier quotas are point-in-time snapshots (access date 2026-12-16).
@@ -345,7 +345,7 @@ Part 10 completed the final planning and governance stage. It produced `docs/roa
 
 Part 10 verdict: `READY_WITH_EXPLICIT_PRECONDITIONS`.
 
-Implementation is not authorised. The final master plan remains subject to D1–D10, Q1–Q17, ADR-019–026 alignment, Roadmap A, Wave 0, A5 implementation and explicit user approval.
+Implementation is not authorised. D1–D10 and Q1–Q17 are resolved and ADR-019–026 align with the register, but the final master plan still waits for Wave 0, the frozen contract, live checks and explicit user approval for the modular work.
 
 Part 9 results remain unchanged: 25 `PASS`, 14 `DRY_RUN`, 4 `BLOCKED`, 1 `UNAVAILABLE`, 0 `FAIL`.
 

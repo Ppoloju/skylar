@@ -55,7 +55,7 @@ These eleven tasks came from a review of this plan. They **add** work; they do n
 | 8 | Checksum and pin the tooling that guards secrets | Phase 2B | Done |
 | 9 | Rename the `agents` package to avoid the name clash | Before Phase 10 | Done (`skylar_agents`) |
 | 10 | Decide Piper versus Kokoro as an ADR | Before Phase 6 | Done (ADR-013) |
-| 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Done (code-drawn `SkylarAvatar`/`AgentAvatar` shipped and used in the UI; the Figma artwork stays open under Q15) |
+| 11 | Ship a placeholder avatar component before the Figma work | Before Phase 6B | Done (code-drawn `SkylarAvatar`/`AgentAvatar` shipped and used in the UI; Q15 resolved 18 December 2026 accepts this avatar for the prototype, and the Figma artwork 6B.1 to 6B.7 stays optional later polish with its boxes open) |
 | 12 | Desktop presence: mood, blink, drift and a transparent always-on-top window | Phase 6C | Done |
 
 #### Do before Phase 3 (Phase 2B)
@@ -502,10 +502,39 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 Implementation remains blocked until:
 
-- D1-D10 are resolved.
-- The API contract is finalised.
-- Wave 0 is established.
-- A5 is approved or an equivalent gate is approved.
-- Live checks pass.
+- D1-D10 are resolved. **Done 18 December 2026 — see below.**
+- The API contract is finalised. **Still draft.**
+- Wave 0 is established. **Not yet.**
+- A5 is approved or an equivalent gate is approved. **Done 17 December 2026 (Q16).**
+- Live checks pass. **PostgreSQL parity and encrypted restore passed 18 December 2026; the real-phone check stays open under Gate 12.**
 
 No task status was changed by this note.
+
+#### Decisions resolved (18 December 2026)
+
+The user resolved D1–D10 and Q2–Q12, Q15 on 18 December 2026. The full record is in `docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md`; the answers are:
+
+- **D1:** approve E11 `skylar-module-research` as the 11th existing-module boundary. The research route and Research mode were wired on 18 December 2026.
+- **D2:** approve 28 module repositories plus central `skylar` (29 total) as the long-term target, created just-in-time in staged waves; none created now.
+- **D3:** SentinelMind stays inside M14, mock-only, public/synthetic data only, after Phase 12 and the M14 base.
+- **D4:** Option B — DevPilot is a read-only subsystem inside M12, no separate repository.
+- **D5:** approve HTTP contract v1 with the Part 3 additions; schemas and fixtures freeze at Wave 0.
+- **D6:** approve scoped per-module bearer tokens, hashed at rest, with rotation and revocation; not a full OS sandbox.
+- **D7:** approve the technology matrix defaults (Python 3.12, FastAPI, Pydantic, uv, pytest; SQLite/JSONL/NetworkX first; optional heavy libraries with a licence check; Java Spring Boot only in SentinelMind inside M14).
+- **D8:** approve the Waves 0–4 order with the named gates; E09/E10 enforcement and vault stay central.
+- **D9:** MCP stays optional and off by default; HTTP v1 is the primary interface.
+- **D10:** approve the canonical names `skylar` and `skylar-module-<name>`, the docs layout, and profiles created when each repository is approved.
+- **Q2:** MIT by default, with third-party notices and a per-module licence record.
+- **Q3:** private repositories first; publish only after a secret, privacy and licence review.
+- **Q4:** loopback ports `127.0.0.1:8801–8828` from the registry config (`8710`/`8711` reserved for SentinelMind); data under `${SKYLAR_HOME}/modules/<id>`.
+- **Q5:** defer Phoenix; SQLite/OTel-compatible spans first; ELv2 review before any optional Phoenix use.
+- **Q6:** Semgrep and Trivy are optional adapters; Gitleaks stays mandatory in CI.
+- **Q7:** `corsairdev/corsair` confirmed on GitHub on 18 December 2026; study only, no dependency adopted.
+- **Q8:** canonical Hindsight is `hindsightai/hindsight` (https://github.com/hindsightai/hindsight); Vectorize renamed to Hindsight AI on 1 December 2026, so `vectorize-io/hindsight` is the old location; study only.
+- **Q9:** start with the smaller Wave 1A slice (`M12` DevPilot MVP + `E03` + `E08` + `E11` + one or two central adapters) before Wave 1B.
+- **Q10:** no Oracle Always Free VM is required; the architecture must never depend on one.
+- **Q11:** generate each repository profile just-in-time when that repository's creation is approved.
+- **Q12:** M14 base first (Wave 3); SentinelMind S1–S6 later, on demand, after Phase 12 and the M14 base.
+- **Q15:** accept the code-drawn `SkylarAvatar` as the prototype substitute. Gate 6B's real-microphone exchange passed on 18 December 2026; Figma artwork (6B.1 to 6B.7) stays optional later polish with its boxes open.
+
+These answers clear the decision gate. They create no repository and change no task status; implementation still waits for Wave 0, the frozen contract and the remaining live checks.

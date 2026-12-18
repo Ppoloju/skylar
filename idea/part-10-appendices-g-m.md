@@ -320,11 +320,21 @@ Never mark a feature Tested without a passing test or acceptance check.
 | Retrieval accuracy target | Right source in at least 80 percent of test questions | Phase 7.9 evaluation script; measured 100% (12/12) in Appendix L |
 | Where code lives | Native Windows, Git Bash and PowerShell | ADR-009 |
 
+### Module ecosystem decisions (resolved 18 December 2026)
+
+The user resolved D1–D10 and Q2–Q12, Q15 on 18 December 2026. The full record is in `docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md` and the ledger (Part 6, "Decisions resolved").
+
+- **D1–D10:** E11 `skylar-module-research` is the 11th existing-module boundary; 28 module repositories plus central `skylar` (29 total) are the long-term target, created just-in-time in staged waves; SentinelMind stays inside M14, mock-only, after Phase 12 and the M14 base; DevPilot is Option B, a read-only subsystem inside M12; HTTP contract v1 with the Part 3 additions freezes at Wave 0; scoped per-module bearer tokens are hashed at rest with rotation and revocation; the technology matrix defaults stand; Waves 0–4 and their gates are approved; MCP stays optional and off by default; canonical names are `skylar` and `skylar-module-<name>`, with repository profiles created just-in-time.
+- **Q2–Q12:** MIT default licence with third-party notices; private repositories first; loopback ports `8801–8828` and data under `${SKYLAR_HOME}/modules/<id>`; defer Phoenix (SQLite/OTel-compatible spans first); Semgrep and Trivy optional, Gitleaks mandatory; `corsairdev/corsair` confirmed, study only; Hindsight canonical URL `hindsightai/hindsight` (renamed from Vectorize on 1 December 2026), study only; start with the smaller Wave 1A slice; no Oracle VM and no dependence on one; repository profiles generated just-in-time; M14 base first and SentinelMind later on demand.
+- **Q15:** the code-drawn `SkylarAvatar` is accepted as the prototype substitute; Gate 6B's real-microphone exchange passed on 18 December 2026; the Figma artwork (6B.1 to 6B.7) stays optional later polish with its boxes open.
+
+These answers clear the decision gate; no module repository is created, and Wave 0, the frozen contract and the live checks still gate modular work.
+
 ### Where the project stands (17 December 2026)
 
 Phases 1 to 11 are built and tested, and Phase 12 is in progress. The prototype's
 final acceptance gate is closed (clean export of `b71719e`, 12 December); the
-Figma avatar artwork of Phase 6B remains the one open cosmetic gap. The project
+Figma avatar artwork of Phase 6B stays optional later polish under Q15. The project
 runs as one native process since ADR-017 retired the container path.
 
 - **Working, end to end:** local streamed chat with saved threads, Stop, a model
@@ -350,8 +360,8 @@ runs as one native process since ADR-017 retired the container path.
   docked composer) are done, including 12.5's installable PWA, and 12.8
   (threat list) closed on 18 December 2026; 12.7 and Gate 12 are later work.
 - **Honest gaps:** the Figma artwork for the avatar (6B.1 to 6B.7) is not drawn;
-  the page's Sky is code-drawn, so a Figma export would replace its shapes, not
-  its behaviour. Gate 6B closed on 18 December 2026 by a real microphone
+  Q15 accepts the code-drawn Sky for the prototype, and a Figma export would
+  replace its shapes, not its behaviour. Gate 6B closed on 18 December 2026 by a real microphone
   exchange in Chromium: the spoken question was machine speech played through
   the laptop speakers and captured by its microphone. The Memory and Knowledge
   tabs were not clicked through by hand. No real phone has been tried over HTTPS
@@ -624,6 +634,7 @@ Copy this block for each week.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.46 | 18 Dec 2026 | Decisions D1–D10 and questions Q2–Q12, Q15 are resolved. The user approved the ten module-ecosystem decisions as recommended (E11 boundary, staged 28-module target, SentinelMind inside M14, DevPilot inside M12, contract v1 frozen at Wave 0, scoped tokens, technology defaults, waves, optional MCP, naming) and answered Q2–Q12 (MIT licence, private repos, ports, defer Phoenix, optional scanners, Corsair/Hindsight identities, Wave 1A first, no Oracle VM, just-in-time profiles, M14 before SentinelMind) and Q15 (accept the code-drawn avatar for the prototype; Gate 6B's mic exchange passed, Figma artwork stays optional). Recorded in the canonical register, the research register, Parts 6, 8 and 10, and the blueprint; no repository or implementation starts |
 | 0.45 | 18 Dec 2026 | Phase 12.6: small-screen patterns. Below 720 px the avatar shrinks to 32 px (40 px on desktop), the top bar navigation and voice controls become one scrollable row each, and `.chat` and `.topbar` get `min-width: 0` so there is no sideways scroll. The sidebar drawer from 12.1 is covered by a new test. `e2e/responsive.spec.ts` checks the drawer, the avatar size and the composer and Send inside a 360 × 420 px viewport (stand-in for the on-screen keyboard); all 4 responsive tests passed in both projects. No real phone was available (`adb` is not installed), so Gate 12 stays open |
 | 0.44 | 18 Dec 2026 | Phase 12.5: the installable PWA. `frontend/public/` adds `manifest.webmanifest` (standalone, 192/512/maskable icons and an apple-touch icon), `offline.html` and `sw.js`. The worker precaches only the offline page, manifest and icons, caches `/assets/*` on demand and never touches `/api/*`, `/health` or `/version`; a page load uses the network and falls back to the offline page. `e2e/pwa.spec.ts` (3 tests in both desktop and phone projects) passed, along with `npm run build`; a live run against the built page on the backend showed no Chromium installability errors, no API path in the cache and the offline page after the backend process stopped. Limit: no real phone was used; Gate 12's phone check stays open |
 | 0.43 | 18 Dec 2026 | Phase 12.8: the threat list is reviewed. The local-network exposure row in Appendix F names the Phase 12.2 to 12.4 controls, and the 11.5 review row now names the tests for the loopback default, the opt-in bind and allow-list, `403 forbidden_client`, per-device SHA-256 tokens with revoke, HTTPS and response headers. A short "Phase 12.8 review" note records the limits, and Part 4's release checklist (Section 13.6) has a phone-access item. Gate 12's real-phone check stays open |
