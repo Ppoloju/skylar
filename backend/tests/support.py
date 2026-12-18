@@ -19,13 +19,29 @@ TOKEN = "test-token-0123456789abcdef0123"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
+# PostgreSQL URLs this test has already emptied; reset before every test by conftest.
+_prepared: set[str] = set()
+
+
+def reset_prepared() -> None:
+    _prepared.clear()
+
+
 async def prepare_database(url: str) -> None:
     """Create the tables on their own engine, then close it.
 
     The app gets a fresh engine, so no connection is tied to a test's event loop.
-    Sync tests wrap this in `asyncio.run`.
+    Sync tests wrap this in `asyncio.run`. A shared PostgreSQL test server is
+    emptied on the first call in a test, so tests stay independent, while a
+    second call in the same test (a simulated restart) keeps the rows.
     """
+    from skylar_api.models import Base
+
     database = Database(url)
+    if url.startswith("postgres") and url not in _prepared:
+        async with database.engine.begin() as connection:
+            await connection.run_sync(Base.metadata.drop_all)
+        _prepared.add(url)
     await database.create_schema()
     await database.dispose()
 

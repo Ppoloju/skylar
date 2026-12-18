@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import sqlite3
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -17,6 +16,22 @@ from skylar_api.main import create_app
 def _client(settings: Settings) -> TestClient:
     asyncio.run(prepare_database(settings.db_url))
     return TestClient(create_app(settings, provider=FakeProvider()))
+
+
+async def _stored_hashes(url: str) -> list[str]:
+    """The hashes as the database holds them, on SQLite or PostgreSQL."""
+    from sqlalchemy import select
+
+    from skylar_api.db import Database
+    from skylar_api.models import DeviceTokenRow
+
+    database = Database(url)
+    try:
+        async with database.sessions() as session:
+            rows = (await session.scalars(select(DeviceTokenRow))).all()
+            return [row.token_hash for row in rows]
+    finally:
+        await database.dispose()
 
 
 def _pair(client: TestClient, name: str) -> tuple[str, str]:
@@ -39,9 +54,7 @@ def test_pairing_returns_a_token_and_stores_only_its_hash(settings_factory: Any)
     assert device_id
     assert token.startswith("skylar-device-")
     assert token != TOKEN
-    path = settings.db_url.removeprefix("sqlite+aiosqlite:///")
-    with sqlite3.connect(path) as connection:
-        stored = [row[0] for row in connection.execute("SELECT token_hash FROM device_tokens")]
+    stored = asyncio.run(_stored_hashes(settings.db_url))
     assert len(stored) == 1
     assert stored[0] != token
     assert len(stored[0]) == 64
