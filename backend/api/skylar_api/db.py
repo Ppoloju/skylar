@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, cast
 from uuid import uuid4
 
@@ -432,6 +432,9 @@ class Database:
         )
         async with self.sessions() as session:
             session.add(row)
+            # Flush the document first: PostgreSQL checks the chunk's foreign key
+            # at insert time, and SQLAlchemy sees no relationship to order by.
+            await session.flush()
             for index, (page, text, embedding) in enumerate(chunks):
                 session.add(
                     ChunkRow(
@@ -698,7 +701,7 @@ class Database:
         statement = select(
             func.count(RunRow.id),
             func.coalesce(func.sum(RunRow.tokens_in + RunRow.tokens_out), 0),
-        ).where(func.date(RunRow.started_at) == day)
+        ).where(func.date(RunRow.started_at) == date.fromisoformat(day))
         async with self.sessions() as session:
             row = (await session.execute(statement)).one()
         return DailyUsage(day=day, runs=int(row[0] or 0), tokens=int(row[1] or 0))
