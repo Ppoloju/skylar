@@ -89,6 +89,15 @@ def sqlite_path(url: str) -> Path | None:
     return None
 
 
+def postgres_cli_url(url: str) -> str:
+    """The URL pg_dump and pg_restore understand: drop SQLAlchemy's `+asyncpg`."""
+    for prefix in ("postgresql+", "postgres+"):
+        if url.startswith(prefix):
+            _, _, rest = url.partition("://")
+            return f"postgresql://{rest}"
+    return url
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -172,7 +181,7 @@ def backup(
                     "PostgreSQL client tools to back up this database"
                 )
             subprocess.run(
-                ["pg_dump", "--format=custom", f"--file={plain}", url],
+                ["pg_dump", "--format=custom", f"--file={plain}", postgres_cli_url(url)],
                 check=True,
                 capture_output=True,
             )
@@ -266,8 +275,9 @@ def restore(
         handle.write(plain)
         dump = Path(handle.name)
     try:
+        target = postgres_cli_url(url)
         subprocess.run(
-            ["pg_restore", "--clean", "--if-exists", f"--dbname={url}", str(dump)],
+            ["pg_restore", "--clean", "--if-exists", f"--dbname={target}", str(dump)],
             check=True,
             capture_output=True,
         )

@@ -70,6 +70,16 @@ async def _read(path: Path) -> tuple[list[str], list[str]]:
         await database.dispose()
 
 
+def test_the_postgres_url_drops_the_sqlalchemy_driver_for_pg_dump() -> None:
+    script = _script()
+
+    assert (
+        script.postgres_cli_url("postgresql+asyncpg://user:pw@127.0.0.1:5432/skylar")
+        == "postgresql://user:pw@127.0.0.1:5432/skylar"
+    )
+    assert script.postgres_cli_url("postgresql://u@host/db") == "postgresql://u@host/db"
+
+
 def test_an_encrypted_backup_restores_the_memories_and_the_documents(tmp_path: Path) -> None:
     script = _script()
     source_db = tmp_path / "source.db"
