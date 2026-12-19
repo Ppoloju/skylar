@@ -27,9 +27,13 @@ Wave 1A: the first module slice still needs the user's go-ahead.
   `tasks.py security` exited 0 (pip-audit and `npm audit --omit=dev`, 0 vulnerabilities);
   gitleaks directory scan found no leaks in `contracts/`, `templates/` and `config/`;
   frontend Vitest exited 0; Playwright passed **22 tests**.
-- Not run: `scripts/clean_check.py` exports `HEAD` with `git archive`, so it sees
-  only committed files. It must be rerun after the next commit to count as the
-  clean-clone baseline (Roadmap A9).
+- Clean-clone baseline (Roadmap A9): `scripts/clean_check.py` passed on
+  19 December 2026 on commit `5b25f84` (clean checkout: OK — fresh export of HEAD,
+  `uv sync --all-packages`, `npm ci` and `npm run build`, migrations on a fresh
+  `DATABASE_URL`, page, data routes 401/200, `/api/settings` local-only, a
+  streamed chat and its message after a restart). The run first failed because the
+  script's own test token was 17 characters, below the 24-character minimum;
+  commit `5b25f84` lengthened that token and the rerun passed.
 
 ## 2. The 20 deliverables
 
