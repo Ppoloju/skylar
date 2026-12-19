@@ -1,0 +1,14 @@
+{
+  "request_id": "req_reference_1",
+  "capability": "reference.job",
+  "input": { "steps": 3 },
+  "mode": "async",
+  "timeout_s": 120,
+  "idempotency_key": "client-generated-key",
+  "caller": { "name": "skylar", "trace_id": "trace_1" },
+  "context": {
+    "permissions": ["reference.run"],
+    "data_classification": "private",
+    "origin": "typed"
+  }
+}

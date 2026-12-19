@@ -17,13 +17,13 @@ repos:
       # These use the versions pinned in uv.lock, so hooks and CI never drift.
       - id: ruff
         name: ruff
-        entry: bash -c 'cd backend && uv run ruff check --fix'
+        entry: bash -c 'cd backend && uv run ruff check --fix . ../contracts/modules/v1/contract_tests'
         language: system
         types: [python]
         pass_filenames: false
       - id: ruff-format
         name: ruff format
-        entry: bash -c 'cd backend && uv run ruff format'
+        entry: bash -c 'cd backend && uv run ruff format . ../contracts/modules/v1/contract_tests'
         language: system
         types: [python]
         pass_filenames: false

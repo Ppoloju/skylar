@@ -1,6 +1,6 @@
 # API and contract engineering standard
 
-**Status:** Proposed engineering standard. D5 (contract) and D6 (scoped tokens) were approved on 18 December 2026. **Contract v1 is NOT frozen** — schemas and fixtures freeze at Wave 0. This document specifies how contract work must be engineered once approved, and records the current proposed design.
+**Status:** Frozen engineering standard. D5 (contract) and D6 (scoped tokens) were approved on 18 December 2026, and **contract v1.0.0 was frozen at Wave 0 on 19 December 2026** in [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md). This document specifies how contract work must be engineered; the JSON Schemas, fixtures and test kit are the normative machine-readable form.
 **Source documents:** [`MODULE_API_STANDARD.md`](MODULE_API_STANDARD.md) (the proposed common contract — normative for endpoint shapes), [`MODULE_REGISTRY_ARCHITECTURE.md`](MODULE_REGISTRY_ARCHITECTURE.md), [`MODULE_VERSIONING_AND_RELEASE_POLICY.md`](MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md) (ADR-020 HTTP module contract, ADR-026 scoped module tokens), [`docs/roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md`](../roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md) (Wave 0 contract freeze plan), [`docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md) (D5/D6).
 **Date:** 2026-12-16
 
@@ -10,13 +10,13 @@
 
 | Item | Status |
 |---|---|
-| HTTP contract shape (`/health`, `/capabilities`, `/v1/execute`, `/v1/status/{id}`, cancel) | Proposed in `MODULE_API_STANDARD.md`; D5 approved 18 December 2026; freeze at Wave 0 |
-| Contract v1 JSON Schemas + fixtures | Not created; planned for Wave 0 (`contracts/modules/v1/` in central repo) |
-| Scoped per-module bearer tokens | D6 approved 18 December 2026; ADR-026 records the direction |
-| MCP support | Optional, off by default; pending D9 |
-| Part 3 additions (SSE streaming, idempotency, untrusted/provenance fields, 5-level evidence) | Proposed additions to the Part 2 contract; pending D5 |
+| HTTP contract shape (`/health`, `/capabilities`, `/v1/execute`, `/v1/status/{id}`, cancel) | Frozen 19 December 2026 at Wave 0 (`contracts/modules/v1/CONTRACT.md`) |
+| Contract v1 JSON Schemas + fixtures | Created and frozen: 9 schemas and 24 fixtures under `contracts/modules/v1/` |
+| Scoped per-module bearer tokens | D6 approved 18 December 2026; design in `MODULE_TOKEN_DESIGN.md` and ADR-026 |
+| MCP support | Optional, off by default (D9 resolved 18 December 2026) |
+| Part 3 additions (SSE streaming, idempotency, untrusted/provenance fields, 5-level evidence) | Frozen 19 December 2026 inside the same schemas |
 
-**Rule:** Until D5/D6 are approved and Wave 0 freezes schemas, no document or code may describe Contract v1 as final. Implementations built against it must be labelled `contract: "1.0-draft"` or equivalent.
+**Rule:** Contract v1.0.0 is frozen. A module declares `contract: {"major": 1, "minor": 0}` in `/capabilities` and pins a copy of `contracts/modules/v1/`. Changes follow section 10: schemas, fixtures and kit change together, and a breaking change needs contract 2.0.
 
 ## 2. Endpoint engineering requirements
 
@@ -42,7 +42,7 @@ All requirements below implement `MODULE_API_STANDARD.md`; they add engineering 
 - `sync` only when worst-case runtime ≤ 30 s; `async` returns 202 + `task_id`; `stream` uses declared media type.
 - Unknown fields rejected with 400/422 — silent field dropping is a contract violation.
 - Side-effecting capabilities require `Idempotency-Key`; replay with same key returns original result, differing body returns `409 idempotency_conflict`.
-- Part 3 proposed additions (pending D5): `context.data_classification`, `context.origin` (typed/voice/web/etc.), provenance fields on outputs, and the 5-level evidence fields (`verified`, `partially_verified`, `documentation_only`, `agent_reported`, `unverified`) where a module reports findings (notably M12 DevPilot).
+- Frozen Part 3 additions: `context.data_classification` (public/synthetic/private), `context.origin` (typed/voice/web/document/tool/agent), provenance fields on outputs (`untrusted`, `source_id`), and the 5-level evidence fields (`verified`, `partially_verified`, `documentation_only`, `agent_reported`, `unverified`) where a module reports findings (notably M12 DevPilot).
 
 ### 2.4 `/v1/status/{task_id}` and cancellation
 
@@ -63,7 +63,7 @@ Single envelope for all modules (matches current SKYLAR API):
 - Messages never contain secrets, file contents, stack traces or absolute paths.
 - Internal detail goes to module logs keyed by `request_id`.
 
-## 4. Authentication and authorisation engineering (pending D6)
+## 4. Authentication and authorisation engineering (D6 approved 18 December 2026)
 
 - Per-module bearer token issued by the central registry; stored hashed centrally; injected only into the adapter environment.
 - Constant-time comparison; `Authorization` header never logged.
@@ -115,7 +115,7 @@ Every HTTP module repository runs the common kit covering (`MODULE_API_STANDARD.
 8. Unknown-field rejection
 9. No secret leakage in logs or responses
 
-Plus Part 3/4 additions once D5 is approved: streaming shape, untrusted/provenance fields, evidence-level fields, scoped-token denial.
+Frozen Part 3/4 additions: streaming shape, untrusted/provenance fields, evidence-level fields, scoped-token denial. The kit is `contracts/modules/v1/contract_tests/contract_kit.py`; `reference_app.py` passes it and proves it catches a module without auth or without the error envelope.
 
 ## 10. Engineering workflow for contract changes
 

@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "service": "skylar-module-reference",
+  "version": "0.1.0",
+  "contract": "1.0",
+  "mode": "standalone",
+  "degraded": false,
+  "dependencies": [],
+  "time": "2026-12-19T10:00:00Z"
+}

@@ -1,0 +1,11 @@
+{
+  "request_id": "req_reference_2",
+  "capability": "reference.echo",
+  "input": { "text": "hello" },
+  "mode": "sync",
+  "context": {
+    "permissions": ["reference.read"],
+    "data_classification": "public",
+    "origin": "typed"
+  }
+}

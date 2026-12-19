@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "text must not be blank",
+    "request_id": "req_reference_3",
+    "details": { "field": "text" }
+  }
+}

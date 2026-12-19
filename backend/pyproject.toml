@@ -30,6 +30,8 @@ dev = [
     "skylar-tools",
     "skylar-voice",
     "skylar-presence",
+    "jsonschema>=4.20",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.uv.sources]
@@ -59,7 +61,7 @@ known-first-party = ["core", "llm", "memory", "tools", "voice", "research", "sky
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["packages", "api/skylar_api"]
+files = ["packages", "api/skylar_api", "../contracts/modules/v1/contract_tests"]
 exclude = ["^reference/"]
 
 # faster-whisper ships no type information; the wrapper narrows its results.

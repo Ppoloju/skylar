@@ -1,0 +1,5 @@
+{
+  "untrusted": true,
+  "source_id": "https://example.org/page",
+  "evidence_level": "partially_verified"
+}

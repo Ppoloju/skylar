@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/execute_response.schema.json",
+  "title": "SKYLAR module contract v1 execute response",
+  "oneOf": [
+    {
+      "title": "Completed synchronous response",
+      "type": "object",
+      "required": ["request_id", "status", "capability", "output", "usage", "warnings"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "status": { "const": "succeeded" },
+        "capability": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*$"
+        },
+        "output": { "type": "object" },
+        "usage": { "$ref": "#/$defs/usage" },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    {
+      "title": "Accepted asynchronous response",
+      "type": "object",
+      "required": ["request_id", "status", "task_id", "capability", "status_url"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "status": { "const": "accepted" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "capability": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*$"
+        },
+        "status_url": { "type": "string", "pattern": "^/v1/status/[^/]+$" }
+      }
+    }
+  ],
+  "$defs": {
+    "usage": {
+      "type": "object",
+      "required": ["tokens_in", "tokens_out", "cost_usd", "elapsed_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens_in": { "type": "integer", "minimum": 0 },
+        "tokens_out": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 },
+        "elapsed_ms": { "type": "number", "minimum": 0 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["untrusted"],
+      "additionalProperties": false,
+      "properties": {
+        "untrusted": { "type": "boolean" },
+        "source_id": { "type": ["string", "null"] },
+        "evidence_level": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "partially_verified",
+            "documentation_only",
+            "agent_reported",
+            "unverified"
+          ]
+        }
+      }
+    }
+  }
+}

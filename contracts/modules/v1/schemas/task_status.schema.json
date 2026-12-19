@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/task_status.schema.json",
+  "title": "SKYLAR module contract v1 task status",
+  "type": "object",
+  "required": [
+    "task_id",
+    "capability",
+    "status",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "output",
+    "error"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["queued", "running", "cancelling", "cancelled", "succeeded", "failed"]
+    },
+    "progress": {
+      "type": ["object", "null"],
+      "required": ["percent"],
+      "additionalProperties": false,
+      "properties": {
+        "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "message": { "type": "string" }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "started_at": { "type": ["string", "null"], "format": "date-time" },
+    "finished_at": { "type": ["string", "null"], "format": "date-time" },
+    "output": { "type": ["object", "null"] },
+    "error": {
+      "type": ["object", "null"],
+      "required": ["code", "message", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthorized",
+            "forbidden",
+            "not_found",
+            "conflict",
+            "idempotency_conflict",
+            "too_large",
+            "rate_limited",
+            "internal_error",
+            "unavailable",
+            "timeout"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "minLength": 1 },
+        "details": { "type": "object" }
+      }
+    },
+    "usage": {
+      "type": ["object", "null"],
+      "required": ["tokens_in", "tokens_out", "cost_usd", "elapsed_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens_in": { "type": "integer", "minimum": 0 },
+        "tokens_out": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 },
+        "elapsed_ms": { "type": "number", "minimum": 0 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["untrusted"],
+      "additionalProperties": false,
+      "properties": {
+        "untrusted": { "type": "boolean" },
+        "source_id": { "type": ["string", "null"] },
+        "evidence_level": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "partially_verified",
+            "documentation_only",
+            "agent_reported",
+            "unverified"
+          ]
+        }
+      }
+    }
+  }
+}

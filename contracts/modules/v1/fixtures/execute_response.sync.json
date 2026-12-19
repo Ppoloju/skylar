@@ -1,0 +1,8 @@
+{
+  "request_id": "req_reference_2",
+  "status": "succeeded",
+  "capability": "reference.echo",
+  "output": { "text": "hello" },
+  "usage": { "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "elapsed_ms": 2 },
+  "warnings": []
+}

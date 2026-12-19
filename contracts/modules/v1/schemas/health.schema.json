@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/health.schema.json",
+  "title": "SKYLAR module contract v1 health response",
+  "type": "object",
+  "required": [
+    "status",
+    "service",
+    "version",
+    "contract",
+    "mode",
+    "degraded",
+    "dependencies",
+    "time"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "status": { "type": "string", "enum": ["ok", "degraded", "unavailable"] },
+    "service": { "type": "string", "pattern": "^skylar-module-[a-z0-9-]+$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "contract": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "mode": { "type": "string", "enum": ["standalone", "integrated"] },
+    "degraded": { "type": "boolean" },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["ok", "degraded", "unavailable", "optional_unavailable"]
+          }
+        }
+      }
+    },
+    "time": { "type": "string", "format": "date-time" }
+  }
+}

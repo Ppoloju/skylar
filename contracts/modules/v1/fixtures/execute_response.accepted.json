@@ -1,0 +1,7 @@
+{
+  "request_id": "req_reference_1",
+  "status": "accepted",
+  "task_id": "tsk_reference_1",
+  "capability": "reference.job",
+  "status_url": "/v1/status/tsk_reference_1"
+}

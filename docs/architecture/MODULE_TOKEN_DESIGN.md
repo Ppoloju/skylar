@@ -1,0 +1,63 @@
+# Scoped module token design
+
+**Status: design frozen as part of Wave 0, 19 December 2026 (decision D6 of 18 December 2026).**
+No token-issuing code exists yet; this is the design the central increment C1 must implement.
+Related: ADR-026, `MODULE_SECURITY_STANDARD.md` section 3, `MODULE_REGISTRY_ARCHITECTURE.md`
+section 8.
+
+## 1. Token shape
+
+- One random bearer token per module, generated with a cryptographic random source (for
+  example `secrets.token_urlsafe(32)`, 256 bits).
+- Prefix `skylar-module-<id>-` for identification in logs; the prefix is never enough to
+  authenticate.
+- The plain token exists in exactly two places: the module process environment
+  (`SKYLAR_MODULE_<ID>_TOKEN`) and the ignored runtime configuration that starts it.
+- Only the SHA-256 hash is stored, in the registry record (`auth.token_hash`) or the central
+  database. It is never printed, logged or returned by an API.
+
+## 2. Scopes and checks
+
+- Each token carries a scope list of dotted permissions (`namespace.verb`), for example
+  `reference.read`, `reference.write`. The registry record lists them in `auth.scopes`.
+- Two checks happen on every call. The central gateway checks the user's permission and
+  policy before routing. The module checks its own bearer token in constant time and checks
+  that the capability's declared `permissions` are inside the token's scopes.
+- A valid token without the capability scope returns `403 forbidden`.
+- A missing, wrong, revoked or rotated-out token returns `401 unauthorized`.
+- Capability `risk` is separate from scopes: a token can hold `write` scope, and a write
+  call can still need human approval in central `skylar`. A module never approves its own
+  action.
+
+## 3. Rotation and revocation
+
+- **Rotate:** generate a new token, write the new hash beside the old one for one overlap
+  window (or replace it while the module restarts), inject the new plain token, remove the old
+  hash. The module sees the new value at restart. A rotation is recorded in the audit log.
+- **Revoke:** clear the hash and the scopes and stop the module process. The next call fails
+  at registration or returns `401 unauthorized`. Revocation is immediate on the central side.
+- Tokens are rotated on suspected compromise and when a module's major version changes.
+  There is no expiry timestamp in v1; revocation replaces expiry.
+
+## 4. Module-to-module calls
+
+- Separate token per calling route, stored in the calling module's protected environment,
+  listed in the call target's allow-list.
+- The user's master token and device tokens never leave the central gateway and are never
+  forwarded to a module.
+
+## 5. Storage rules
+
+- Never in Git, fixtures, prompts, error bodies or logs. Register the plain value with log
+  redaction where a module logs (the central `core.logging` redactor does this at home).
+- Loopback TLS is optional; a non-loopback bind requires TLS and is refused by default.
+- Tests use fixed non-secret dummy tokens and prove missing, wrong, revoked and
+  insufficient-scope behaviour.
+
+## 6. What C1 must build
+
+1. `skylar_api/modules/tokens.py`: generate, hash, verify in constant time, rotate, revoke.
+2. A registry loader for `config/modules.yaml` that accepts only a hash.
+3. Process start that injects `SKYLAR_MODULE_<ID>_TOKEN` through the child environment, not
+   process arguments.
+4. A test that no token or hash appears in logs, API responses or error envelopes.

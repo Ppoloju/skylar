@@ -1,0 +1,12 @@
+{
+  "status": "degraded",
+  "service": "skylar-module-reference",
+  "version": "0.1.0",
+  "contract": "1.0",
+  "mode": "integrated",
+  "degraded": true,
+  "dependencies": [
+    { "name": "local-store", "status": "optional_unavailable" }
+  ],
+  "time": "2026-12-19T10:00:00Z"
+}

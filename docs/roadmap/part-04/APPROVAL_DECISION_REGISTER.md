@@ -1,6 +1,6 @@
 # Approval and Decision Register (D1–D10, Q1–Q17)
 
-**Status:** **Resolved 18 December 2026.** D1–D10 are approved and Q1–Q17 are resolved. Implementation, repository creation and code extraction still wait for the remaining gates in `idea/part-06-implementation-plan.md` (Wave 0, frozen contract, live checks).  
+**Status:** **Resolved 18 December 2026; Wave 0 and contract v1 done 19 December 2026.** D1–D10 are approved and Q1–Q17 are resolved. Wave 0 and the frozen contract are recorded in `docs/architecture/WAVE_0_FOUNDATION.md`. Repository creation and code extraction still wait for the user's go-ahead on the Wave 1A first slice and the open real-phone check under Gate 12.  
 **Baseline Source:** [`docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md).
 
 ---

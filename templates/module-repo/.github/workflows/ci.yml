@@ -1,0 +1,54 @@
+# The module gate: clean sync, lint, types, offline tests (including the shared
+# contract kit), secret scan, dependency audit, ignore-file check and no-coauthor check.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to commit SHAs, not floating tags: a moved tag cannot change CI.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: "0.11.19"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Secret scan
+        run: bash scripts/gitleaks.sh git --redact --verbose
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Tests (offline, includes the contract kit)
+        run: uv run pytest
+
+      - name: Audit Python dependencies
+        run: uv run --with pip-audit pip-audit
+
+      - name: No ignored runtime files are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|\.db$|^data/|^models/|^voices/'; then
+            echo "A secret or runtime file is tracked in Git."
+            exit 1
+          fi
+
+      - name: No AI attribution trailers in the last commit
+        run: |
+          if git log -1 --format=%B | grep -qiE 'co-authored-by|generated with'; then
+            echo "Commit message has a forbidden attribution trailer."
+            exit 1
+          fi

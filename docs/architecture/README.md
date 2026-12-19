@@ -21,6 +21,8 @@ This folder holds the Part 2 design for splitting existing SKYLAR capabilities a
 | [MODULE_SECURITY_STANDARD.md](MODULE_SECURITY_STANDARD.md) | Security boundaries, permissions, egress and audit rules |
 | [MODULE_HARDWARE_FEASIBILITY.md](MODULE_HARDWARE_FEASIBILITY.md) | Resource classes for the documented laptop and for optional cloud use |
 | [MODULE_VERSIONING_AND_RELEASE_POLICY.md](MODULE_VERSIONING_AND_RELEASE_POLICY.md) | Versioning, compatibility, releases and deprecation |
+| [MODULE_TOKEN_DESIGN.md](MODULE_TOKEN_DESIGN.md) | Scoped per-module token shape, rotation, revocation and storage (Wave 0 design) |
+| [WAVE_0_FOUNDATION.md](WAVE_0_FOUNDATION.md) | Wave 0 record: frozen contract v1 location, the 20 deliverables, evidence and what stays open |
 
 ## Part 5 engineering standards (proposed)
 
@@ -37,6 +39,12 @@ Added by Part 5. Each records the proposed target and its pending decision depen
 Part 5 workflow documents live in [`docs/roadmap/part-05/`](../roadmap/part-05/README.md); consolidation registers in [`DOCUMENTATION_CONSOLIDATION_PLAN.md`](../roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md).
 
 Architecture decisions ADR-019 to ADR-026 are added to the existing ADR log in [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md), because that is the existing authoritative ADR location.
+
+## Wave 0 artefacts outside this folder
+
+- Frozen contract v1: [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md) (schemas, fixtures, egress policy, shared test kit).
+- Module repository and Stage C report templates: [`templates/`](../../templates/README.md).
+- Registry configuration example: [`config/modules.yaml.example`](../../config/modules.yaml.example).
 
 ## Reading rule
 

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/provenance.schema.json",
+  "title": "SKYLAR module contract v1 provenance block",
+  "description": "The same object appears as an optional field on execute responses, task status and done events. It marks where an output came from and how strongly it is verified.",
+  "type": "object",
+  "required": ["untrusted"],
+  "additionalProperties": false,
+  "properties": {
+    "untrusted": { "type": "boolean" },
+    "source_id": { "type": ["string", "null"] },
+    "evidence_level": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partially_verified",
+        "documentation_only",
+        "agent_reported",
+        "unverified"
+      ]
+    }
+  }
+}

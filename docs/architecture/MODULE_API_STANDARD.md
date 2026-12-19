@@ -1,6 +1,6 @@
 # Module API standard
 
-Status: **proposed common contract**, version 1.0 draft. HTTP is the default interoperability boundary. A module can also offer a CLI, but the HTTP contract is what SKYLAR integrates.
+Status: **frozen common contract**, version 1.0.0 (19 December 2026). The normative schemas, fixtures and test kit are in [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md). HTTP is the default interoperability boundary. A module can also offer a CLI, but the HTTP contract is what SKYLAR integrates.
 
 ## 1. Design rules
 

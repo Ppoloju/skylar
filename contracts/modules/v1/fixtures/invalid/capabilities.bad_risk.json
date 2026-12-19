@@ -1,0 +1,35 @@
+{
+  "module": "skylar-module-reference",
+  "version": "0.1.0",
+  "contract": { "major": 1, "minor": 0 },
+  "description": "Reference module used to prove the contract kit",
+  "standalone": true,
+  "capabilities": [
+    {
+      "name": "reference.echo",
+      "description": "Return the given text",
+      "input_schema": { "type": "object" },
+      "output_schema": { "type": "object" },
+      "execution": "sync",
+      "risk": "root",
+      "permissions": ["reference.read"],
+      "timeout_s": 10,
+      "idempotent": true
+    }
+  ],
+  "auth": { "schemes": ["bearer"], "scoped_tokens": true },
+  "resources": {
+    "class": "lightweight_cpu",
+    "cpu_cores": 1,
+    "ram_mb": 64,
+    "gpu": "none",
+    "heavy": false,
+    "estimated_seconds": 1
+  },
+  "limits": {
+    "max_request_bytes": 1048576,
+    "max_concurrent_tasks": 1,
+    "max_queue": 4
+  },
+  "mcp": { "supported": false }
+}

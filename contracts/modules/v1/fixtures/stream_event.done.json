@@ -1,0 +1,6 @@
+{
+  "type": "done",
+  "task_id": "tsk_reference_2",
+  "output": { "text": "Hello world" },
+  "usage": { "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "elapsed_ms": 15 }
+}

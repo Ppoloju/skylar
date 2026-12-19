@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/stream_event.schema.json",
+  "title": "SKYLAR module contract v1 streaming event",
+  "oneOf": [
+    {
+      "title": "started",
+      "type": "object",
+      "required": ["type", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "started" },
+        "request_id": { "type": "string", "minLength": 1 },
+        "task_id": { "type": ["string", "null"] }
+      }
+    },
+    {
+      "title": "delta",
+      "type": "object",
+      "required": ["type", "task_id", "delta"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "delta" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "delta": { "type": "string" },
+        "media_type": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "title": "done",
+      "type": "object",
+      "required": ["type", "task_id", "output"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "done" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "output": { "type": "object" },
+        "usage": {
+          "type": ["object", "null"],
+          "required": ["tokens_in", "tokens_out", "cost_usd", "elapsed_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "tokens_in": { "type": "integer", "minimum": 0 },
+            "tokens_out": { "type": "integer", "minimum": 0 },
+            "cost_usd": { "type": "number", "minimum": 0 },
+            "elapsed_ms": { "type": "number", "minimum": 0 }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "required": ["untrusted"],
+          "additionalProperties": false,
+          "properties": {
+            "untrusted": { "type": "boolean" },
+            "source_id": { "type": ["string", "null"] },
+            "evidence_level": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "partially_verified",
+                "documentation_only",
+                "agent_reported",
+                "unverified"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "error",
+      "type": "object",
+      "required": ["type", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "error" },
+        "task_id": { "type": ["string", "null"] },
+        "error": {
+          "type": "object",
+          "required": ["code", "message", "request_id"],
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request",
+                "unauthorized",
+                "forbidden",
+                "not_found",
+                "conflict",
+                "idempotency_conflict",
+                "too_large",
+                "rate_limited",
+                "internal_error",
+                "unavailable",
+                "timeout"
+              ]
+            },
+            "message": { "type": "string", "minLength": 1 },
+            "request_id": { "type": "string", "minLength": 1 },
+            "details": { "type": "object" }
+          }
+        }
+      }
+    },
+    {
+      "title": "stopped",
+      "type": "object",
+      "required": ["type", "task_id", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "stopped" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  ]
+}

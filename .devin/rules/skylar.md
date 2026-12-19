@@ -43,6 +43,7 @@ It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must 
 - `backend/` — the Python service as its own uv workspace: `api/` (FastAPI and migrations), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents` (imported as `skylar_agents`), `presence`), `tests/`, `scripts/`, `prompts/`, `agents/` (one `AGENTS.md` per agent), `skills/` (`SKILL.md` packs), and the runtime folders `data/`, `workspace/`, `voices/`.
 - `frontend/` — the React + TypeScript page as its own npm project, served from the API's origin.
 - `modules/` — optional isolated sub-modules. `sentinelmind` holds its spec and the research notes behind Appendix A; build order is in Part 5, Section 15.10.
+- `contracts/`, `templates/`, `config/` — the frozen module HTTP contract v1 and its test kit, the module repository and Stage C report templates, and the registry configuration example (Wave 0, see `docs/architecture/WAVE_0_FOUNDATION.md`).
 
 ## Notes
 

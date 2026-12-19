@@ -1,0 +1,9 @@
+{
+  "type": "error",
+  "task_id": "tsk_reference_2",
+  "error": {
+    "code": "internal_error",
+    "message": "the stream failed",
+    "request_id": "req_reference_5"
+  }
+}

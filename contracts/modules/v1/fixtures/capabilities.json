@@ -1,0 +1,81 @@
+{
+  "module": "skylar-module-reference",
+  "version": "0.1.0",
+  "contract": { "major": 1, "minor": 0 },
+  "description": "Reference module used to prove the contract kit",
+  "standalone": true,
+  "capabilities": [
+    {
+      "name": "reference.echo",
+      "description": "Return the given text",
+      "input_schema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": { "text": { "type": "string" } }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": { "text": { "type": "string" } }
+      },
+      "execution": "sync",
+      "risk": "read",
+      "permissions": ["reference.read"],
+      "timeout_s": 10,
+      "idempotent": true,
+      "restart_safe": true
+    },
+    {
+      "name": "reference.job",
+      "description": "Run a small asynchronous job",
+      "input_schema": {
+        "type": "object",
+        "properties": { "steps": { "type": "integer" } }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "finished": { "type": "boolean" } }
+      },
+      "execution": "async",
+      "risk": "read",
+      "permissions": ["reference.run"],
+      "timeout_s": 600,
+      "idempotent": false,
+      "restart_safe": false
+    },
+    {
+      "name": "reference.record",
+      "description": "Record a small write result",
+      "input_schema": {
+        "type": "object",
+        "required": ["note"],
+        "properties": { "note": { "type": "string" } }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "saved": { "type": "boolean" } }
+      },
+      "execution": "async",
+      "risk": "write",
+      "permissions": ["reference.write"],
+      "timeout_s": 600,
+      "idempotent": false,
+      "restart_safe": false
+    }
+  ],
+  "auth": { "schemes": ["bearer"], "scoped_tokens": true },
+  "resources": {
+    "class": "lightweight_cpu",
+    "cpu_cores": 1,
+    "ram_mb": 64,
+    "gpu": "none",
+    "heavy": false,
+    "estimated_seconds": 1
+  },
+  "limits": {
+    "max_request_bytes": 1048576,
+    "max_concurrent_tasks": 1,
+    "max_queue": 4
+  },
+  "mcp": { "supported": false }
+}

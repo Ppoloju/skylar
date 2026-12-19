@@ -503,8 +503,8 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 Implementation remains blocked until:
 
 - D1-D10 are resolved. **Done 18 December 2026 — see below.**
-- The API contract is finalised. **Still draft.**
-- Wave 0 is established. **Not yet.**
+- The API contract is finalised. **Done 19 December 2026 — contract v1.0.0 is frozen at Wave 0 in `contracts/modules/v1/` (9 Draft 2020-12 schemas, 24 fixtures, shared test kit, reference module).**
+- Wave 0 is established. **Done 19 December 2026 — all 20 deliverables exist; record in `docs/architecture/WAVE_0_FOUNDATION.md`. `tests/test_module_contract_v1.py` passes the kit on the reference module and rejects two broken copies; full check green with 762 passed, 3 skipped.**
 - A5 is approved or an equivalent gate is approved. **Done 17 December 2026 (Q16).**
 - Live checks pass. **PostgreSQL parity and encrypted restore passed 18 December 2026; the real-phone check stays open under Gate 12.**
 
@@ -537,4 +537,4 @@ The user resolved D1–D10 and Q2–Q12, Q15 on 18 December 2026. The full recor
 - **Q12:** M14 base first (Wave 3); SentinelMind S1–S6 later, on demand, after Phase 12 and the M14 base.
 - **Q15:** accept the code-drawn `SkylarAvatar` as the prototype substitute. Gate 6B's real-microphone exchange passed on 18 December 2026; Figma artwork (6B.1 to 6B.7) stays optional later polish with its boxes open.
 
-These answers clear the decision gate. They create no repository and change no task status; implementation still waits for Wave 0, the frozen contract and the remaining live checks.
+These answers clear the decision gate. They create no repository and change no task status. Wave 0 and contract v1 are now done (19 December 2026, see `docs/architecture/WAVE_0_FOUNDATION.md`). Implementation still waits for the user's go-ahead on the Wave 1A first slice, and the real-phone check under Gate 12 stays open.

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/execute_request.schema.json",
+  "title": "SKYLAR module contract v1 execute request",
+  "type": "object",
+  "required": ["request_id", "capability", "input", "mode"],
+  "additionalProperties": false,
+  "properties": {
+    "request_id": { "type": "string", "minLength": 1 },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*$"
+    },
+    "input": { "type": "object" },
+    "mode": { "type": "string", "enum": ["sync", "async", "stream"] },
+    "timeout_s": { "type": "number", "exclusiveMinimum": 0 },
+    "idempotency_key": { "type": "string", "minLength": 1 },
+    "caller": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "trace_id": { "type": ["string", "null"] }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "data_classification": {
+          "type": "string",
+          "enum": ["public", "synthetic", "private"]
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["typed", "voice", "web", "document", "tool", "agent"]
+        }
+      }
+    }
+  }
+}

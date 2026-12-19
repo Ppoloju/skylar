@@ -1,0 +1,17 @@
+{
+  "task_id": "tsk_reference_1",
+  "capability": "reference.job",
+  "status": "succeeded",
+  "progress": { "percent": 100 },
+  "created_at": "2026-12-19T10:00:00Z",
+  "started_at": "2026-12-19T10:00:01Z",
+  "finished_at": "2026-12-19T10:00:03Z",
+  "output": { "finished": true },
+  "error": null,
+  "usage": { "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "elapsed_ms": 2000 },
+  "provenance": {
+    "untrusted": false,
+    "source_id": "reference.job",
+    "evidence_level": "verified"
+  }
+}

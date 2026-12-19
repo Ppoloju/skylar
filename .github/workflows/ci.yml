@@ -29,9 +29,9 @@ jobs:
         working-directory: .
         run: bash backend/scripts/gitleaks.sh git --redact --verbose
       - name: Lint
-        run: uv run ruff check .
+        run: uv run ruff check . ../contracts/modules/v1/contract_tests
       - name: Format check
-        run: uv run ruff format --check .
+        run: uv run ruff format --check . ../contracts/modules/v1/contract_tests
       - name: Type check
         run: uv run mypy
       - name: Tests

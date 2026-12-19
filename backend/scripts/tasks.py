@@ -19,6 +19,9 @@ from core.config import Settings
 from core.errors import ConfigError
 
 ROOT = Path(__file__).resolve().parents[1]
+# Wave 0: the shared module contract kit lives outside backend/ but is project
+# code, so ruff and mypy cover it beside the backend sources.
+CONTRACT_TESTS = ROOT.parent / "contracts" / "modules" / "v1" / "contract_tests"
 # Phase 12.2 (ADR-011): the host comes from settings, which default to
 # 127.0.0.1 and refuse a non-loopback bind without SKYLAR_ALLOW_REMOTE=1 and an
 # allow-list entry. There is no constant to edit by accident.
@@ -56,7 +59,9 @@ def run(step: str, *args: str) -> bool:
 
 
 def lint() -> bool:
-    return run("ruff", "check", ".") and run("ruff", "format", "--check", ".")
+    return run("ruff", "check", ".", str(CONTRACT_TESTS)) and run(
+        "ruff", "format", "--check", ".", str(CONTRACT_TESTS)
+    )
 
 
 def typecheck() -> bool:
@@ -197,7 +202,9 @@ def main(argv: Sequence[str]) -> int:
         case "typecheck":
             ok = typecheck()
         case "format":
-            ok = run("ruff", "check", "--fix", ".") and run("ruff", "format", ".")
+            ok = run("ruff", "check", "--fix", ".", str(CONTRACT_TESTS)) and run(
+                "ruff", "format", ".", str(CONTRACT_TESTS)
+            )
         case "check":
             ok = check()
         case "coverage":

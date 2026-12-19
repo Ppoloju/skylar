@@ -1,0 +1,46 @@
+# Central module registry configuration (design example).
+# Copy to config/modules.yaml only when a module is approved for Wave 1A
+# integration. The central app does not load this file yet; the registry
+# loader is part of central increment C1.
+#
+# Rules:
+# - `contract` is checked against /capabilities before the module becomes callable.
+# - `token_hash` stores the SHA-256 hash, never the plain token. The adapter gets
+#   the plain token from protected runtime configuration.
+# - `allowed_hosts: []` means no outbound network.
+# - Ports: loopback 127.0.0.1:8801-8828 (8710/8711 reserved for SentinelMind).
+# - Module data stays under ${SKYLAR_HOME}/modules/<id>.
+version: 1
+modules: []
+
+# Example entry, enabled false until a module passes Stage C and Stage D:
+#
+# modules:
+#   - id: example
+#     repo: skylar-module-example
+#     version: "0.1.0"
+#     contract: ">=1.0 <2.0"
+#     enabled: false
+#     transport: http
+#     base_url: "http://127.0.0.1:8801"
+#     start:
+#       command: ["uv", "run", "skylar-module-example"]
+#       working_dir: "${SKYLAR_HOME}/modules/example"
+#       on_demand: true
+#       idle_stop_s: 600
+#       heavy: false
+#       env_file: "${SKYLAR_HOME}/modules/example/.env"
+#     auth:
+#       token_env: "SKYLAR_MODULE_EXAMPLE_TOKEN"
+#       token_hash: ""
+#       scopes: ["example.read"]
+#     permissions:
+#       egress:
+#         allowed_hosts: []
+#       data:
+#         send: ["user_request_text"]
+#         receive: []
+#     limits:
+#       timeout_s: 120
+#       max_retries: 1
+#       max_concurrent_tasks: 1

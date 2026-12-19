@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skylar.local/contracts/modules/v1/schemas/cancel_response.schema.json",
+  "title": "SKYLAR module contract v1 cancel response",
+  "type": "object",
+  "required": ["task_id", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["cancelling", "cancelled", "succeeded", "failed"]
+    }
+  }
+}
