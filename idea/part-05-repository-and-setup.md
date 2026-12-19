@@ -181,7 +181,7 @@ the per-feature detail.
 | 5 | Web interface | Tested. 5.3 (approvals) waits for the Phase 9 endpoints |
 | 6 | Voice | Tested. 6.8 (wake word) stays optional and unbuilt |
 | 6B | Avatar | In progress. Sky is drawn in code with six poses; Gate 6B closed by a real microphone exchange on 18 December 2026. The Figma artwork (6B.1 to 6B.7) is not started |
-| 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015) |
+| 7 | Shared memory and knowledge base | Tested. 7.1's pgvector stays deferred (ADR-015, ADR-027: reopen at 1,000 rows or 100 ms p95) |
 | 8 | Web research | Tested as a package (pipeline, SearXNG provider, page fetcher, 28+ tests) and wired to the API (`POST /api/research`) and the page's Research mode; sources are saved as citations with links and the egress test covers the route (Q13 closed) |
 | 9 | Safe tools and agent loop | Tested |
 | 10 | Small agents, task board and coordinator | Tested |

@@ -190,7 +190,7 @@ Canonical: [`MODULE_DATA_OWNERSHIP.md`](architecture/MODULE_DATA_OWNERSHIP.md).
 
 - Central owns: user auth, vault, platform audit, registry/config, module token hashes.
 - Each module owns its domain data in its own store (`${SKYLAR_HOME}/modules/<id>`); named data-sharing classes only; no cross-module DB reads.
-- Default persistence: SQLite + JSONL first; PostgreSQL via `DATABASE_URL` (central, parity unverified — A8); no Neo4j/FalkorDB/Redis/Elasticsearch/Mongo/Cassandra by default (spec §18 schedule; research confirms laptop fit).
+- Default persistence: SQLite + JSONL first; PostgreSQL via `DATABASE_URL` (central, parity unverified — A8); no Neo4j/FalkorDB/Redis/Elasticsearch/Mongo/Cassandra by default (spec §18 schedule; research confirms laptop fit). Embeddings stay JSON text with Python hybrid retrieval; pgvector is deferred with a measured trigger (ADR-027: 1,000 embedded memories plus chunks, retrieval p95 over 100 ms, or a shared PostgreSQL corpus).
 - Datasets/model weights outside Git; public/synthetic data only for shared/cloud GPU.
 
 ## 14. Security and trust architecture

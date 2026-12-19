@@ -127,7 +127,7 @@ Your new requirements override earlier choices. This table is the summary.
 | Models | Local first, optional cloud | **Local only.** No cloud AI, no API keys |
 | Repositories | One monorepo, then two repos | **One monorepo** `skylar` (`backend/`, `frontend/`) that splits into two repos without moving code again (Section 15) |
 | Deployment | Early (database in Docker) | **No containers.** One native process; PostgreSQL is reachable through `DATABASE_URL` only (ADR-017) |
-| Database | PostgreSQL + pgvector | **SQLite by default, PostgreSQL by URL** (ADR-010); pgvector deferred (ADR-015). Neo4j, Redis, Elasticsearch, MongoDB and Cassandra are adopted or tested later (Section 18) |
+| Database | PostgreSQL + pgvector | **SQLite by default, PostgreSQL by URL** (ADR-010); pgvector deferred (ADR-015; trigger in ADR-027). Neo4j, Redis, Elasticsearch, MongoDB and Cassandra are adopted or tested later (Section 18) |
 | Memory | Vector search over documents | **Graph-first memory** (Graphify style). Vectors only over short node summaries |
 | Dev environment | WSL 2 + Docker Desktop | **Native Windows first** (microphone access, less RAM). WSL only if a tool needs it |
 | Text to speech | Piper | **Piper** `en_US-ljspeech-medium` (public domain; replaced `en_US-lessac-medium` on 19 December 2026) through a resident worker process, chosen by measurement (ADR-013, ADR-014). The engine is GPL-3.0, so it runs as a separate program; Kokoro stays the documented swap |
