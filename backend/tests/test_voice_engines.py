@@ -60,11 +60,11 @@ def test_a_missing_voice_file_says_how_to_download_it(
     monkeypatch.setattr("voice.piper.shutil.which", lambda _: "/usr/bin/piper")
 
     with pytest.raises(ConfigError) as caught:
-        PiperTextToSpeech(tmp_path / "en_US-lessac-medium.onnx")
+        PiperTextToSpeech(tmp_path / "en_US-ljspeech-medium.onnx")
 
     message = str(caught.value)
     assert "download_voices" in message
-    assert "en_US-lessac-medium" in message
+    assert "en_US-ljspeech-medium" in message
 
 
 def test_a_missing_piper_program_is_a_config_error(

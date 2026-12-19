@@ -319,7 +319,9 @@ class Settings(BaseModel):
     # Empty means "let Whisper detect the language".
     whisper_language: str = ""
     piper_binary: str = "piper"
-    piper_voice: str = "en_US-lessac-medium"
+    # Public domain (LJ Speech, trained from scratch); replaces the research-only
+    # Lessac default. Piper's COMMERCIAL_USE.md lists it; Appendix G records it.
+    piper_voice: str = "en_US-ljspeech-medium"
     voice_dir: Path = Field(default_factory=_default_voices)
     speech_speed: float = Field(default=1.0, gt=0, le=2)
     # Phase 7: memory is recalled into the prompt, always inside a fixed budget.
@@ -546,7 +548,7 @@ class Settings(BaseModel):
             "whisper_cpu_threads": _value(source, "WHISPER_CPU_THREADS", "2"),
             "whisper_language": _value(source, "WHISPER_LANGUAGE", ""),
             "piper_binary": _value(source, "PIPER_BINARY", "piper"),
-            "piper_voice": _value(source, "PIPER_VOICE", "en_US-lessac-medium"),
+            "piper_voice": _value(source, "PIPER_VOICE", "en_US-ljspeech-medium"),
             "voice_dir": _value(source, "VOICE_DIR", str(_default_voices())),
             "speech_speed": _value(source, "SPEECH_SPEED", "1"),
             "memory_enabled": _value(source, "MEMORY_ENABLED", "1"),

@@ -9,7 +9,7 @@ the numbers.
 
 Nothing is downloaded unless it is missing: Whisper fetches its model on the
 first transcribe, and Piper's voice file has to be fetched once with
-`uv run python -m piper.download_voices en_US-lessac-medium --data-dir voices`.
+`uv run python -m piper.download_voices en_US-ljspeech-medium --data-dir voices`.
 """
 
 from __future__ import annotations

@@ -130,7 +130,7 @@ Your new requirements override earlier choices. This table is the summary.
 | Database | PostgreSQL + pgvector | **SQLite by default, PostgreSQL by URL** (ADR-010); pgvector deferred (ADR-015). Neo4j, Redis, Elasticsearch, MongoDB and Cassandra are adopted or tested later (Section 18) |
 | Memory | Vector search over documents | **Graph-first memory** (Graphify style). Vectors only over short node summaries |
 | Dev environment | WSL 2 + Docker Desktop | **Native Windows first** (microphone access, less RAM). WSL only if a tool needs it |
-| Text to speech | Piper | **Piper** `en_US-lessac-medium` through a resident worker process, chosen by measurement (ADR-013, ADR-014). The engine is GPL-3.0, so it runs as a separate program; Kokoro stays the documented swap |
+| Text to speech | Piper | **Piper** `en_US-ljspeech-medium` (public domain; replaced `en_US-lessac-medium` on 19 December 2026) through a resident worker process, chosen by measurement (ADR-013, ADR-014). The engine is GPL-3.0, so it runs as a separate program; Kokoro stays the documented swap |
 | Agents | Paperclip is reference only | **Adopt Paperclip's features** (agents, heartbeats, budgets, approvals, skills), re-implemented in Python, plus OpenJarvis ideas |
 | Cybersecurity | A P2 module inside SKYLAR, then a separate project | **SentinelMind is a sub-module** of the master (`modules/sentinelmind`), isolated and optional. I first suggested a separate project. Your answer that nothing has a deadline makes one master with sub-modules the better fit (Section 15.10) |
 | Tutor | Not planned | **Core module** (English, any subject, coding, placements) |

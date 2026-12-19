@@ -66,7 +66,7 @@ style preference on this machine; it is the latency budget.
 | Coding helper | `qwen2.5-coder:7b` | Slow, but used for isolated questions outside the chat loop |
 | Embeddings | `nomic-embed-text` | 274 MB, 5–9 embeddings/s, fully local |
 | Speech in | faster-whisper `tiny.en`, 2 threads | 1.2 s per clip; 4 threads measured slower |
-| Speech out | Piper `en_US-lessac-medium`, resident worker | 0.3–0.5 s per reply instead of 2.4–4.0 s per CLI call |
+| Speech out | Piper `en_US-ljspeech-medium` (public domain; replaced Lessac on 19 Dec 2026), resident worker | 0.3–0.6 s per reply instead of 2.4–4.0 s per CLI call |
 | Database | SQLite file on D: | One user, one process; PostgreSQL only through `DATABASE_URL` |
 | Containers | None | Docker would take RAM the model needs (ADR-017) |
 | Loaded models | 1 at a time | Two large models made Ollama return HTTP 500 on 16 GB |

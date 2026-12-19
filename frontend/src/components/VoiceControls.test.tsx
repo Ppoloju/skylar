@@ -8,7 +8,7 @@ const AVAILABLE: VoiceStatus = {
   available: true,
   stt: "fake-stt",
   tts: "fake-tts",
-  voice: "en_US-lessac-medium",
+  voice: "en_US-ljspeech-medium",
   speed: 1,
   reason: "",
 };
