@@ -72,6 +72,7 @@ from skylar_agents.coordinator import Coordinator
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
+from skylar_api.adapters.m12 import M12Adapter, ModuleUnavailable
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
@@ -79,6 +80,7 @@ from skylar_api.devices import hash_device_token, new_device_token
 from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
+from skylar_api.m12_scheduler import M12ScanScheduler
 from skylar_api.models import DeviceTokenRow
 from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
@@ -104,6 +106,15 @@ class ChatRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
+
+
+class DevPilotScanRequest(BaseModel):
+    """One read-only M12 scan request proxied through the central adapter."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    repo: str = Field(min_length=1, max_length=200)
+    label: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class AgentRequest(BaseModel):
@@ -479,8 +490,18 @@ def create_app(
         saved = _stored_selection(stored) if stored else None
         if saved is not None:
             _select_model(engine, *saved)
+        m12_scheduler = None
+        if settings.use_module_m12 and os.environ.get("SKYLAR_M12_SCAN_REPO"):
+            repo = os.environ["SKYLAR_M12_SCAN_REPO"]
+            interval = float(os.environ.get("SKYLAR_M12_SCAN_INTERVAL_S", "3600"))
+            m12_scheduler = M12ScanScheduler(
+                lambda: M12Adapter(settings=settings), repo, interval, db
+            )
+            await m12_scheduler.start()
         yield
         # The resident Piper worker is a child process; it must not outlive the app.
+        if m12_scheduler is not None:
+            await m12_scheduler.stop()
         close_voice = getattr(speech.tts, "close", None) if speech is not None else None
         if close_voice is not None:
             close_voice()
@@ -1531,6 +1552,102 @@ def create_app(
             extra={"sources": len(answer.sources), "cached": answer.cached},
         )
         return {**answer.to_dict(), "markdown": answer.to_markdown(), "message_id": message_id}
+
+    @api.get("/api/modules", dependencies=[Depends(require_token), Depends(general_limit)])
+    async def module_registry(request: Request) -> Any:
+        """List the modules this SKYLAR instance can reach."""
+        settings = request.app.state.settings
+        adapter = M12Adapter(settings=settings)
+        health: dict[str, Any] | None = None
+        if adapter.enabled:
+            try:
+                health = await adapter.health()
+            except ModuleUnavailable:
+                health = None
+        return {
+            "modules": [
+                {
+                    "id": "m12",
+                    "name": "skylar-module-software-engineering",
+                    "enabled": adapter.enabled,
+                    "base_url": adapter.base_url,
+                    "capabilities": [
+                        "repo.scan",
+                        "repo.report",
+                        "repo.compare",
+                        "session.analyse",
+                        "repo.next",
+                        "contract.check",
+                    ],
+                    "version": (health or {}).get("version"),
+                    "compatible": (health or {}).get("version") == "0.1.0"
+                    if health is not None
+                    else None,
+                }
+            ]
+        }
+
+    @api.get(
+        "/api/modules/m12/health", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_health(request: Request) -> Any:
+        """Central adapter proof: read-only M12 health behind a feature flag."""
+        adapter = M12Adapter(settings=request.app.state.settings)
+        if not adapter.enabled:
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.health", state="disabled", decided_by="central"
+            )
+            return {"enabled": False, "status": "disabled"}
+        try:
+            health = await adapter.health()
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.health", state="ok", decided_by="central"
+            )
+            return {
+                "enabled": True,
+                "health": health,
+                "compatible": health.get("version") == "0.1.0",
+            }
+        except ModuleUnavailable as exc:
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.health", state="failed", decided_by="central"
+            )
+            raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
+
+    @api.post(
+        "/api/modules/m12/scan", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_scan(
+        request: Request,
+        body: DevPilotScanRequest,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> Any:
+        """Central adapter proof: read-only M12 scan behind a feature flag."""
+        adapter = M12Adapter(settings=request.app.state.settings)
+        if not adapter.enabled:
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.scan", state="disabled", decided_by="central"
+            )
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        key = idempotency_key or str(uuid4())
+        try:
+            result = await adapter.scan(body.repo, label=body.label, idempotency_key=key)
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.scan",
+                state="ok",
+                run_id=str(result.get("run_id", "")),
+                inputs_summary=body.repo,
+                decided_by="central",
+            )
+            return result
+        except ModuleUnavailable as exc:
+            await request.app.state.db.add_audit_event(
+                tool="module.m12.scan",
+                state="failed",
+                inputs_summary=body.repo,
+                decided_by="central",
+            )
+            raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
 
     app.include_router(api)
 

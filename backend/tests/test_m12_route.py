@@ -1,0 +1,70 @@
+"""Central route that exposes the M12 adapter behind its feature flag."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+from support import AUTH, prepare_database
+
+from skylar_api.main import create_app
+
+
+class _FakeAdapter:
+    def __init__(self, settings=None) -> None:
+        self.enabled = True
+
+    async def health(self) -> dict[str, object]:
+        return {"status": "ok"}
+
+    async def scan(
+        self, repo: str, *, label: str | None = None, idempotency_key: str | None = None
+    ) -> dict[str, object]:
+        return {"run_id": "run-1", "repo": repo, "label": label, "finding_count": 1}
+
+
+@pytest.mark.asyncio
+async def test_m12_health_disabled_by_default(settings_factory) -> None:
+    settings = settings_factory()
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+    response = client.get("/api/modules/m12/health")
+    assert response.status_code == 200
+    assert response.json() == {"enabled": False, "status": "disabled"}
+
+
+@pytest.mark.asyncio
+async def test_m12_scan_disabled_returns_clean_503(settings_factory) -> None:
+    settings = settings_factory()
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+    response = client.post("/api/modules/m12/scan", json={"repo": "sample"})
+    assert response.status_code == 503
+    body = response.json()
+    assert body["error"]["code"] == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_m12_health_and_scan_enabled_proxy(
+    monkeypatch: pytest.MonkeyPatch, settings_factory
+) -> None:
+    import skylar_api.main as main_module
+
+    monkeypatch.setattr(main_module, "M12Adapter", _FakeAdapter)
+    settings = settings_factory(use_module_m12=True)
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+
+    health = client.get("/api/modules/m12/health")
+    assert health.status_code == 200
+    assert health.json()["enabled"] is True
+    assert health.json()["health"] == {"status": "ok"}
+
+    scan = client.post("/api/modules/m12/scan", json={"repo": "sample", "label": "other"})
+    assert scan.status_code == 200
+    expected = {
+        "run_id": "run-1",
+        "repo": "sample",
+        "label": "other",
+        "finding_count": 1,
+    }
+    assert scan.json() == expected

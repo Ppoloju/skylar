@@ -118,6 +118,10 @@ ENV_NAMES: dict[str, str] = {
     "remote_allowlist": "SKYLAR_REMOTE_ALLOWLIST",
     "tls_cert": "SKYLAR_TLS_CERT",
     "tls_key": "SKYLAR_TLS_KEY",
+    "use_module_m12": "USE_MODULE_M12",
+    "m12_base_url": "SKYLAR_MODULE_M12_URL",
+    "m12_token": "SKYLAR_MODULE_M12_TOKEN",
+    "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
 }
 
 
@@ -362,6 +366,12 @@ class Settings(BaseModel):
     access_token: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
+    # Central adapter proof for M12 DevPilot. Off by default; the module stays
+    # standalone until this flag is turned on.
+    use_module_m12: bool = False
+    m12_base_url: str = "http://127.0.0.1:8823"
+    m12_token: str = ""
+    m12_timeout_s: float = Field(default=30.0, gt=0)
 
     @field_validator("access_token")
     @classmethod
@@ -501,11 +511,14 @@ class Settings(BaseModel):
 
     def secret_values(self) -> list[str]:
         """The plain values of every configured secret, for the log redactor."""
-        return [
+        values = [
             secret.get_secret_value()
             for secret in (self.access_token, self.openai_api_key, self.anthropic_api_key)
             if secret.get_secret_value()
         ]
+        if self.m12_token:
+            values.append(self.m12_token)
+        return values
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -574,7 +587,42 @@ class Settings(BaseModel):
             "access_token": _value(source, "SKYLAR_ACCESS_TOKEN", ""),
             "openai_api_key": _value(source, "OPENAI_API_KEY", ""),
             "anthropic_api_key": _value(source, "ANTHROPIC_API_KEY", ""),
+            "use_module_m12": _value(
+                source, "USE_MODULE_M12", _value(source, "SKYLAR_USE_MODULE_M12", "0")
+            ),
+            "m12_base_url": _value(
+                source,
+                "SKYLAR_MODULE_M12_URL",
+                _value(
+                    source,
+                    "MODULE_SOFTWARE_ENGINEERING_URL",
+                    _value(source, "M12_BASE_URL", ""),
+                ),
+            ),
+            "m12_token": _value(
+                source,
+                "SKYLAR_MODULE_M12_TOKEN",
+                _value(
+                    source,
+                    "MODULE_SOFTWARE_ENGINEERING_TOKEN",
+                    _value(source, "M12_TOKEN", ""),
+                ),
+            ),
+            "m12_timeout_s": _value(
+                source,
+                "SKYLAR_MODULE_M12_TIMEOUT_S",
+                _value(
+                    source,
+                    "MODULE_SOFTWARE_ENGINEERING_TIMEOUT_S",
+                    _value(source, "M12_TIMEOUT_S", "30"),
+                ),
+            ),
         }
+        # Fall back to the module port when no explicit URL was given.
+        if not values["m12_base_url"]:
+            port = source.get("MODULE_SOFTWARE_ENGINEERING_PORT")
+            if port:
+                values["m12_base_url"] = f"http://127.0.0.1:{port}"
         try:
             return cls.model_validate(values)
         except PydanticValidationError as error:
