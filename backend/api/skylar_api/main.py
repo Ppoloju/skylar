@@ -1615,7 +1615,6 @@ def create_app(
             # Graceful fallback: keep the request successful and report the outage.
             return {
                 "status": "unavailable",
-                "fallback": "none",
                 "detail": str(exc.detail),
                 "repo": body.repo,
             }
