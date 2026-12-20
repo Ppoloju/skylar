@@ -327,6 +327,15 @@ class FallbackSearchProvider:
         )
 
 
+class DisabledSearchProvider:
+    """Search backend used when network access is turned off."""
+
+    name = "disabled"
+
+    async def search(self, query: str, *, limit: int = 5) -> list[SearchResult]:
+        return []
+
+
 def build_search_provider(
     searxng_url: str = DEFAULT_SEARXNG_URL,
     *,

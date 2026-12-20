@@ -37,7 +37,7 @@ __all__ = [
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-DEFAULT_PROVIDER: Literal["ollama", "fake"] = "ollama"
+DEFAULT_PROVIDER: Literal["ollama", "fake"] = "fake"
 # Chosen from the benchmarks in idea.md Appendix L: the only model measured as
 # responsive on this CPU.
 DEFAULT_MODEL = "llama3.2:1b"
@@ -119,6 +119,7 @@ ENV_NAMES: dict[str, str] = {
     "tls_cert": "SKYLAR_TLS_CERT",
     "tls_key": "SKYLAR_TLS_KEY",
     "use_module_m12": "USE_MODULE_M12",
+    "network_allowed": "SKYLAR_NETWORK_ALLOWED",
     "m12_base_url": "SKYLAR_MODULE_M12_URL",
     "m12_token": "SKYLAR_MODULE_M12_TOKEN",
     "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
@@ -369,6 +370,8 @@ class Settings(BaseModel):
     # Central adapter proof for M12 DevPilot. Off by default; the module stays
     # standalone until this flag is turned on.
     use_module_m12: bool = False
+    # Outbound network access. Off by default so a fresh install stays local.
+    network_allowed: bool = False
     m12_base_url: str = "http://127.0.0.1:8823"
     m12_token: str = ""
     m12_timeout_s: float = Field(default=30.0, gt=0)
@@ -590,6 +593,7 @@ class Settings(BaseModel):
             "use_module_m12": _value(
                 source, "USE_MODULE_M12", _value(source, "SKYLAR_USE_MODULE_M12", "0")
             ),
+            "network_allowed": _value(source, "SKYLAR_NETWORK_ALLOWED", "0"),
             "m12_base_url": _value(
                 source,
                 "SKYLAR_MODULE_M12_URL",

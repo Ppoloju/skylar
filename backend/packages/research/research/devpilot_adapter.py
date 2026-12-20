@@ -7,18 +7,15 @@ until the flag is turned on. Old central behaviour is untouched when it is off.
 
 from __future__ import annotations
 
-import inspect
 import os
 import time
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 import httpx
 
 from core.config import Settings
-from core.errors import ConfigError
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8823"
 DEFAULT_TIMEOUT_S = 30.0
@@ -35,19 +32,6 @@ class ModuleUnavailable(RuntimeError):
         super().__init__(f"M12 unavailable ({status_code}): {detail}")
         self.status_code = status_code
         self.detail = detail
-
-
-@runtime_checkable
-class AsyncHttpClient(Protocol):
-    async def request(
-        self,
-        method: str,
-        url: str,
-        *,
-        json: Any = None,
-        headers: Mapping[str, str] | None = None,
-        timeout: float | None = None,
-    ) -> Any: ...
 
 
 def _env_bool(source: Mapping[str, str] | None, names: tuple[str, ...]) -> bool:
@@ -91,16 +75,8 @@ def _resolve_settings(settings: Settings | None, env: Mapping[str, str] | None) 
         return settings
     try:
         return Settings.from_env(dict(env) if env is not None else None)
-    except (ConfigError, Exception):  # adapter must not crash on bad config
+    except Exception:  # adapter must not crash on bad config
         return None
-
-
-@dataclass(frozen=True)
-class M12Config:
-    enabled: bool
-    base_url: str
-    token: str
-    timeout_s: float
 
 
 class M12Adapter:
@@ -115,7 +91,7 @@ class M12Adapter:
         base_url: str | None = None,
         token: str | None = None,
         timeout_s: float | None = None,
-        client: AsyncHttpClient | None = None,
+        client: Any | None = None,
         max_retries: int = 2,
         circuit_failure_threshold: int = 3,
         circuit_cooldown_s: float = 30.0,
@@ -185,12 +161,6 @@ class M12Adapter:
         self.circuit_cooldown_s = float(circuit_cooldown_s)
         self._failure_count = 0
         self._circuit_opened_until = 0.0
-        self.config = M12Config(
-            enabled=self.enabled,
-            base_url=self.base_url,
-            token=self.token,
-            timeout_s=self.timeout_s,
-        )
 
     def _ensure_enabled(self) -> None:
         if not self.enabled:
@@ -238,17 +208,13 @@ class M12Adapter:
                 else httpx.AsyncClient(timeout=self.timeout_s)
             )
             try:
-                result = client.request(
+                response = await client.request(
                     method,
                     url,
                     json=json_body,
                     headers=headers,
                     timeout=self.timeout_s,
                 )
-                if inspect.isawaitable(result):
-                    response = await result
-                else:
-                    response = result
             except Exception as exc:  # transport or protocol failure
                 if owns_client and hasattr(client, "aclose"):
                     await client.aclose()
@@ -370,12 +336,6 @@ class M12Adapter:
         return self.enabled
 
 
-# Backwards/alternative names that callers and tests may use.
-SoftwareEngineeringAdapter = M12Adapter
-DevPilotAdapter = M12Adapter
-ModuleAdapter = M12Adapter
-
-
 def is_enabled(
     settings: Settings | None = None,
     env: Mapping[str, str] | None = None,
@@ -387,12 +347,8 @@ def is_enabled(
 __all__ = [
     "DEFAULT_BASE_URL",
     "DEFAULT_TIMEOUT_S",
-    "DevPilotAdapter",
     "M12Adapter",
-    "M12Config",
-    "ModuleAdapter",
     "ModuleDisabled",
     "ModuleUnavailable",
-    "SoftwareEngineeringAdapter",
     "is_enabled",
 ]

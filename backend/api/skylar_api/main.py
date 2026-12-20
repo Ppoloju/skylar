@@ -72,7 +72,7 @@ from skylar_agents.coordinator import Coordinator
 from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
-from skylar_api.adapters.m12 import M12Adapter, ModuleUnavailable
+from skylar_api.adapters.devpilot import M12Adapter, ModuleUnavailable
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
@@ -80,7 +80,6 @@ from skylar_api.devices import hash_device_token, new_device_token
 from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
-from skylar_api.m12_scheduler import M12ScanScheduler
 from skylar_api.models import DeviceTokenRow
 from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
@@ -115,6 +114,15 @@ class DevPilotScanRequest(BaseModel):
 
     repo: str = Field(min_length=1, max_length=200)
     label: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class DevPilotCompareRequest(BaseModel):
+    """Compare two M12 scan runs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_run_id: str = Field(min_length=1, max_length=100)
+    head_run_id: str = Field(min_length=1, max_length=100)
 
 
 class AgentRequest(BaseModel):
@@ -442,8 +450,14 @@ def create_app(
     def research_engine() -> ResearchPipeline:
         pipeline = research_holder[0]
         if pipeline is None:
+            if settings.network_allowed:
+                search: Any = build_search_provider(settings.searxng_url or DEFAULT_SEARXNG_URL)
+            else:
+                from research.search import DisabledSearchProvider
+
+                search = DisabledSearchProvider()
             pipeline = ResearchPipeline(
-                search=build_search_provider(settings.searxng_url or DEFAULT_SEARXNG_URL),
+                search=search,
                 fetcher=page_fetcher,
                 llm=engine,
                 cache=SQLiteResearchCache(settings.database_path.with_name("research_cache.db")),
@@ -490,18 +504,8 @@ def create_app(
         saved = _stored_selection(stored) if stored else None
         if saved is not None:
             _select_model(engine, *saved)
-        m12_scheduler = None
-        if settings.use_module_m12 and os.environ.get("SKYLAR_M12_SCAN_REPO"):
-            repo = os.environ["SKYLAR_M12_SCAN_REPO"]
-            interval = float(os.environ.get("SKYLAR_M12_SCAN_INTERVAL_S", "3600"))
-            m12_scheduler = M12ScanScheduler(
-                lambda: M12Adapter(settings=settings), repo, interval, db
-            )
-            await m12_scheduler.start()
         yield
         # The resident Piper worker is a child process; it must not outlive the app.
-        if m12_scheduler is not None:
-            await m12_scheduler.stop()
         close_voice = getattr(speech.tts, "close", None) if speech is not None else None
         if close_voice is not None:
             close_voice()
@@ -1553,40 +1557,6 @@ def create_app(
         )
         return {**answer.to_dict(), "markdown": answer.to_markdown(), "message_id": message_id}
 
-    @api.get("/api/modules", dependencies=[Depends(require_token), Depends(general_limit)])
-    async def module_registry(request: Request) -> Any:
-        """List the modules this SKYLAR instance can reach."""
-        settings = request.app.state.settings
-        adapter = M12Adapter(settings=settings)
-        health: dict[str, Any] | None = None
-        if adapter.enabled:
-            try:
-                health = await adapter.health()
-            except ModuleUnavailable:
-                health = None
-        return {
-            "modules": [
-                {
-                    "id": "m12",
-                    "name": "skylar-module-software-engineering",
-                    "enabled": adapter.enabled,
-                    "base_url": adapter.base_url,
-                    "capabilities": [
-                        "repo.scan",
-                        "repo.report",
-                        "repo.compare",
-                        "session.analyse",
-                        "repo.next",
-                        "contract.check",
-                    ],
-                    "version": (health or {}).get("version"),
-                    "compatible": (health or {}).get("version") == "0.1.0"
-                    if health is not None
-                    else None,
-                }
-            ]
-        }
-
     @api.get(
         "/api/modules/m12/health", dependencies=[Depends(require_token), Depends(general_limit)]
     )
@@ -1600,12 +1570,19 @@ def create_app(
             return {"enabled": False, "status": "disabled"}
         try:
             health = await adapter.health()
+            capabilities = None
+            if hasattr(adapter, "capabilities"):
+                try:
+                    capabilities = await adapter.capabilities()
+                except Exception:
+                    capabilities = None
             await request.app.state.db.add_audit_event(
                 tool="module.m12.health", state="ok", decided_by="central"
             )
             return {
                 "enabled": True,
                 "health": health,
+                "capabilities": capabilities,
                 "compatible": health.get("version") == "0.1.0",
             }
         except ModuleUnavailable as exc:
@@ -1639,6 +1616,17 @@ def create_app(
                 inputs_summary=body.repo,
                 decided_by="central",
             )
+            # Feed scan findings into SKYLAR memory so the assistant can recall them.
+            memories = getattr(request.app.state, "memories", None)
+            if memories is not None:
+                from contextlib import suppress
+
+                with suppress(Exception):
+                    await memories.remember(
+                        f"DevPilot scan of {body.repo}: "
+                        f"{result.get('finding_count', 0)} finding(s).",
+                        source="devpilot",
+                    )
             return result
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(
@@ -1647,6 +1635,20 @@ def create_app(
                 inputs_summary=body.repo,
                 decided_by="central",
             )
+            raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
+
+    @api.post(
+        "/api/modules/m12/compare", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_compare(request: Request, body: DevPilotCompareRequest) -> Any:
+        """Central adapter proof: compare two M12 scan runs."""
+        adapter = M12Adapter(settings=request.app.state.settings)
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        try:
+            result = await adapter.compare(body.base_run_id, body.head_run_id)
+            return result
+        except ModuleUnavailable as exc:
             raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
 
     app.include_router(api)

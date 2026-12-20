@@ -116,11 +116,20 @@ def test_models_fall_back_to_the_configured_model_when_ollama_is_down(
 def test_models_hides_the_cloud_until_mode_and_budget_allow_it(
     settings_factory: Any,
 ) -> None:
-    local_only = TestClient(_app(settings_factory(openai_api_key="sk-test")), headers=AUTH)
+    local_only = TestClient(
+        _app(settings_factory(openai_api_key="sk-test", network_allowed=True)), headers=AUTH
+    )
     assert [model["local"] for model in local_only.get("/api/models").json()["models"]] == [True]
 
     allowed = TestClient(
-        _app(settings_factory(openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5)),
+        _app(
+            settings_factory(
+                openai_api_key="sk-test",
+                llm_mode="cloud",
+                monthly_cloud_budget=5,
+                network_allowed=True,
+            )
+        ),
         headers=AUTH,
     )
     assert [model["local"] for model in allowed.get("/api/models").json()["models"]] == [
@@ -185,7 +194,9 @@ def test_settings_switch_the_model_now_and_after_a_restart(
 def test_settings_can_select_the_cloud_model_when_it_is_allowed(
     settings_factory: Any,
 ) -> None:
-    settings = settings_factory(openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5)
+    settings = settings_factory(
+        openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5, network_allowed=True
+    )
 
     with TestClient(_app(settings), headers=AUTH) as client:
         models = client.get("/api/models").json()["models"]
@@ -214,7 +225,9 @@ def test_settings_can_select_the_cloud_model_when_it_is_allowed(
 
 
 def test_the_reported_model_follows_the_budget_fallback(settings_factory: Any) -> None:
-    settings = settings_factory(openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5)
+    settings = settings_factory(
+        openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5, network_allowed=True
+    )
 
     with TestClient(_app(settings), headers=AUTH) as client:
         chosen = client.put("/api/settings", json={"provider": "cloud", "model": "gpt-4o-mini"})
@@ -252,7 +265,9 @@ def test_settings_reject_a_blank_model_and_unknown_fields(settings_factory: Any)
 
 
 def test_settings_reject_a_model_that_is_not_on_offer(settings_factory: Any) -> None:
-    settings = settings_factory(openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5)
+    settings = settings_factory(
+        openai_api_key="sk-test", llm_mode="cloud", monthly_cloud_budget=5, network_allowed=True
+    )
     client = TestClient(_app(settings), headers=AUTH)
 
     missing = client.put("/api/settings", json={"model": "not-installed"})

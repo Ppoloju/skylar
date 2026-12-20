@@ -304,7 +304,7 @@ def build_router(settings: Settings, *, cloud: LLMProvider | None = None) -> Rou
     key = settings.openai_api_key.get_secret_value()
     if cloud is not None:
         routes.append(Route(cloud))
-    elif key:
+    elif key and getattr(settings, "network_allowed", False):
         routes.append(
             Route(
                 CloudProvider(

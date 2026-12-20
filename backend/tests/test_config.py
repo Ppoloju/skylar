@@ -19,7 +19,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_defaults_are_local_and_free(project: Path) -> None:
     settings = Settings.from_env(env={})
 
-    assert settings.provider == "ollama"
+    assert settings.provider == "fake"
     assert settings.model == "llama3.2:1b"
     assert settings.llm_mode == "local-only"
     assert settings.monthly_cloud_budget == 0

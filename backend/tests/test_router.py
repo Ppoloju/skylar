@@ -363,6 +363,7 @@ def test_build_router_from_settings() -> None:
             llm_mode="cloud",
             monthly_cloud_budget=5,
             openai_api_key="sk-test-key",
+            network_allowed=True,
         )
     )
     assert [route.name for route in with_cloud.routes] == ["fake", "cloud"]

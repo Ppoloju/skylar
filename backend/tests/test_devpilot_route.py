@@ -16,6 +16,9 @@ class _FakeAdapter:
     async def health(self) -> dict[str, object]:
         return {"status": "ok"}
 
+    async def capabilities(self) -> dict[str, object]:
+        return {"capabilities": ["repo.scan"]}
+
     async def scan(
         self, repo: str, *, label: str | None = None, idempotency_key: str | None = None
     ) -> dict[str, object]:

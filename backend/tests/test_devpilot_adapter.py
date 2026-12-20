@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from core.config import Settings
-from research.m12_adapter import (
+from research.devpilot_adapter import (
     M12Adapter,
     ModuleDisabled,
     ModuleUnavailable,
