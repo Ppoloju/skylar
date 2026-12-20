@@ -72,7 +72,12 @@ async def test_adapter_enabled_by_env() -> None:
 
 @pytest.mark.asyncio
 async def test_adapter_enabled_by_settings() -> None:
-    settings = Settings(use_module_m12=True, m12_base_url="http://example.test", m12_token="tok")
+    settings = Settings(
+        use_module_m12=True,
+        m12_base_url="http://example.test",
+        m12_token="tok",
+        network_allowed=True,
+    )
     adapter = M12Adapter(settings=settings)
     assert adapter.enabled is True
     assert adapter.base_url == "http://example.test"
