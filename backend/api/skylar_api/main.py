@@ -116,15 +116,6 @@ class DevPilotScanRequest(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=100)
 
 
-class DevPilotCompareRequest(BaseModel):
-    """Compare two M12 scan runs."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    base_run_id: str = Field(min_length=1, max_length=100)
-    head_run_id: str = Field(min_length=1, max_length=100)
-
-
 class AgentRequest(BaseModel):
     """One question, and the mode that decides whether a tool may run."""
 
@@ -1570,19 +1561,12 @@ def create_app(
             return {"enabled": False, "status": "disabled"}
         try:
             health = await adapter.health()
-            capabilities = None
-            if hasattr(adapter, "capabilities"):
-                try:
-                    capabilities = await adapter.capabilities()
-                except Exception:
-                    capabilities = None
             await request.app.state.db.add_audit_event(
                 tool="module.m12.health", state="ok", decided_by="central"
             )
             return {
                 "enabled": True,
                 "health": health,
-                "capabilities": capabilities,
                 "compatible": health.get("version") == "0.1.0",
             }
         except ModuleUnavailable as exc:
@@ -1616,17 +1600,6 @@ def create_app(
                 inputs_summary=body.repo,
                 decided_by="central",
             )
-            # Feed scan findings into SKYLAR memory so the assistant can recall them.
-            memories = getattr(request.app.state, "memories", None)
-            if memories is not None:
-                from contextlib import suppress
-
-                with suppress(Exception):
-                    await memories.remember(
-                        f"DevPilot scan of {body.repo}: "
-                        f"{result.get('finding_count', 0)} finding(s).",
-                        source="devpilot",
-                    )
             return result
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(
@@ -1635,20 +1608,6 @@ def create_app(
                 inputs_summary=body.repo,
                 decided_by="central",
             )
-            raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
-
-    @api.post(
-        "/api/modules/m12/compare", dependencies=[Depends(require_token), Depends(general_limit)]
-    )
-    async def module_m12_compare(request: Request, body: DevPilotCompareRequest) -> Any:
-        """Central adapter proof: compare two M12 scan runs."""
-        adapter = M12Adapter(settings=request.app.state.settings)
-        if not adapter.enabled:
-            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
-        try:
-            result = await adapter.compare(body.base_run_id, body.head_run_id)
-            return result
-        except ModuleUnavailable as exc:
             raise APIError(exc.status_code, "unavailable", str(exc.detail)) from exc
 
     app.include_router(api)
