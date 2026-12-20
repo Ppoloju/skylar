@@ -12,7 +12,6 @@ import time
 import uuid
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import urlparse
 
 import httpx
 
@@ -20,11 +19,6 @@ from core.config import Settings
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8823"
 DEFAULT_TIMEOUT_S = 30.0
-
-
-def _is_loopback_url(url: str) -> bool:
-    host = urlparse(url).hostname or ""
-    return host in {"127.0.0.1", "localhost", "::1"}
 
 
 class ModuleDisabled(RuntimeError):
@@ -97,7 +91,6 @@ class M12Adapter:
         base_url: str | None = None,
         token: str | None = None,
         timeout_s: float | None = None,
-        network_allowed: bool | None = None,
         client: Any | None = None,
         max_retries: int = 2,
         circuit_failure_threshold: int = 3,
@@ -158,19 +151,10 @@ class M12Adapter:
                     ),
                     DEFAULT_TIMEOUT_S,
                 )
-        if network_allowed is None:
-            if resolved is not None:
-                network_allowed = bool(getattr(resolved, "network_allowed", False))
-            else:
-                network_allowed = _env_bool(env, ("SKYLAR_NETWORK_ALLOWED", "NETWORK_ALLOWED"))
         self.enabled = bool(enabled)
         self.base_url = str(base_url).rstrip("/")
         self.token = str(token or "")
         self.timeout_s = float(timeout_s)
-        self.network_allowed = bool(network_allowed)
-        # Gate remote module calls on network access; loopback modules stay usable offline.
-        if self.enabled and not _is_loopback_url(self.base_url) and not self.network_allowed:
-            self.enabled = False
         self.client = client
         self.max_retries = max(0, int(max_retries))
         self.circuit_failure_threshold = max(1, int(circuit_failure_threshold))

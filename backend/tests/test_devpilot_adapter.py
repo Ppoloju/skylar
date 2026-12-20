@@ -76,7 +76,6 @@ async def test_adapter_enabled_by_settings() -> None:
         use_module_m12=True,
         m12_base_url="http://example.test",
         m12_token="tok",
-        network_allowed=True,
     )
     adapter = M12Adapter(settings=settings)
     assert adapter.enabled is True

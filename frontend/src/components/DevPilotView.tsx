@@ -16,12 +16,6 @@ export function DevPilotView() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [baseRunId, setBaseRunId] = useState("");
-  const [headRunId, setHeadRunId] = useState("");
-  const [compareResult, setCompareResult] = useState<ScanResult | null>(null);
-  const [compareError, setCompareError] = useState("");
-  const [compareBusy, setCompareBusy] = useState(false);
-
   async function runScan() {
     setBusy(true);
     setError("");
@@ -41,23 +35,6 @@ export function DevPilotView() {
     }
   }
 
-  async function runCompare() {
-    setCompareBusy(true);
-    setCompareError("");
-    try {
-      const data = await api<ScanResult>("/api/modules/m12/compare", {
-        method: "POST",
-        body: JSON.stringify({ base_run_id: baseRunId, head_run_id: headRunId }),
-      });
-      setCompareResult(data);
-    } catch (problem) {
-      setCompareResult(null);
-      setCompareError(problem instanceof Error ? problem.message : "Compare failed");
-    } finally {
-      setCompareBusy(false);
-    }
-  }
-
   return (
     <section className="panel">
       <h2>DevPilot</h2>
@@ -70,25 +47,6 @@ export function DevPilotView() {
       </div>
       {error ? <p className="error">{error}</p> : null}
       {result ? <pre>{JSON.stringify(result, null, 2)}</pre> : null}
-
-      <h3>Compare runs</h3>
-      <div className="row">
-        <input
-          value={baseRunId}
-          onChange={(e) => setBaseRunId(e.target.value)}
-          placeholder="base run id"
-        />
-        <input
-          value={headRunId}
-          onChange={(e) => setHeadRunId(e.target.value)}
-          placeholder="head run id"
-        />
-        <button type="button" onClick={runCompare} disabled={compareBusy}>
-          {compareBusy ? "Comparing..." : "Compare"}
-        </button>
-      </div>
-      {compareError ? <p className="error">{compareError}</p> : null}
-      {compareResult ? <pre>{JSON.stringify(compareResult, null, 2)}</pre> : null}
     </section>
   );
 }

@@ -116,15 +116,6 @@ class DevPilotScanRequest(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=100)
 
 
-class DevPilotCompareRequest(BaseModel):
-    """Compare two M12 scan runs."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    base_run_id: str = Field(min_length=1, max_length=100)
-    head_run_id: str = Field(min_length=1, max_length=100)
-
-
 class AgentRequest(BaseModel):
     """One question, and the mode that decides whether a tool may run."""
 
@@ -1628,19 +1619,6 @@ def create_app(
                 "detail": str(exc.detail),
                 "repo": body.repo,
             }
-
-    @api.post(
-        "/api/modules/m12/compare", dependencies=[Depends(require_token), Depends(general_limit)]
-    )
-    async def module_m12_compare(request: Request, body: DevPilotCompareRequest) -> Any:
-        """Compare two M12 scan runs."""
-        adapter = M12Adapter(settings=request.app.state.settings)
-        if not adapter.enabled:
-            return {"status": "disabled"}
-        try:
-            return await adapter.compare(body.base_run_id, body.head_run_id)
-        except ModuleUnavailable as exc:
-            return {"status": "unavailable", "detail": str(exc.detail)}
 
     app.include_router(api)
 
