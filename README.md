@@ -33,6 +33,12 @@ One command starts both.
 - Web research. Pick Research in the composer. Answers list their source
   links and flag claims the sources do not support.
 - Five agents share a task board.
+- DevPilot (M12) scans a repository read-only, compares scans by rule and
+  severity, supports Git-changed-only scans, checks declared dependencies and
+  config files, and keeps a short scan history in the page.
+- Doctor and network checks: `scripts/doctor.py` checks the database, token,
+  Ollama and the M12 module (including its contract version) when the network
+  switch is on.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat
   data. It needs a secure origin (HTTPS or localhost) and the backend must
@@ -240,6 +246,8 @@ Run from `backend/` unless noted.
 | `uv run python scripts/clean_check.py` | Prove a fresh checkout works |
 | `uv run python scripts/backup.py backup` | Copy the database, encrypted |
 | `uv run python scripts/backup.py restore --from <folder>` | Put a copy back |
+| `uv run python scripts/doctor.py` | Offline readiness check (database, token, network checks when enabled) |
+| `uv run python scripts/tasks.py module-updates` | Check module repositories for updates (needs network) |
 | `npm run build` (in `frontend/`) | Build the web page |
 | `npm run e2e` (in `frontend/`) | Browser tests |
 

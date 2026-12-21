@@ -122,3 +122,48 @@ def test_doctor_skips_network_checks_without_network(
     assert asyncio.run(doctor.main()) == 0
     out = capsys.readouterr().out
     assert out.count("skipped (network disabled)") == 2
+
+
+def test_doctor_reports_module_capability_contract(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import httpx
+
+    from skylar_api.adapters import devpilot
+
+    class FakeResponse:
+        status_code = 200
+
+    class FakeClient:
+        async def __aenter__(self) -> FakeClient:
+            return self
+
+        async def __aexit__(self, *args: object) -> bool:
+            return False
+
+        async def get(self, *args: object, **kwargs: object) -> FakeResponse:
+            return FakeResponse()
+
+    class FakeAdapter:
+        def __init__(self, **kwargs: object) -> None:
+            self.enabled = True
+
+        async def health(self) -> dict[str, object]:
+            return {"version": "0.1.0"}
+
+        async def capabilities(self) -> dict[str, object]:
+            return {"contract": {"major": 1}}
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: FakeClient())
+    monkeypatch.setattr(devpilot, "M12Adapter", FakeAdapter)
+    monkeypatch.setenv("SKYLAR_DATABASE", str(tmp_path / "doctor.db"))
+    monkeypatch.setenv("SKYLAR_ACCESS_TOKEN", "test-token-0123456789abcdef0123")
+    monkeypatch.setenv("SKYLAR_PROVIDER", "fake")
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "1")
+    monkeypatch.setenv("USE_MODULE_M12", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    doctor = _load("doctor")
+    assert asyncio.run(doctor.main()) == 0
+    out = capsys.readouterr().out
+    assert "m12 capabilities" in out
+    assert "contract major 1" in out
