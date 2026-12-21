@@ -10,7 +10,7 @@ from skylar_api.main import create_app
 
 
 class _FakeAdapter:
-    def __init__(self, settings=None) -> None:
+    def __init__(self, settings=None, **kwargs) -> None:
         self.enabled = True
 
     async def health(self) -> dict[str, object]:

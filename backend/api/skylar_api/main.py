@@ -20,7 +20,7 @@ import platform
 import secrets
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -212,6 +212,15 @@ class TaskFinish(BaseModel):
 
 class SettingsUpdate(BaseModel):
     """The model to use; `null` restores the one the environment configured."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str | None = Field(default=None, max_length=64)
+    model: str | None = Field(default=None, max_length=128)
+
+
+class SettingsImport(BaseModel):
+    """An exported model/provider choice to apply."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -495,6 +504,14 @@ def create_app(
         saved = _stored_selection(stored) if stored else None
         if saved is not None:
             _select_model(engine, *saved)
+        # Warn early when an enabled module reports a different version.
+        adapter = M12Adapter(settings=settings, max_retries=settings.m12_max_retries)
+        if adapter.enabled:
+            with suppress(Exception):
+                health = await adapter.health()
+                version = health.get("version")
+                if version != "0.1.0":
+                    log.warning("m12 module version mismatch: %s (expected 0.1.0)", version)
         yield
         # The resident Piper worker is a child process; it must not outlive the app.
         close_voice = getattr(speech.tts, "close", None) if speech is not None else None
@@ -727,12 +744,34 @@ def create_app(
     @api.get("/api/models")
     async def models() -> dict[str, Any]:
         """The models that may answer right now, including the ones Ollama has."""
-        return await _catalogue(engine, *_answering(engine))
+        data = await _catalogue(engine, *_answering(engine))
+        if data["models"]:
+            await db.set_setting("models_cache", json.dumps(data))
+            return data
+        # Ollama is down: fall back to the last model list seen.
+        cached = await db.get_setting("models_cache")
+        if cached:
+            with suppress(ValueError):
+                stored = json.loads(cached)
+                if isinstance(stored, dict) and stored.get("models"):
+                    return stored
+        return data
 
     @api.get("/api/audit")
     async def audit(limit: Annotated[int, Query(ge=1, le=500)] = 100) -> dict[str, Any]:
         """The stored tool log, newest first, for the activity view."""
         return {"events": await db.audit_events(limit=limit)}
+
+    @api.get("/api/audit/export")
+    async def audit_export() -> Response:
+        """Download the audit log as a JSON file."""
+        events = await db.audit_events(limit=5000)
+        body = json.dumps({"events": events}, indent=2)
+        return Response(
+            content=body,
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="skylar-audit.json"'},
+        )
 
     # --- tools and approvals (Phase 9) ---------------------------------------
 
@@ -1229,6 +1268,26 @@ def create_app(
         """The selected model, the provider serving it and the routing mode."""
         return settings_snapshot()
 
+    @api.get("/api/settings/export")
+    def export_settings() -> dict[str, Any]:
+        """Non-secret settings the user can move to another machine."""
+        return {
+            **settings_snapshot(),
+            "network_allowed": settings.network_allowed,
+            "use_module_m12": settings.use_module_m12,
+        }
+
+    @api.post("/api/settings/import")
+    async def import_settings(body: SettingsImport) -> dict[str, Any]:
+        """Apply an exported model/provider choice."""
+        if body.model is not None:
+            if not _select_model(engine, body.provider, body.model.strip()):
+                raise APIError(400, "invalid_request", "that model is not available now")
+            await db.set_setting(
+                "model", json.dumps({"provider": engine.name, "model": body.model.strip()})
+            )
+        return {**settings_snapshot(), "imported": True}
+
     @api.put("/api/settings")
     async def write_settings(body: SettingsUpdate) -> dict[str, Any]:
         """Select a model the router can answer with, and remember the choice."""
@@ -1553,7 +1612,10 @@ def create_app(
     )
     async def module_m12_health(request: Request) -> Any:
         """Central adapter proof: read-only M12 health behind a feature flag."""
-        adapter = M12Adapter(settings=request.app.state.settings)
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
         if not adapter.enabled:
             await request.app.state.db.add_audit_event(
                 tool="module.m12.health", state="disabled", decided_by="central"
@@ -1588,7 +1650,10 @@ def create_app(
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Any:
         """Central adapter proof: read-only M12 scan behind a feature flag."""
-        adapter = M12Adapter(settings=request.app.state.settings)
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
         if not adapter.enabled:
             await request.app.state.db.add_audit_event(
                 tool="module.m12.scan", state="disabled", decided_by="central"
@@ -1604,6 +1669,12 @@ def create_app(
                 inputs_summary=body.repo,
                 decided_by="central",
             )
+            # Save a short summary so the assistant can recall the scan offline.
+            with suppress(Exception):
+                await request.app.state.memories.remember(
+                    f"DevPilot scanned {body.repo}: {result.get('finding_count', 0)} finding(s).",
+                    source="devpilot",
+                )
             return result
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(

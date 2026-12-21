@@ -123,6 +123,7 @@ ENV_NAMES: dict[str, str] = {
     "m12_base_url": "SKYLAR_MODULE_M12_URL",
     "m12_token": "SKYLAR_MODULE_M12_TOKEN",
     "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
+    "m12_max_retries": "SKYLAR_MODULE_M12_MAX_RETRIES",
 }
 
 
@@ -375,6 +376,7 @@ class Settings(BaseModel):
     m12_base_url: str = "http://127.0.0.1:8823"
     m12_token: str = ""
     m12_timeout_s: float = Field(default=30.0, gt=0)
+    m12_max_retries: int = Field(default=2, ge=0, le=10)
 
     @field_validator("access_token")
     @classmethod
@@ -621,6 +623,7 @@ class Settings(BaseModel):
                     _value(source, "M12_TIMEOUT_S", "30"),
                 ),
             ),
+            "m12_max_retries": _value(source, "SKYLAR_MODULE_M12_MAX_RETRIES", "2"),
         }
         # Fall back to the module port when no explicit URL was given.
         if not values["m12_base_url"]:
