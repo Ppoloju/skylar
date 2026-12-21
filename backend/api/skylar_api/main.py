@@ -117,6 +117,24 @@ class DevPilotScanRequest(BaseModel):
     changed_only: bool = False
 
 
+class DevPilotReportRequest(BaseModel):
+    """One saved M12 run report."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(min_length=1, max_length=100)
+    format: Literal["json", "markdown"] = "json"
+
+
+class DevPilotCompareRequest(BaseModel):
+    """Compare two saved M12 runs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_run_id: str = Field(min_length=1, max_length=100)
+    head_run_id: str = Field(min_length=1, max_length=100)
+
+
 class AgentRequest(BaseModel):
     """One question, and the mode that decides whether a tool may run."""
 
@@ -1653,6 +1671,43 @@ def create_app(
                 if isinstance(loaded, list):
                     runs = loaded
         return {"runs": runs}
+
+    @api.post(
+        "/api/modules/m12/report", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_report(request: Request, body: DevPilotReportRequest) -> Any:
+        """Open one saved M12 report as JSON or Markdown."""
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        try:
+            return await adapter.report(body.run_id, format=body.format)
+        except ModuleUnavailable as exc:
+            return {"status": "unavailable", "detail": str(exc.detail), "run_id": body.run_id}
+
+    @api.post(
+        "/api/modules/m12/compare", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_compare(request: Request, body: DevPilotCompareRequest) -> Any:
+        """Compare two saved M12 scans."""
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        try:
+            return await adapter.compare(body.base_run_id, body.head_run_id)
+        except ModuleUnavailable as exc:
+            return {
+                "status": "unavailable",
+                "detail": str(exc.detail),
+                "base_run_id": body.base_run_id,
+                "head_run_id": body.head_run_id,
+            }
 
     @api.post(
         "/api/modules/m12/scan", dependencies=[Depends(require_token), Depends(general_limit)]

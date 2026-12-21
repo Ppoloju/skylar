@@ -7,6 +7,7 @@ until the flag is turned on. Old central behaviour is untouched when it is off.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 import uuid
@@ -291,6 +292,27 @@ class M12Adapter:
     async def task_status(self, task_id: str) -> Any:
         return await self._request("GET", f"/v1/status/{task_id}")
 
+    async def wait_for_task(self, task_id: str, *, timeout_s: float | None = None) -> Any:
+        """Poll a module task until it finishes and return its output."""
+        deadline = time.monotonic() + (timeout_s if timeout_s is not None else self.timeout_s + 5)
+        while True:
+            status = await self.task_status(task_id)
+            state = status.get("status") if isinstance(status, dict) else None
+            if state == "succeeded":
+                return status.get("output", status) if isinstance(status, dict) else status
+            if state in ("failed", "cancelled"):
+                error = status.get("error") if isinstance(status, dict) else None
+                detail = error.get("message") if isinstance(error, dict) else state
+                raise ModuleUnavailable(503, str(detail or state))
+            if time.monotonic() >= deadline:
+                raise ModuleUnavailable(504, "module task timed out")
+            await asyncio.sleep(0.1)
+
+    async def _completed(self, response: Any) -> Any:
+        if isinstance(response, dict) and response.get("task_id"):
+            return await self.wait_for_task(str(response["task_id"]))
+        return response
+
     async def cancel_task(self, task_id: str) -> Any:
         return await self._request("POST", f"/v1/tasks/{task_id}/cancel")
 
@@ -307,19 +329,20 @@ class M12Adapter:
             payload["label"] = label
         if changed_only:
             payload["changed_only"] = True
-        return await self.execute(
-            "repo.scan", payload, idempotency_key=idempotency_key, mode="async"
+        return await self._completed(
+            await self.execute("repo.scan", payload, idempotency_key=idempotency_key, mode="async")
         )
 
     async def report(self, run_id: str, *, format: str = "json") -> Any:
         return await self.execute("repo.report", {"run_id": run_id, "format": format})
 
     async def compare(self, base_run_id: str, head_run_id: str) -> Any:
-        return await self.execute(
+        accepted = await self.execute(
             "repo.compare",
             {"base_run_id": base_run_id, "head_run_id": head_run_id},
             mode="async",
         )
+        return await self._completed(accepted)
 
     async def analyse_session(
         self,

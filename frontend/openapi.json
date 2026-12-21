@@ -98,6 +98,56 @@
         "title": "CoordinatorAsk",
         "type": "object"
       },
+      "DevPilotCompareRequest": {
+        "additionalProperties": false,
+        "description": "Compare two saved M12 runs.",
+        "properties": {
+          "base_run_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Base Run Id",
+            "type": "string"
+          },
+          "head_run_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Head Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_run_id",
+          "head_run_id"
+        ],
+        "title": "DevPilotCompareRequest",
+        "type": "object"
+      },
+      "DevPilotReportRequest": {
+        "additionalProperties": false,
+        "description": "One saved M12 run report.",
+        "properties": {
+          "format": {
+            "default": "json",
+            "enum": [
+              "json",
+              "markdown"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "run_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "DevPilotReportRequest",
+        "type": "object"
+      },
       "DevPilotScanRequest": {
         "additionalProperties": false,
         "description": "One read-only M12 scan request proxied through the central adapter.",
@@ -2148,6 +2198,63 @@
         "summary": "Models"
       }
     },
+    "/api/modules/m12/compare": {
+      "post": {
+        "description": "Compare two saved M12 scans.",
+        "operationId": "module_m12_compare_api_modules_m12_compare_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevPilotCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Module M12 Compare Api Modules M12 Compare Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Compare"
+      }
+    },
     "/api/modules/m12/health": {
       "get": {
         "description": "Central adapter proof: read-only M12 health behind a feature flag.",
@@ -2193,6 +2300,63 @@
           }
         },
         "summary": "Module M12 Health"
+      }
+    },
+    "/api/modules/m12/report": {
+      "post": {
+        "description": "Open one saved M12 report as JSON or Markdown.",
+        "operationId": "module_m12_report_api_modules_m12_report_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevPilotReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Module M12 Report Api Modules M12 Report Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Report"
       }
     },
     "/api/modules/m12/runs": {

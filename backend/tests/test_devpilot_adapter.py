@@ -155,6 +155,29 @@ async def test_scan_generates_idempotency_key() -> None:
 
 
 @pytest.mark.asyncio
+async def test_scan_and_compare_wait_for_async_tasks() -> None:
+    class PollClient(FakeClient):
+        async def request(
+            self,
+            method: str,
+            url: str,
+            *,
+            json: object = None,
+            headers: dict[str, str] | None = None,
+            timeout: float | None = None,
+        ) -> FakeResponse:
+            if url.endswith("/v1/execute"):
+                return FakeResponse(202, {"status": "accepted", "task_id": "tsk_1"})
+            return FakeResponse(200, {"status": "succeeded", "output": {"run_id": "run-1"}})
+
+    adapter = M12Adapter(
+        env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=PollClient()
+    )
+    assert (await adapter.scan("sample"))["run_id"] == "run-1"
+    assert (await adapter.compare("a", "b"))["run_id"] == "run-1"
+
+
+@pytest.mark.asyncio
 async def test_capabilities_and_execute() -> None:
     client = FakeClient(body={"capabilities": []})
     adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)

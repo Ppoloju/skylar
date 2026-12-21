@@ -33,9 +33,10 @@ One command starts both.
 - Web research. Pick Research in the composer. Answers list their source
   links and flag claims the sources do not support.
 - Five agents share a task board.
-- DevPilot (M12) scans a repository read-only, compares scans by rule and
-  severity, supports Git-changed-only scans, checks declared dependencies and
-  config files, and keeps a short scan history in the page.
+- DevPilot (M12) scans a repository read-only, opens saved JSON or Markdown
+  reports, compares scans by rule and severity, supports Git-changed-only
+  scans, checks declared dependencies and config files, and keeps a short scan
+  history in the page.
 - Doctor and network checks: `scripts/doctor.py` checks the database, token,
   Ollama and the M12 module (including its contract version) when the network
   switch is on.

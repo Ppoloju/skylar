@@ -555,6 +555,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/modules/m12/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Module M12 Compare
+         * @description Compare two saved M12 scans.
+         */
+        post: operations["module_m12_compare_api_modules_m12_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/modules/m12/health": {
         parameters: {
             query?: never;
@@ -569,6 +589,26 @@ export interface paths {
         get: operations["module_m12_health_api_modules_m12_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modules/m12/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Module M12 Report
+         * @description Open one saved M12 report as JSON or Markdown.
+         */
+        post: operations["module_m12_report_api_modules_m12_report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1035,6 +1075,30 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /**
+         * DevPilotCompareRequest
+         * @description Compare two saved M12 runs.
+         */
+        DevPilotCompareRequest: {
+            /** Base Run Id */
+            base_run_id: string;
+            /** Head Run Id */
+            head_run_id: string;
+        };
+        /**
+         * DevPilotReportRequest
+         * @description One saved M12 run report.
+         */
+        DevPilotReportRequest: {
+            /**
+             * Format
+             * @default json
+             * @enum {string}
+             */
+            format: "json" | "markdown";
+            /** Run Id */
+            run_id: string;
         };
         /**
          * DevPilotScanRequest
@@ -2238,6 +2302,41 @@ export interface operations {
             };
         };
     };
+    module_m12_compare_api_modules_m12_compare_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevPilotCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     module_m12_health_api_modules_m12_health_get: {
         parameters: {
             query?: never;
@@ -2248,6 +2347,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    module_m12_report_api_modules_m12_report_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevPilotReportRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

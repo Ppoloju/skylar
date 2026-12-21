@@ -26,6 +26,16 @@ class _FakeAdapter:
     ) -> dict[str, object]:
         return {"run_id": "run-1", "repo": repo, "label": label, "finding_count": 1}
 
+    async def report(self, run_id: str, *, format: str = "json") -> dict[str, object]:
+        return {"run_id": run_id, "format": format, "report": {"ok": True}}
+
+    async def compare(self, base_run_id: str, head_run_id: str) -> dict[str, object]:
+        return {
+            "base_run_id": base_run_id,
+            "head_run_id": head_run_id,
+            "counts": {"new": 0, "resolved": 0, "persistent": 0},
+        }
+
 
 @pytest.mark.asyncio
 async def test_m12_health_disabled_by_default(settings_factory) -> None:
@@ -83,6 +93,22 @@ async def test_m12_health_and_scan_enabled_proxy(
     assert history and history[0]["run_id"] == "run-1"
     assert history[0]["repo"] == "sample"
     assert history[0]["finding_count"] == 1
+
+    report = client.post("/api/modules/m12/report", json={"run_id": "run-1", "format": "markdown"})
+    assert report.status_code == 200
+    assert report.json() == {
+        "run_id": "run-1",
+        "format": "markdown",
+        "report": {"ok": True},
+    }
+
+    compare = client.post(
+        "/api/modules/m12/compare",
+        json={"base_run_id": "run-1", "head_run_id": "run-1"},
+    )
+    assert compare.status_code == 200
+    assert compare.json()["base_run_id"] == "run-1"
+    assert compare.json()["counts"]["new"] == 0
 
 
 @pytest.mark.asyncio
