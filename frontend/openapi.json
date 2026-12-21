@@ -98,6 +98,36 @@
         "title": "CoordinatorAsk",
         "type": "object"
       },
+      "DevPilotScanRequest": {
+        "additionalProperties": false,
+        "description": "One read-only M12 scan request proxied through the central adapter.",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "repo": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Repo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "DevPilotScanRequest",
+        "type": "object"
+      },
       "DevicePair": {
         "additionalProperties": false,
         "description": "A name for the new device token, so a revoked one is easy to recognise.",
@@ -198,6 +228,38 @@
           "question"
         ],
         "title": "ResearchRequest",
+        "type": "object"
+      },
+      "SettingsImport": {
+        "additionalProperties": false,
+        "description": "An exported model/provider choice to apply.",
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "title": "SettingsImport",
         "type": "object"
       },
       "SettingsUpdate": {
@@ -710,6 +772,51 @@
           }
         },
         "summary": "Audit"
+      }
+    },
+    "/api/audit/export": {
+      "get": {
+        "description": "Download the audit log as a JSON file.",
+        "operationId": "audit_export_api_audit_export_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Export"
       }
     },
     "/api/chat": {
@@ -2036,6 +2143,126 @@
         "summary": "Models"
       }
     },
+    "/api/modules/m12/health": {
+      "get": {
+        "description": "Central adapter proof: read-only M12 health behind a feature flag.",
+        "operationId": "module_m12_health_api_modules_m12_health_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Module M12 Health Api Modules M12 Health Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Health"
+      }
+    },
+    "/api/modules/m12/scan": {
+      "post": {
+        "description": "Central adapter proof: read-only M12 scan behind a feature flag.",
+        "operationId": "module_m12_scan_api_modules_m12_scan_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevPilotScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Module M12 Scan Api Modules M12 Scan Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Scan"
+      }
+    },
     "/api/research": {
       "post": {
         "description": "Answer a question from the web, save both turns, and return the sources.\n\nThe question and answer are saved like any chat turn, so the page shows\nthem again after a reload. Each source is stored as a citation with its\nlink; the passage itself stays out of the database.",
@@ -2476,6 +2703,114 @@
           }
         },
         "summary": "Write Settings"
+      }
+    },
+    "/api/settings/export": {
+      "get": {
+        "description": "Non-secret settings the user can move to another machine.",
+        "operationId": "export_settings_api_settings_export_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Settings Api Settings Export Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Settings"
+      }
+    },
+    "/api/settings/import": {
+      "post": {
+        "description": "Apply an exported model/provider choice.",
+        "operationId": "import_settings_api_settings_import_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Settings Api Settings Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Settings"
       }
     },
     "/api/tasks": {
