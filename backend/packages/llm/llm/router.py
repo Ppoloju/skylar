@@ -295,10 +295,13 @@ async def _with_timeout(
 
 def build_router(settings: Settings, *, cloud: LLMProvider | None = None) -> Router:
     """Turn settings into a route chain: the local model first, cloud only if allowed."""
+    # Offline by default: no Ollama call unless the network switch is on.
     if settings.provider == "fake":
         local: LLMProvider = FakeProvider(model=settings.model or "fake-1")
-    else:
+    elif settings.network_allowed:
         local = OllamaProvider(base_url=settings.ollama_url, model=settings.model)
+    else:
+        local = FakeProvider(model=settings.model or "fake-1")
 
     routes = [Route(local)]
     key = settings.openai_api_key.get_secret_value()

@@ -420,9 +420,9 @@ def create_app(
     # Memory is local: the embedding model is the Ollama one already installed.
     # Tests pass the hashing embedder, so nothing reaches the network.
     embeddings = embedder or (
-        HashingEmbedder()
-        if settings.embedding_provider == "hashing"
-        else OllamaEmbedder(settings.ollama_url, settings.embedding_model)
+        OllamaEmbedder(settings.ollama_url, settings.embedding_model)
+        if settings.embedding_provider != "hashing" and settings.network_allowed
+        else HashingEmbedder()
     )
     memories = MemoryService(db, embeddings)
     documents = DocumentService(db, embeddings)

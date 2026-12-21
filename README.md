@@ -247,11 +247,16 @@ Run from `backend/` unless noted.
 
 Copy `backend/.env.example` to `backend/.env`. Blank values use defaults.
 
+SKYLAR is offline by default. `SKYLAR_NETWORK_ALLOWED=0` stops Ollama calls,
+module health and scan calls, security audits, module update checks and
+frontend `npm ci` checks. Set it to `1` only when you want those calls.
+
 | Variable | Default | What it does |
 |---|---|---|
 | `SKYLAR_ACCESS_TOKEN` | none | Required, at least 24 characters. The token for every data route |
 | `SKYLAR_ALLOW_UNAUTHENTICATED` | `0` | Set `1` to run an open API on purpose |
-| `SKYLAR_PROVIDER` | `ollama` | `ollama` or `fake` |
+| `SKYLAR_NETWORK_ALLOWED` | `0` | Set `1` to allow all outbound calls (Ollama, modules, audits, frontend builds) |
+| `SKYLAR_PROVIDER` | `fake` | `ollama` or `fake`; `ollama` needs network |
 | `OLLAMA_MODEL` | `llama3.2:1b` | The answering model |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `LLM_MODE` | `local-only` | `cloud` allows the fallback provider |

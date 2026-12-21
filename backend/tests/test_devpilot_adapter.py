@@ -65,15 +65,16 @@ async def test_adapter_is_disabled_by_default() -> None:
 
 @pytest.mark.asyncio
 async def test_adapter_enabled_by_env() -> None:
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"})
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"})
     assert adapter.enabled is True
-    assert is_enabled(env={"USE_MODULE_M12": "1"}) is True
+    assert is_enabled(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}) is True
 
 
 @pytest.mark.asyncio
 async def test_adapter_enabled_by_settings() -> None:
     settings = Settings(
         use_module_m12=True,
+        network_allowed=True,
         m12_base_url="http://example.test",
         m12_token="tok",
     )
@@ -87,7 +88,11 @@ async def test_adapter_enabled_by_settings() -> None:
 async def test_health_sends_token_and_returns_body() -> None:
     client = FakeClient(body={"status": "ok"})
     adapter = M12Adapter(
-        env={"USE_MODULE_M12": "1", "SKYLAR_MODULE_M12_TOKEN": "secret-token"},
+        env={
+            "USE_MODULE_M12": "1",
+            "SKYLAR_NETWORK_ALLOWED": "1",
+            "SKYLAR_MODULE_M12_TOKEN": "secret-token",
+        },
         client=client,
     )
     result = await adapter.health()
@@ -111,7 +116,7 @@ async def test_disabled_adapter_does_not_call_client() -> None:
 @pytest.mark.asyncio
 async def test_module_down_raises_503() -> None:
     client = FakeClient(exc=httpx.ConnectError("boom"))
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client)
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
     with pytest.raises(ModuleUnavailable) as exc_info:
         await adapter.health()
     assert exc_info.value.status_code == 503
@@ -120,7 +125,7 @@ async def test_module_down_raises_503() -> None:
 @pytest.mark.asyncio
 async def test_http_error_status_preserved() -> None:
     client = FakeClient(status_code=401, body={"error": "unauthorized"})
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client)
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
     with pytest.raises(ModuleUnavailable) as exc_info:
         await adapter.health()
     assert exc_info.value.status_code == 401
@@ -129,7 +134,7 @@ async def test_http_error_status_preserved() -> None:
 @pytest.mark.asyncio
 async def test_scan_generates_idempotency_key() -> None:
     client = FakeClient(body={"run_id": "run-1", "finding_count": 2})
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client)
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
     result = await adapter.scan("sample", label="other")
     assert result["run_id"] == "run-1"
     call = client.calls[0]
@@ -145,12 +150,14 @@ async def test_scan_generates_idempotency_key() -> None:
 @pytest.mark.asyncio
 async def test_capabilities_and_execute() -> None:
     client = FakeClient(body={"capabilities": []})
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client)
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
     result = await adapter.capabilities()
     assert result == {"capabilities": []}
 
     client2 = FakeClient(body={"ok": True})
-    adapter2 = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client2)
+    adapter2 = M12Adapter(
+        env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client2
+    )
     result2 = await adapter2.execute("contract.check", {"repo": "sample"})
     assert result2 == {"ok": True}
     assert client2.calls[0]["json"]["capability"] == "contract.check"
@@ -159,7 +166,7 @@ async def test_capabilities_and_execute() -> None:
 @pytest.mark.asyncio
 async def test_server_error_mapped_to_503() -> None:
     client = FakeClient(status_code=500, body={"error": "boom"})
-    adapter = M12Adapter(env={"USE_MODULE_M12": "1"}, client=client)
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
     with pytest.raises(ModuleUnavailable) as exc_info:
         await adapter.contract_check("sample")
     assert exc_info.value.status_code == 503

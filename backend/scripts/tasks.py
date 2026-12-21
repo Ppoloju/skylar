@@ -9,6 +9,7 @@ Each task runs the same commands the plan used to list under `make`.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -126,8 +127,21 @@ def clean_check() -> bool:
     return execute("clean-check", [sys.executable, "scripts/clean_check.py"])
 
 
+def network_allowed() -> bool:
+    """The one switch that allows outbound calls."""
+    return os.environ.get("SKYLAR_NETWORK_ALLOWED", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def security() -> bool:
     """Phase 11.4: audit the Python and npm dependencies against known advisories."""
+    if not network_allowed():
+        print("security audits skipped (network disabled)")
+        return True
     python_ok = execute("pip-audit", ["uv", "run", "--with", "pip-audit", "pip-audit"])
     npm = shutil.which("npm")
     if npm is None:
@@ -136,6 +150,11 @@ def security() -> bool:
     frontend = ROOT.parent / "frontend"
     npm_ok = execute("npm audit", [npm, "audit", "--omit=dev"], cwd=frontend)
     return python_ok and npm_ok
+
+
+def module_updates() -> bool:
+    """Check module repositories for updates when the network switch is on."""
+    return execute("module-updates", [sys.executable, "scripts/module_updates.py"])
 
 
 def serve() -> bool:
@@ -180,6 +199,7 @@ TASKS: dict[str, str] = {
     "run": "migrate, then start the API (http://127.0.0.1:8000 by default; HTTPS when TLS is set)",
     "clean-check": "prove a clean export of HEAD installs and serves (Phase 11.1)",
     "security": "pip-audit and npm audit (Phase 11.4)",
+    "module-updates": "check module repositories for updates (needs network)",
     "bench": "measure local models (numbers recorded in idea.md Appendix L)",
     "clean": "remove tool caches",
 }
@@ -217,6 +237,8 @@ def main(argv: Sequence[str]) -> int:
             ok = clean_check()
         case "security":
             ok = security()
+        case "module-updates":
+            ok = module_updates()
         case "bench":
             ok = bench(*argv[1:])
         case "clean":

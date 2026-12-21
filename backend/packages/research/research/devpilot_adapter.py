@@ -151,7 +151,13 @@ class M12Adapter:
                     ),
                     DEFAULT_TIMEOUT_S,
                 )
-        self.enabled = bool(enabled)
+        network_allowed = (
+            bool(resolved.network_allowed)
+            if resolved is not None
+            else _env_bool(env, ("SKYLAR_NETWORK_ALLOWED", "NETWORK_ALLOWED"))
+        )
+        # Module calls are outbound too: keep them off unless the switch is on.
+        self.enabled = bool(enabled) and network_allowed
         self.base_url = str(base_url).rstrip("/")
         self.token = str(token or "")
         self.timeout_s = float(timeout_s)

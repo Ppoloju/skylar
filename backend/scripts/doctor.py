@@ -36,35 +36,39 @@ async def main() -> int:
     except Exception as exc:
         line("database", False, str(exc))
 
-    # Ollama
-    try:
-        import httpx
+    if not settings.network_allowed:
+        line("ollama", True, "skipped (network disabled)")
+        line("m12 module", True, "skipped (network disabled)")
+    else:
+        # Ollama
+        try:
+            import httpx
 
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(settings.ollama_url.rstrip("/") + "/api/tags")
-        line("ollama", response.status_code == 200, f"HTTP {response.status_code}")
-    except Exception as exc:
-        line("ollama", False, str(exc))
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                response = await client.get(settings.ollama_url.rstrip("/") + "/api/tags")
+            line("ollama", response.status_code == 200, f"HTTP {response.status_code}")
+        except Exception as exc:
+            line("ollama", False, str(exc))
+
+        # M12 module (optional)
+        try:
+            from skylar_api.adapters.devpilot import M12Adapter
+
+            adapter = M12Adapter(settings=settings)
+            if adapter.enabled:
+                try:
+                    await adapter.health()
+                    line("m12 module", True)
+                except Exception as exc:
+                    line("m12 module", False, str(exc))
+            else:
+                line("m12 module", True, "disabled (optional)")
+        except Exception as exc:
+            line("m12 module", False, str(exc))
 
     # Access token
     token = settings.access_token.get_secret_value()
     line("access token", bool(token), "set" if token else "missing")
-
-    # M12 module (optional)
-    try:
-        from skylar_api.adapters.devpilot import M12Adapter
-
-        adapter = M12Adapter(settings=settings)
-        if adapter.enabled:
-            try:
-                await adapter.health()
-                line("m12 module", True)
-            except Exception as exc:
-                line("m12 module", False, str(exc))
-        else:
-            line("m12 module", True, "disabled (optional)")
-    except Exception as exc:
-        line("m12 module", False, str(exc))
 
     print()
     print("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED")

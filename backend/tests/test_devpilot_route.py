@@ -50,7 +50,7 @@ async def test_m12_health_and_scan_enabled_proxy(
     import skylar_api.main as main_module
 
     monkeypatch.setattr(main_module, "M12Adapter", _FakeAdapter)
-    settings = settings_factory(use_module_m12=True)
+    settings = settings_factory(use_module_m12=True, network_allowed=True)
     await prepare_database(settings.db_url)
     client = TestClient(create_app(settings), headers=AUTH)
 
@@ -68,3 +68,16 @@ async def test_m12_health_and_scan_enabled_proxy(
         "finding_count": 1,
     }
     assert scan.json() == expected
+
+
+@pytest.mark.asyncio
+async def test_m12_routes_are_gated_by_network_switch(settings_factory) -> None:
+    settings = settings_factory(use_module_m12=True, network_allowed=False)
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+
+    health = client.get("/api/modules/m12/health")
+    assert health.json() == {"enabled": False, "status": "disabled"}
+
+    scan = client.post("/api/modules/m12/scan", json={"repo": "sample"})
+    assert scan.status_code == 503

@@ -140,6 +140,15 @@ def _start(
     return process, log
 
 
+def network_allowed() -> bool:
+    return os.environ.get("SKYLAR_NETWORK_ALLOWED", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def _venv_python(backend: Path) -> Path:
     scripts = backend / ".venv" / ("Scripts" if os.name == "nt" else "bin")
     return scripts / ("python.exe" if os.name == "nt" else "python")
@@ -201,7 +210,10 @@ def main(argv: list[str] | None = None) -> int:
 
         built = False
         npm = shutil.which("npm")
-        if npm and not options.no_frontend:
+        network_on = network_allowed()
+        if not network_on and not options.no_frontend:
+            print("frontend checks skipped (network disabled)", flush=True)
+        if npm and network_on and not options.no_frontend:
             _run([npm, "ci", "--no-audit", "--no-fund"], cwd=frontend, env=env)
             _run([npm, "run", "build"], cwd=frontend, env=env)
             built = True

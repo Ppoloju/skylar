@@ -55,11 +55,13 @@ def test_no_audit_step_swallows_a_finding() -> None:
                 )
 
 
-def test_security_returns_false_when_an_audit_fails() -> None:
+def test_security_returns_false_when_an_audit_fails(monkeypatch: object) -> None:
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "1")  # type: ignore[attr-defined]
     with patch("skylar_tasks.execute", return_value=False):
         assert tasks.security() is False
 
 
-def test_security_returns_true_when_both_audits_pass() -> None:
+def test_security_returns_true_when_both_audits_pass(monkeypatch: object) -> None:
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "1")  # type: ignore[attr-defined]
     with patch("skylar_tasks.execute", return_value=True):
         assert tasks.security() is True
