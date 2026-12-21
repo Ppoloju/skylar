@@ -300,10 +300,13 @@ class M12Adapter:
         *,
         label: str | None = None,
         idempotency_key: str | None = None,
+        changed_only: bool = False,
     ) -> Any:
         payload: dict[str, Any] = {"repo": repo}
         if label is not None:
             payload["label"] = label
+        if changed_only:
+            payload["changed_only"] = True
         return await self.execute(
             "repo.scan", payload, idempotency_key=idempotency_key, mode="async"
         )

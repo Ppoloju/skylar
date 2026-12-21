@@ -29,6 +29,7 @@ export function DevPilotView() {
   const [runs, setRuns] = useState<ScanRun[]>([]);
   const [repo, setRepo] = useState("sample");
   const [label, setLabel] = useState("");
+  const [changedOnly, setChangedOnly] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,8 +47,9 @@ export function DevPilotView() {
     setBusy(true);
     setError("");
     try {
-      const payload: { repo: string; label?: string } = { repo };
+      const payload: { repo: string; label?: string; changed_only?: boolean } = { repo };
       if (label.trim()) payload.label = label.trim();
+      if (changedOnly) payload.changed_only = true;
       const data = await api<ScanResult>("/api/modules/m12/scan", {
         method: "POST",
         body: JSON.stringify(payload),
@@ -77,6 +79,14 @@ export function DevPilotView() {
       <div className="row">
         <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="repo" />
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label" />
+        <label>
+          <input
+            type="checkbox"
+            checked={changedOnly}
+            onChange={(e) => setChangedOnly(e.target.checked)}
+          />
+          changed only
+        </label>
         <button type="button" onClick={runScan} disabled={busy}>
           {busy ? "Scanning..." : "Scan"}
         </button>

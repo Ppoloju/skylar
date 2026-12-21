@@ -102,6 +102,11 @@
         "additionalProperties": false,
         "description": "One read-only M12 scan request proxied through the central adapter.",
         "properties": {
+          "changed_only": {
+            "default": false,
+            "title": "Changed Only",
+            "type": "boolean"
+          },
           "label": {
             "anyOf": [
               {

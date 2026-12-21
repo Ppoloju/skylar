@@ -146,6 +146,13 @@ async def test_scan_generates_idempotency_key() -> None:
     assert body["mode"] == "async"
     assert "Idempotency-Key" in call["headers"]
 
+    changed_client = FakeClient(body={"run_id": "run-2", "finding_count": 1})
+    changed_adapter = M12Adapter(
+        env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=changed_client
+    )
+    await changed_adapter.scan("sample", changed_only=True)
+    assert changed_client.calls[0]["json"]["input"] == {"repo": "sample", "changed_only": True}
+
 
 @pytest.mark.asyncio
 async def test_capabilities_and_execute() -> None:

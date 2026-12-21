@@ -17,7 +17,12 @@ class _FakeAdapter:
         return {"status": "ok"}
 
     async def scan(
-        self, repo: str, *, label: str | None = None, idempotency_key: str | None = None
+        self,
+        repo: str,
+        *,
+        label: str | None = None,
+        idempotency_key: str | None = None,
+        changed_only: bool = False,
     ) -> dict[str, object]:
         return {"run_id": "run-1", "repo": repo, "label": label, "finding_count": 1}
 
@@ -59,7 +64,10 @@ async def test_m12_health_and_scan_enabled_proxy(
     assert health.json()["enabled"] is True
     assert health.json()["health"] == {"status": "ok"}
 
-    scan = client.post("/api/modules/m12/scan", json={"repo": "sample", "label": "other"})
+    scan = client.post(
+        "/api/modules/m12/scan",
+        json={"repo": "sample", "label": "other", "changed_only": True},
+    )
     assert scan.status_code == 200
     expected = {
         "run_id": "run-1",

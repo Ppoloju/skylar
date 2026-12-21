@@ -1041,6 +1041,11 @@ export interface components {
          * @description One read-only M12 scan request proxied through the central adapter.
          */
         DevPilotScanRequest: {
+            /**
+             * Changed Only
+             * @default false
+             */
+            changed_only: boolean;
             /** Label */
             label?: string | null;
             /** Repo */

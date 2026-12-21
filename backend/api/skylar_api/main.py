@@ -114,6 +114,7 @@ class DevPilotScanRequest(BaseModel):
 
     repo: str = Field(min_length=1, max_length=200)
     label: str | None = Field(default=None, min_length=1, max_length=100)
+    changed_only: bool = False
 
 
 class AgentRequest(BaseModel):
@@ -1673,7 +1674,12 @@ def create_app(
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
         key = idempotency_key or str(uuid4())
         try:
-            result = await adapter.scan(body.repo, label=body.label, idempotency_key=key)
+            result = await adapter.scan(
+                body.repo,
+                label=body.label,
+                idempotency_key=key,
+                changed_only=body.changed_only,
+            )
             await request.app.state.db.add_audit_event(
                 tool="module.m12.scan",
                 state="ok",
