@@ -14,6 +14,7 @@ interface ModuleStatus {
   status?: string;
   compatible?: boolean;
   detail?: string;
+  capabilities?: string[];
 }
 
 interface ScanRun {
@@ -33,6 +34,55 @@ interface ReportResult {
 
 function errorMessage(problem: unknown, fallback: string): string {
   return problem instanceof Error ? problem.message : fallback;
+}
+
+function ReportBody({ report }: { report: ReportResult }) {
+  if (typeof report.report !== "string") {
+    return <pre>{JSON.stringify(report.report, null, 2)}</pre>;
+  }
+  return (
+    <div>
+      {report.report.split("\n").map((line, index) => {
+        if (!line.trim()) return null;
+        if (line.startsWith("# ")) return <h4 key={index}>{line.slice(2)}</h4>;
+        if (line.startsWith("## ")) return <h5 key={index}>{line.slice(3)}</h5>;
+        if (line.startsWith("- ")) return <p key={index}>- {line.slice(2)}</p>;
+        return <p key={index}>{line}</p>;
+      })}
+    </div>
+  );
+}
+
+function CompareSummary({ compare }: { compare: Record<string, unknown> }) {
+  const counts = (compare.counts ?? {}) as Record<string, number>;
+  const newByRule = (compare.new_by_rule ?? {}) as Record<string, number>;
+  const resolvedByRule = (compare.resolved_by_rule ?? {}) as Record<string, number>;
+  return (
+    <div>
+      <p>
+        New: {counts.new ?? 0} Resolved: {counts.resolved ?? 0} Persistent:{" "}
+        {counts.persistent ?? 0}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>New</th>
+            <th>Resolved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...new Set([...Object.keys(newByRule), ...Object.keys(resolvedByRule)])].map((rule) => (
+            <tr key={rule}>
+              <td>{rule}</td>
+              <td>{newByRule[rule] ?? 0}</td>
+              <td>{resolvedByRule[rule] ?? 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export function DevPilotView() {
@@ -189,13 +239,7 @@ export function DevPilotView() {
             </button>
           </div>
           {reportError ? <p className="error">{reportError}</p> : null}
-          {report ? (
-            <pre>
-              {typeof report.report === "string"
-                ? report.report
-                : JSON.stringify(report.report, null, 2)}
-            </pre>
-          ) : null}
+          {report ? <ReportBody report={report} /> : null}
 
           <h3>Compare runs</h3>
           <div className="row">
@@ -226,7 +270,7 @@ export function DevPilotView() {
             </button>
           </div>
           {compareError ? <p className="error">{compareError}</p> : null}
-          {compare ? <pre>{JSON.stringify(compare, null, 2)}</pre> : null}
+          {compare ? <CompareSummary compare={compare} /> : null}
         </div>
       ) : null}
     </section>

@@ -1642,6 +1642,15 @@ def create_app(
             return {"enabled": False, "status": "disabled"}
         try:
             health = await adapter.health()
+            names: list[str] = []
+            with suppress(Exception):
+                caps = await adapter.capabilities()
+                if isinstance(caps, dict):
+                    names = [
+                        str(item.get("name"))
+                        for item in caps.get("capabilities", [])
+                        if isinstance(item, dict) and item.get("name")
+                    ]
             await request.app.state.db.add_audit_event(
                 tool="module.m12.health", state="ok", decided_by="central"
             )
@@ -1649,6 +1658,7 @@ def create_app(
                 "enabled": True,
                 "health": health,
                 "compatible": health.get("version") == "0.1.0",
+                "capabilities": names,
             }
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(

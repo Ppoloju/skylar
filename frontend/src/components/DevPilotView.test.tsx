@@ -66,6 +66,8 @@ function install(): Call[] {
         base_run_id: body?.base_run_id,
         head_run_id: body?.head_run_id,
         counts: { new: 1, resolved: 0, persistent: 2 },
+        new_by_rule: { "security.dynamic_exec": 1 },
+        resolved_by_rule: {},
       });
     }
     return json({ error: { code: "not_found", message: "not found" } }, 404);
@@ -106,7 +108,7 @@ describe("DevPilotView", () => {
     fireEvent.change(screen.getByLabelText("report format"), { target: { value: "markdown" } });
     fireEvent.click(screen.getByRole("button", { name: "Open report" }));
 
-    expect(await screen.findByText("# Saved report")).toBeInTheDocument();
+    expect(await screen.findByText("Saved report")).toBeInTheDocument();
     const reportCall = calls.find((call) => call.url === "/api/modules/m12/report");
     expect(reportCall?.body).toMatchObject({ run_id: "run-aaa", format: "markdown" });
   });
@@ -120,7 +122,8 @@ describe("DevPilotView", () => {
     fireEvent.change(screen.getByLabelText("head run"), { target: { value: "run-aaa" } });
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
 
-    expect(await screen.findByText(/"new": 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/New: 1/)).toBeInTheDocument();
+    expect(screen.getByText("security.dynamic_exec")).toBeInTheDocument();
     const compareCall = calls.find((call) => call.url === "/api/modules/m12/compare");
     expect(compareCall?.body).toEqual({ base_run_id: "run-bbb", head_run_id: "run-aaa" });
   });

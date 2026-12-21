@@ -167,3 +167,14 @@ def test_doctor_reports_module_capability_contract(
     out = capsys.readouterr().out
     assert "m12 capabilities" in out
     assert "contract major 1" in out
+
+
+def test_airgap_bundle_verify_detects_a_changed_file(tmp_path: Path) -> None:
+    bundle = _load("airgap_bundle")
+    target = tmp_path / "bundle"
+    bundle.build(target)
+    assert bundle.verify(target) == []
+    tampered = target / "backend" / "pyproject.toml"
+    if tampered.is_file():
+        tampered.write_text("changed\n", encoding="utf-8")
+        assert any("hash mismatch" in item for item in bundle.verify(target))

@@ -6,6 +6,7 @@ Run: uv run python scripts/airgap_bundle.py --target dist/airgap
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -39,18 +40,52 @@ def build(target: Path) -> dict[str, object]:
         if source.is_dir():
             shutil.copytree(source, target / name)
             copied.append(name)
-    manifest = {"root": str(ROOT), "items": copied, "offline": True}
+    hashes = {
+        path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(target.rglob("*"))
+        if path.is_file()
+    }
+    manifest = {"root": str(ROOT), "items": copied, "hashes": hashes, "offline": True}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
+
+
+def verify(target: Path) -> list[str]:
+    """Return problems found in a bundle folder."""
+    manifest_path = target / "manifest.json"
+    if not manifest_path.is_file():
+        return ["manifest.json is missing"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    hashes = manifest.get("hashes")
+    if not isinstance(hashes, dict) or not hashes:
+        return ["manifest has no file hashes"]
+    problems: list[str] = []
+    for name, expected in sorted(hashes.items()):
+        path = target / name
+        if not path.is_file():
+            problems.append(f"missing: {name}")
+            continue
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            problems.append(f"hash mismatch: {name}")
+    return problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default="dist/airgap", help="bundle folder to create")
+    parser.add_argument("--verify", action="store_true", help="check an existing bundle")
     args = parser.parse_args()
     target = Path(args.target)
     if not target.is_absolute():
         target = ROOT / target
+    if args.verify:
+        problems = verify(target)
+        if problems:
+            for problem in problems:
+                print(problem)
+            return 1
+        print(f"Bundle verified: {target}")
+        return 0
     manifest = build(target)
     print(f"Bundle written to {target} ({len(manifest['items'])} item(s))")
     return 0

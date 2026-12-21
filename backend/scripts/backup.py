@@ -195,6 +195,23 @@ def backup(
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
+    modules: dict[str, dict[str, str]] = {}
+    modules_root = ROOT.parent / "modules"
+    if modules_root.is_dir():
+        for module_dir in sorted(modules_root.iterdir()):
+            data_dir = module_dir / "data"
+            if not data_dir.is_dir():
+                continue
+            copied: dict[str, str] = {}
+            for path in sorted(data_dir.rglob("*")):
+                if path.is_file():
+                    relative = path.relative_to(data_dir).as_posix()
+                    destination = folder / "modules" / module_dir.name / relative
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, destination)
+                    copied[relative] = _sha256(path.read_bytes())
+            if copied:
+                modules[module_dir.name] = copied
     manifest: dict[str, Any] = {
         "version": VERSION,
         "created_at": datetime.now(UTC).isoformat(),
@@ -213,6 +230,7 @@ def backup(
             ),
         },
         "documents": "stored in the database, so this copy holds them too",
+        "modules": modules,
     }
     (folder / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
@@ -243,6 +261,15 @@ def verify(source: Path, passphrase: str | None = None) -> dict[str, Any]:
         and _sha256(decrypt_bytes(stored, passphrase)) != data.get("database_sha256")
     ):
         raise ValueError(f"the database inside {target.name} does not match its sha256")
+    for module_name, files in (manifest.get("modules") or {}).items():
+        if not isinstance(files, dict):
+            continue
+        for relative, expected in files.items():
+            path = source / "modules" / module_name / relative
+            if not path.is_file():
+                raise FileNotFoundError(f"module backup file is missing: {path}")
+            if _sha256(path.read_bytes()) != expected:
+                raise ValueError(f"module backup file does not match sha256: {relative}")
     return manifest
 
 
