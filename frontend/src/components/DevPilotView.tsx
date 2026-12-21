@@ -31,6 +31,10 @@ interface ReportResult {
   generated_at?: string;
 }
 
+function errorMessage(problem: unknown, fallback: string): string {
+  return problem instanceof Error ? problem.message : fallback;
+}
+
 export function DevPilotView() {
   const [status, setStatus] = useState<ModuleStatus | null>(null);
   const [runs, setRuns] = useState<ScanRun[]>([]);
@@ -86,7 +90,7 @@ export function DevPilotView() {
       loadRuns();
     } catch (problem) {
       setResult(null);
-      setError(problem instanceof Error ? problem.message : "Scan failed");
+      setError(errorMessage(problem, "Scan failed"));
     } finally {
       setBusy(false);
     }
@@ -102,7 +106,7 @@ export function DevPilotView() {
       setReport(data);
     } catch (problem) {
       setReport(null);
-      setReportError(problem instanceof Error ? problem.message : "Report failed");
+      setReportError(errorMessage(problem, "Report failed"));
     }
   }
 
@@ -116,7 +120,7 @@ export function DevPilotView() {
       setCompare(data);
     } catch (problem) {
       setCompare(null);
-      setCompareError(problem instanceof Error ? problem.message : "Compare failed");
+      setCompareError(errorMessage(problem, "Compare failed"));
     }
   }
 
@@ -161,7 +165,11 @@ export function DevPilotView() {
 
           <h3>Report</h3>
           <div className="row">
-            <select value={reportRunId} onChange={(e) => setReportRunId(e.target.value)}>
+            <select
+              aria-label="report run"
+              value={reportRunId}
+              onChange={(e) => setReportRunId(e.target.value)}
+            >
               {runs.map((run) => (
                 <option key={run.run_id} value={run.run_id}>
                   {run.repo} - {run.run_id}
@@ -169,6 +177,7 @@ export function DevPilotView() {
               ))}
             </select>
             <select
+              aria-label="report format"
               value={reportFormat}
               onChange={(e) => setReportFormat(e.target.value as "json" | "markdown")}
             >
@@ -190,14 +199,22 @@ export function DevPilotView() {
 
           <h3>Compare runs</h3>
           <div className="row">
-            <select value={baseRunId} onChange={(e) => setBaseRunId(e.target.value)}>
+            <select
+              aria-label="base run"
+              value={baseRunId}
+              onChange={(e) => setBaseRunId(e.target.value)}
+            >
               {runs.map((run) => (
                 <option key={run.run_id} value={run.run_id}>
                   base: {run.repo} - {run.run_id}
                 </option>
               ))}
             </select>
-            <select value={headRunId} onChange={(e) => setHeadRunId(e.target.value)}>
+            <select
+              aria-label="head run"
+              value={headRunId}
+              onChange={(e) => setHeadRunId(e.target.value)}
+            >
               {runs.map((run) => (
                 <option key={run.run_id} value={run.run_id}>
                   head: {run.repo} - {run.run_id}
