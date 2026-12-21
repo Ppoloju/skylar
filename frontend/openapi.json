@@ -2190,6 +2190,53 @@
         "summary": "Module M12 Health"
       }
     },
+    "/api/modules/m12/runs": {
+      "get": {
+        "description": "Recent M12 scans saved by the scan route.",
+        "operationId": "module_m12_runs_api_modules_m12_runs_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Module M12 Runs Api Modules M12 Runs Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Runs"
+      }
+    },
     "/api/modules/m12/scan": {
       "post": {
         "description": "Central adapter proof: read-only M12 scan behind a feature flag.",

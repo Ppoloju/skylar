@@ -57,8 +57,13 @@ async def main() -> int:
             adapter = M12Adapter(settings=settings)
             if adapter.enabled:
                 try:
-                    await adapter.health()
-                    line("m12 module", True)
+                    health = await adapter.health()
+                    capabilities = await adapter.capabilities()
+                    contract = capabilities.get("contract", {})
+                    major = contract.get("major") if isinstance(contract, dict) else None
+                    version = health.get("version") if isinstance(health, dict) else None
+                    line("m12 module", True, f"version {version}, contract {major}")
+                    line("m12 capabilities", major == 1, f"contract major {major}")
                 except Exception as exc:
                     line("m12 module", False, str(exc))
             else:

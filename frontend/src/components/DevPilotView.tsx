@@ -16,8 +16,17 @@ interface ModuleStatus {
   detail?: string;
 }
 
+interface ScanRun {
+  run_id: string;
+  repo: string;
+  label?: string | null;
+  finding_count: number;
+  created_at: string;
+}
+
 export function DevPilotView() {
   const [status, setStatus] = useState<ModuleStatus | null>(null);
+  const [runs, setRuns] = useState<ScanRun[]>([]);
   const [repo, setRepo] = useState("sample");
   const [label, setLabel] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -28,6 +37,9 @@ export function DevPilotView() {
     api<ModuleStatus>("/api/modules/m12/health")
       .then(setStatus)
       .catch(() => setStatus({ enabled: false, status: "unavailable" }));
+    api<{ runs: ScanRun[] }>("/api/modules/m12/runs")
+      .then((data) => setRuns(data.runs))
+      .catch(() => setRuns([]));
   }, []);
 
   async function runScan() {
@@ -41,6 +53,9 @@ export function DevPilotView() {
         body: JSON.stringify(payload),
       });
       setResult(data);
+      api<{ runs: ScanRun[] }>("/api/modules/m12/runs")
+        .then((history) => setRuns(history.runs))
+        .catch(() => undefined);
     } catch (problem) {
       setResult(null);
       setError(problem instanceof Error ? problem.message : "Scan failed");
@@ -68,6 +83,18 @@ export function DevPilotView() {
       </div>
       {error ? <p className="error">{error}</p> : null}
       {result ? <pre>{JSON.stringify(result, null, 2)}</pre> : null}
+      {runs.length > 0 ? (
+        <div>
+          <h3>Recent scans</h3>
+          <ul>
+            {runs.map((run) => (
+              <li key={run.run_id}>
+                {run.repo} - {run.finding_count} finding(s) - {run.created_at}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

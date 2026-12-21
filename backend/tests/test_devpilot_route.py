@@ -69,6 +69,13 @@ async def test_m12_health_and_scan_enabled_proxy(
     }
     assert scan.json() == expected
 
+    runs = client.get("/api/modules/m12/runs")
+    assert runs.status_code == 200
+    history = runs.json()["runs"]
+    assert history and history[0]["run_id"] == "run-1"
+    assert history[0]["repo"] == "sample"
+    assert history[0]["finding_count"] == 1
+
 
 @pytest.mark.asyncio
 async def test_m12_routes_are_gated_by_network_switch(settings_factory) -> None:

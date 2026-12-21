@@ -1641,6 +1641,18 @@ def create_app(
                 "detail": str(exc.detail),
             }
 
+    @api.get("/api/modules/m12/runs", dependencies=[Depends(require_token), Depends(general_limit)])
+    async def module_m12_runs(request: Request) -> Any:
+        """Recent M12 scans saved by the scan route."""
+        raw = await request.app.state.db.get_setting("m12_history")
+        runs: list[Any] = []
+        if raw:
+            with suppress(ValueError):
+                loaded = json.loads(raw)
+                if isinstance(loaded, list):
+                    runs = loaded
+        return {"runs": runs}
+
     @api.post(
         "/api/modules/m12/scan", dependencies=[Depends(require_token), Depends(general_limit)]
     )
@@ -1675,6 +1687,25 @@ def create_app(
                     f"DevPilot scanned {body.repo}: {result.get('finding_count', 0)} finding(s).",
                     source="devpilot",
                 )
+            # Keep a short scan history for the page.
+            history: list[Any] = []
+            raw = await request.app.state.db.get_setting("m12_history")
+            if raw:
+                with suppress(ValueError):
+                    loaded = json.loads(raw)
+                    if isinstance(loaded, list):
+                        history = loaded
+            history.insert(
+                0,
+                {
+                    "run_id": str(result.get("run_id", "")),
+                    "repo": body.repo,
+                    "label": body.label,
+                    "finding_count": result.get("finding_count", 0),
+                    "created_at": datetime.now(UTC).isoformat(),
+                },
+            )
+            await request.app.state.db.set_setting("m12_history", json.dumps(history[:20]))
             return result
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(
