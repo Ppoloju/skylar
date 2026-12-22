@@ -17,6 +17,7 @@ from typing import Any
 import httpx
 
 from core.config import Settings
+from core.module_tokens import read_runtime_token
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8823"
 DEFAULT_TIMEOUT_S = 30.0
@@ -126,6 +127,19 @@ class M12Adapter:
                     and _lookup(env, "M12_BASE_URL") is None
                 ):
                     base_url = f"http://127.0.0.1:{port}"
+        runtime_token: str | None = None
+        if (
+            token is None
+            and resolved is not None
+            and (
+                settings is not None
+                or env is None
+                or (env is not None and "SKYLAR_MODULE_TOKEN_DIR" in env)
+            )
+        ):
+            runtime_token = read_runtime_token(resolved.module_token_dir, "m12")
+        if token is None and runtime_token is not None:
+            token = runtime_token
         if token is None:
             if resolved is not None and resolved.m12_token:
                 token = str(resolved.m12_token)

@@ -14,7 +14,17 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 __all__ = [
@@ -26,6 +36,7 @@ __all__ = [
     "DocumentRow",
     "MemoryRow",
     "MessageRow",
+    "ModuleTokenRow",
     "RunRow",
     "SettingRow",
     "TaskRow",
@@ -233,6 +244,22 @@ class DeviceTokenRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ModuleTokenRow(Base):
+    """One rotated central module token record. Only the SHA-256 hash is stored."""
+
+    __tablename__ = "module_tokens"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    module_id: Mapped[str] = mapped_column(String(64), index=True)
+    label: Mapped[str] = mapped_column(String(80), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (UniqueConstraint("module_id", "label", name="uq_module_tokens_module_label"),)
 
 
 class SettingRow(Base):

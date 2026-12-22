@@ -34,6 +34,7 @@ from skylar_api.models import (
     DocumentRow,
     MemoryRow,
     MessageRow,
+    ModuleTokenRow,
     RunRow,
     SettingRow,
     TaskRow,
@@ -751,6 +752,67 @@ class Database:
                 await session.commit()
             return True
 
+    # --- central module tokens ------------------------------------------------
+
+    async def rotate_module_token(
+        self, *, module_id: str, label: str, token_hash: str
+    ) -> ModuleTokenRow:
+        """Add a new active token hash and mark older active ones retiring."""
+        async with self.sessions() as session:
+            duplicate = (
+                await session.scalars(
+                    select(ModuleTokenRow)
+                    .where(ModuleTokenRow.module_id == module_id)
+                    .where(ModuleTokenRow.label == label)
+                )
+            ).first()
+            if duplicate is not None:
+                raise ValueError(f"a token with label {label!r} already exists for {module_id}")
+            rows = (
+                await session.scalars(
+                    select(ModuleTokenRow)
+                    .where(ModuleTokenRow.module_id == module_id)
+                    .where(ModuleTokenRow.status == "active")
+                )
+            ).all()
+            for old in rows:
+                old.status = "retiring"
+            row = ModuleTokenRow(
+                id=uuid4().hex,
+                module_id=module_id,
+                label=label,
+                token_hash=token_hash,
+                status="active",
+            )
+            session.add(row)
+            await session.commit()
+            return row
+
+    async def revoke_module_token(self, *, module_id: str, label: str) -> ModuleTokenRow | None:
+        """Mark one module token revoked and return its row."""
+        async with self.sessions() as session:
+            row = (
+                await session.scalars(
+                    select(ModuleTokenRow)
+                    .where(ModuleTokenRow.module_id == module_id)
+                    .where(ModuleTokenRow.label == label)
+                )
+            ).first()
+            if row is None:
+                return None
+            if row.status != "revoked":
+                row.status = "revoked"
+                row.revoked_at = datetime.now(UTC)
+                await session.commit()
+            return row
+
+    async def list_module_tokens(self, module_id: str | None = None) -> list[ModuleTokenRow]:
+        statement = select(ModuleTokenRow).order_by(ModuleTokenRow.created_at.desc())
+        if module_id is not None:
+            statement = statement.where(ModuleTokenRow.module_id == module_id)
+        async with self.sessions() as session:
+            return list((await session.scalars(statement)).all())
+
     # --- settings and spend --------------------------------------------------
 
     async def get_setting(self, key: str) -> str | None:
@@ -857,6 +919,7 @@ class Database:
         """Delete every row this app wrote, children first; the schema stays."""
         order = (
             DeviceTokenRow,
+            ModuleTokenRow,
             ChunkRow,
             DocumentRow,
             MessageRow,

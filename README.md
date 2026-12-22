@@ -48,6 +48,11 @@ One command starts both.
 - Doctor and network checks: `scripts/doctor.py` checks the database, token,
   Ollama and the M12 module (including its contract version) when the network
   switch is on.
+- Rotate central module tokens without editing `.env`: `uv run python
+  scripts/module_tokens.py rotate --module m12 --label <label>` writes the
+  active plain token to the ignored `SKYLAR_MODULE_TOKEN_DIR` file and stores
+  only its SHA-256 hash in `module_tokens`. `revoke`, `list` and `audit` show
+  state and central audit events; the plain token is never printed or logged.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat
   data. It needs a secure origin (HTTPS or localhost) and the backend must

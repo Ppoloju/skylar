@@ -26,6 +26,7 @@ from pydantic import (
 from pydantic import ValidationError as PydanticValidationError
 
 from core.errors import ConfigError
+from core.module_tokens import read_runtime_token
 
 __all__ = [
     "PROJECT_ROOT",
@@ -124,6 +125,7 @@ ENV_NAMES: dict[str, str] = {
     "m12_token": "SKYLAR_MODULE_M12_TOKEN",
     "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
     "m12_max_retries": "SKYLAR_MODULE_M12_MAX_RETRIES",
+    "module_token_dir": "SKYLAR_MODULE_TOKEN_DIR",
 }
 
 
@@ -159,6 +161,11 @@ def _default_workspace() -> Path:
 def _default_voices() -> Path:
     """Piper voice files live beside the checkout, git-ignored like local data."""
     return PROJECT_ROOT / "voices"
+
+
+def _default_module_token_dir() -> Path:
+    """Protected central runtime files for rotated module tokens."""
+    return PROJECT_ROOT / "data" / "module-tokens"
 
 
 def default_database_url(path: Path) -> str:
@@ -377,6 +384,7 @@ class Settings(BaseModel):
     m12_token: str = ""
     m12_timeout_s: float = Field(default=30.0, gt=0)
     m12_max_retries: int = Field(default=2, ge=0, le=10)
+    module_token_dir: Path = Field(default_factory=_default_module_token_dir)
 
     @field_validator("access_token")
     @classmethod
@@ -500,7 +508,9 @@ class Settings(BaseModel):
             raise ValueError("list at least one program, for example git, python, uv")
         return tuple(names)
 
-    @field_validator("database_path", "workspace_dir", "voice_dir", mode="before")
+    @field_validator(
+        "database_path", "workspace_dir", "voice_dir", "module_token_dir", mode="before"
+    )
     @classmethod
     def _blank_path_means_default(cls, value: object, info: ValidationInfo) -> object:
         if isinstance(value, str) and value.strip():
@@ -510,6 +520,7 @@ class Settings(BaseModel):
                 "database_path": _default_database,
                 "workspace_dir": _default_workspace,
                 "voice_dir": _default_voices,
+                "module_token_dir": _default_module_token_dir,
             }
             return defaults[str(info.field_name)]()
         return value
@@ -523,6 +534,10 @@ class Settings(BaseModel):
         ]
         if self.m12_token:
             values.append(self.m12_token)
+        for module_id in ("m12", "llm"):
+            runtime = read_runtime_token(self.module_token_dir, module_id)
+            if runtime:
+                values.append(runtime)
         return values
 
     @classmethod
@@ -624,6 +639,9 @@ class Settings(BaseModel):
                 ),
             ),
             "m12_max_retries": _value(source, "SKYLAR_MODULE_M12_MAX_RETRIES", "2"),
+            "module_token_dir": _value(
+                source, "SKYLAR_MODULE_TOKEN_DIR", str(_default_module_token_dir())
+            ),
         }
         # Fall back to the module port when no explicit URL was given.
         if not values["m12_base_url"]:

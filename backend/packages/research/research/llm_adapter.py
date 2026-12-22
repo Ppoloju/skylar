@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from core.config import Settings
+from core.module_tokens import read_runtime_token
 from research.devpilot_adapter import ModuleDisabled, ModuleUnavailable
 
 DEFAULT_URL = "http://127.0.0.1:8801"
@@ -44,6 +46,22 @@ class LLMAdapter:
         )
         self.enabled = bool(enabled) and network_allowed
         self.base_url = (base_url or source.get("SKYLAR_MODULE_LLM_URL") or DEFAULT_URL).rstrip("/")
+        runtime_token: str | None = None
+        if token is None and (
+            settings is not None or env is None or "SKYLAR_MODULE_TOKEN_DIR" in source
+        ):
+            token_dir: Path | None = None
+            if settings is not None:
+                token_dir = settings.module_token_dir
+            else:
+                try:
+                    token_dir = Settings.from_env(dict(source)).module_token_dir
+                except Exception:
+                    token_dir = None
+            if token_dir is not None:
+                runtime_token = read_runtime_token(token_dir, "llm")
+        if runtime_token is not None:
+            token = runtime_token
         self.token = token if token is not None else source.get("SKYLAR_MODULE_LLM_TOKEN", "")
         self.timeout_s = timeout_s
         self.client = client

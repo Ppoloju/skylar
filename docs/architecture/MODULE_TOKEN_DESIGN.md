@@ -1,7 +1,7 @@
 # Scoped module token design
 
 **Status: design frozen as part of Wave 0, 19 December 2026 (decision D6 of 18 December 2026).**
-No token-issuing code exists yet; this is the design the central increment C1 must implement.
+On 22 December 2026 the central rotation/revocation/audit path was implemented for the existing M12 and E03 LLM adapters: `module_tokens` stores only SHA-256 hashes, an ignored runtime token file (`SKYLAR_MODULE_TOKEN_DIR`, mode 0600) carries the active plain token, and `scripts/module_tokens.py` rotates, revokes, lists and audits. The registry loader and module process start in Section 6 remain future work.
 Related: ADR-026, `MODULE_SECURITY_STANDARD.md` section 3, `MODULE_REGISTRY_ARCHITECTURE.md`
 section 8.
 
