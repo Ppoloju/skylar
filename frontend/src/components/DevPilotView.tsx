@@ -32,6 +32,58 @@ interface ReportResult {
   generated_at?: string;
 }
 
+interface BaselineSuppressed {
+  finding_id?: string;
+  rule_id?: string;
+  severity?: string;
+  file_path?: string | null;
+  line?: number | null;
+  evidence?: string;
+}
+
+function baselineFromReport(report: ReportResult): {
+  suppressed_count?: number;
+  suppressed_findings?: BaselineSuppressed[];
+} | null {
+  if (typeof report.report !== "object" || report.report === null) return null;
+  const baseline = (report.report as Record<string, unknown>).baseline;
+  return typeof baseline === "object" && baseline !== null
+    ? (baseline as { suppressed_count?: number; suppressed_findings?: BaselineSuppressed[] })
+    : null;
+}
+
+function BaselineReview({ report }: { report: ReportResult }) {
+  const baseline = baselineFromReport(report);
+  if (!baseline || !baseline.suppressed_count) return null;
+  return (
+    <div>
+      <h4>Baseline review</h4>
+      <p>Suppressed by baseline: {baseline.suppressed_count}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Severity</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(baseline.suppressed_findings ?? []).map((item, index) => (
+            <tr key={item.finding_id ?? `${item.rule_id}-${index}`}>
+              <td>{item.rule_id}</td>
+              <td>{item.severity}</td>
+              <td>
+                {item.file_path ?? ""}
+                {item.line ? `:${item.line}` : ""}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function errorMessage(problem: unknown, fallback: string): string {
   return problem instanceof Error ? problem.message : fallback;
 }
@@ -91,13 +143,16 @@ export function DevPilotView() {
   const [repo, setRepo] = useState("sample");
   const [label, setLabel] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
+  const [baseCommit, setBaseCommit] = useState("");
+  const [headCommit, setHeadCommit] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [taskId, setTaskId] = useState("");
+  const [progress, setProgress] = useState<{ percent?: number; message?: string } | null>(null);
 
   const [reportRunId, setReportRunId] = useState("");
-  const [reportFormat, setReportFormat] = useState<"json" | "markdown">("json");
+  const [reportFormat, setReportFormat] = useState<"json" | "markdown" | "sarif">("json");
   const [report, setReport] = useState<ReportResult | null>(null);
   const [reportError, setReportError] = useState("");
 
@@ -135,9 +190,19 @@ export function DevPilotView() {
     setResult(null);
     let currentTask = "";
     try {
-      const payload: { repo: string; label?: string; changed_only?: boolean } = { repo };
+      const payload: {
+        repo: string;
+        label?: string;
+        changed_only?: boolean;
+        base_commit?: string;
+        head_commit?: string;
+      } = { repo };
       if (label.trim()) payload.label = label.trim();
       if (changedOnly) payload.changed_only = true;
+      if (baseCommit.trim() && headCommit.trim()) {
+        payload.base_commit = baseCommit.trim();
+        payload.head_commit = headCommit.trim();
+      }
       const started = await api<{ task_id?: string; detail?: string }>(
         "/api/modules/m12/scan/start",
         { method: "POST", body: JSON.stringify(payload) },
@@ -145,6 +210,7 @@ export function DevPilotView() {
       currentTask = started.task_id ?? "";
       if (!currentTask) throw new Error(started.detail || "Scan did not start");
       setTaskId(currentTask);
+      setProgress({ percent: 0, message: "queued" });
       for (;;) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         const state = await api<{
@@ -152,7 +218,9 @@ export function DevPilotView() {
           detail?: string;
           output?: ScanResult;
           error?: { message?: string };
+          progress?: { percent?: number; message?: string } | null;
         }>(`/api/modules/m12/tasks/${encodeURIComponent(currentTask)}`);
+        setProgress(state.progress ?? null);
         if (state.status === "succeeded") {
           setResult(state.output ?? (state as unknown as ScanResult));
           setError("");
@@ -176,6 +244,7 @@ export function DevPilotView() {
     } finally {
       setBusy(false);
       setTaskId("");
+      setProgress(null);
     }
   }
 
@@ -211,14 +280,17 @@ export function DevPilotView() {
   function downloadReport() {
     if (!report) return;
     const markdown = report.format === "markdown";
+    const sarif = report.format === "sarif";
     const text = markdown
       ? String(report.report ?? "")
       : JSON.stringify(report.report ?? report, null, 2);
-    const blob = new Blob([text], { type: markdown ? "text/markdown" : "application/json" });
+    const blob = new Blob([text], {
+      type: markdown ? "text/markdown" : sarif ? "application/sarif+json" : "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `devpilot-${report.run_id}.${markdown ? "md" : "json"}`;
+    link.download = `devpilot-${report.run_id}.${markdown ? "md" : sarif ? "sarif" : "json"}`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -250,6 +322,16 @@ export function DevPilotView() {
       <div className="row">
         <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="repo" />
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label" />
+        <input
+          value={baseCommit}
+          onChange={(e) => setBaseCommit(e.target.value)}
+          placeholder="base commit"
+        />
+        <input
+          value={headCommit}
+          onChange={(e) => setHeadCommit(e.target.value)}
+          placeholder="head commit"
+        />
         <label>
           <input
             type="checkbox"
@@ -261,6 +343,11 @@ export function DevPilotView() {
         <button type="button" onClick={runScan} disabled={busy}>
           {busy ? "Scanning..." : "Scan"}
         </button>
+        {busy && progress ? (
+          <span>
+            {progress.percent ?? 0}% {progress.message ?? ""}
+          </span>
+        ) : null}
         {busy ? (
           <button type="button" onClick={cancelScan} disabled={!taskId}>
             Stop
@@ -299,10 +386,13 @@ export function DevPilotView() {
             <select
               aria-label="report format"
               value={reportFormat}
-              onChange={(e) => setReportFormat(e.target.value as "json" | "markdown")}
+              onChange={(e) =>
+                setReportFormat(e.target.value as "json" | "markdown" | "sarif")
+              }
             >
               <option value="json">json</option>
               <option value="markdown">markdown</option>
+              <option value="sarif">sarif</option>
             </select>
             <button type="button" onClick={openReport} disabled={!reportRunId}>
               Open report
@@ -315,6 +405,7 @@ export function DevPilotView() {
                     Download report
                   </button>
                   <ReportBody report={report} />
+                  <BaselineReview report={report} />
                 </>
               ) : null}
             </>

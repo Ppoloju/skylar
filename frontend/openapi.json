@@ -130,7 +130,8 @@
             "default": "json",
             "enum": [
               "json",
-              "markdown"
+              "markdown",
+              "sarif"
             ],
             "title": "Format",
             "type": "string"
@@ -152,10 +153,36 @@
         "additionalProperties": false,
         "description": "One read-only M12 scan request proxied through the central adapter.",
         "properties": {
+          "base_commit": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Commit"
+          },
           "changed_only": {
             "default": false,
             "title": "Changed Only",
             "type": "boolean"
+          },
+          "head_commit": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Commit"
           },
           "label": {
             "anyOf": [

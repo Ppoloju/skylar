@@ -1,6 +1,6 @@
-# Real M12 module browser check. Enable with repository variable
-# M12_INTEGRATION_ENABLED=true and, if the module repo is private, a
-# M12_CHECKOUT_TOKEN secret that can read it.
+# Real M12 module browser check. Runs on every push and pull request.
+# If the module repo is private, set M12_CHECKOUT_TOKEN so the checkout can
+# read it; otherwise the default GitHub token is used.
 name: M12 integration
 
 on:
@@ -10,7 +10,6 @@ on:
 
 jobs:
   devpilot:
-    if: ${{ vars.M12_INTEGRATION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

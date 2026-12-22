@@ -323,12 +323,17 @@ class M12Adapter:
         label: str | None = None,
         idempotency_key: str | None = None,
         changed_only: bool = False,
+        base_commit: str | None = None,
+        head_commit: str | None = None,
     ) -> Any:
         payload: dict[str, Any] = {"repo": repo}
         if label is not None:
             payload["label"] = label
         if changed_only:
             payload["changed_only"] = True
+        if base_commit and head_commit:
+            payload["base_commit"] = base_commit
+            payload["head_commit"] = head_commit
         return await self.execute(
             "repo.scan", payload, idempotency_key=idempotency_key, mode="async"
         )
@@ -340,6 +345,8 @@ class M12Adapter:
         label: str | None = None,
         idempotency_key: str | None = None,
         changed_only: bool = False,
+        base_commit: str | None = None,
+        head_commit: str | None = None,
     ) -> Any:
         return await self._completed(
             await self.start_scan(
@@ -347,6 +354,8 @@ class M12Adapter:
                 label=label,
                 idempotency_key=idempotency_key,
                 changed_only=changed_only,
+                base_commit=base_commit,
+                head_commit=head_commit,
             )
         )
 

@@ -29,7 +29,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.config import PROJECT_ROOT, Settings, address_allowed, check_bind
 from core.errors import ConfigError, PermissionDenied
@@ -116,6 +116,18 @@ class DevPilotScanRequest(BaseModel):
     repo: str = Field(min_length=1, max_length=200)
     label: str | None = Field(default=None, min_length=1, max_length=100)
     changed_only: bool = False
+    base_commit: str | None = Field(default=None, min_length=1, max_length=200)
+    head_commit: str | None = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _commit_pair_and_safe_refs(self) -> DevPilotScanRequest:
+        refs = (self.base_commit, self.head_commit)
+        if any(refs) and not all(refs):
+            raise ValueError("base_commit and head_commit must be given together")
+        for value in refs:
+            if value is not None and (value.startswith("-") or ".." in value):
+                raise ValueError("commit ref must not start with '-' or contain '..'")
+        return self
 
 
 class DevPilotReportRequest(BaseModel):
@@ -124,7 +136,7 @@ class DevPilotReportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     run_id: str = Field(min_length=1, max_length=100)
-    format: Literal["json", "markdown"] = "json"
+    format: Literal["json", "markdown", "sarif"] = "json"
 
 
 class DevPilotCompareRequest(BaseModel):
@@ -1807,6 +1819,8 @@ def create_app(
                 label=body.label,
                 idempotency_key=key,
                 changed_only=body.changed_only,
+                base_commit=body.base_commit,
+                head_commit=body.head_commit,
             )
         except ModuleUnavailable as exc:
             return {
@@ -1877,6 +1891,8 @@ def create_app(
                 label=body.label,
                 idempotency_key=key,
                 changed_only=body.changed_only,
+                base_commit=body.base_commit,
+                head_commit=body.head_commit,
             )
             await record_m12_scan(request, body.repo, body.label, result)
             return result

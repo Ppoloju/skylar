@@ -1170,7 +1170,7 @@ export interface components {
              * @default json
              * @enum {string}
              */
-            format: "json" | "markdown";
+            format: "json" | "markdown" | "sarif";
             /** Run Id */
             run_id: string;
         };
@@ -1179,11 +1179,15 @@ export interface components {
          * @description One read-only M12 scan request proxied through the central adapter.
          */
         DevPilotScanRequest: {
+            /** Base Commit */
+            base_commit?: string | null;
             /**
              * Changed Only
              * @default false
              */
             changed_only: boolean;
+            /** Head Commit */
+            head_commit?: string | null;
             /** Label */
             label?: string | null;
             /** Repo */

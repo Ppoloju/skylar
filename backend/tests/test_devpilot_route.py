@@ -23,8 +23,17 @@ class _FakeAdapter:
         label: str | None = None,
         idempotency_key: str | None = None,
         changed_only: bool = False,
+        base_commit: str | None = None,
+        head_commit: str | None = None,
     ) -> dict[str, object]:
-        return {"run_id": "run-1", "repo": repo, "label": label, "finding_count": 1}
+        return {
+            "run_id": "run-1",
+            "repo": repo,
+            "label": label,
+            "finding_count": 1,
+            "base_commit": base_commit,
+            "head_commit": head_commit,
+        }
 
     async def start_scan(
         self,
@@ -33,8 +42,16 @@ class _FakeAdapter:
         label: str | None = None,
         idempotency_key: str | None = None,
         changed_only: bool = False,
+        base_commit: str | None = None,
+        head_commit: str | None = None,
     ) -> dict[str, object]:
-        return {"status": "accepted", "task_id": "tsk-1", "capability": "repo.scan"}
+        return {
+            "status": "accepted",
+            "task_id": "tsk-1",
+            "capability": "repo.scan",
+            "base_commit": base_commit,
+            "head_commit": head_commit,
+        }
 
     async def task_status(self, task_id: str) -> dict[str, object]:
         return {
@@ -104,8 +121,27 @@ async def test_m12_health_and_scan_enabled_proxy(
         "repo": "sample",
         "label": "other",
         "finding_count": 1,
+        "base_commit": None,
+        "head_commit": None,
     }
     assert scan.json() == expected
+    ranged = client.post(
+        "/api/modules/m12/scan",
+        json={
+            "repo": "sample",
+            "changed_only": True,
+            "base_commit": "HEAD~1",
+            "head_commit": "HEAD",
+        },
+    )
+    assert ranged.status_code == 200
+    assert ranged.json()["base_commit"] == "HEAD~1"
+    assert ranged.json()["head_commit"] == "HEAD"
+    bad_range = client.post(
+        "/api/modules/m12/scan", json={"repo": "sample", "base_commit": "HEAD~1"}
+    )
+    assert bad_range.status_code == 400
+    assert bad_range.json()["error"]["code"] == "invalid_request"
 
     runs = client.get("/api/modules/m12/runs")
     assert runs.status_code == 200
@@ -136,6 +172,9 @@ async def test_m12_health_and_scan_enabled_proxy(
         "format": "markdown",
         "report": {"ok": True},
     }
+    sarif = client.post("/api/modules/m12/report", json={"run_id": "run-1", "format": "sarif"})
+    assert sarif.status_code == 200
+    assert sarif.json()["format"] == "sarif"
 
     compare = client.post(
         "/api/modules/m12/compare",

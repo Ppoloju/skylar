@@ -66,7 +66,26 @@ function install(): Call[] {
       return json({
         run_id: body?.run_id,
         format: body?.format,
-        report: body?.format === "markdown" ? "# Saved report" : { ok: true },
+        report:
+          body?.format === "markdown"
+            ? "# Saved report"
+            : body?.format === "sarif"
+              ? { version: "2.1.0" }
+              : {
+                  ok: true,
+                  baseline: {
+                    suppressed_count: 1,
+                    suppressed_findings: [
+                      {
+                        finding_id: "fnd-1",
+                        rule_id: "security.secret_redacted",
+                        severity: "medium",
+                        file_path: "leak.py",
+                        line: 1,
+                      },
+                    ],
+                  },
+                },
       });
     }
     if (url === "/api/modules/m12/compare") {
@@ -176,6 +195,30 @@ describe("DevPilotView", () => {
     expect(await screen.findByText(/app - 2 finding/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open report" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Compare" })).not.toBeInTheDocument();
+  });
+
+  it("sends a commit range and shows baseline findings", async () => {
+    const calls = install();
+    render(<DevPilotView />);
+
+    expect(await screen.findByText(/app - 2 finding/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("base commit"), { target: { value: "HEAD~1" } });
+    fireEvent.change(screen.getByPlaceholderText("head commit"), { target: { value: "HEAD" } });
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    expect(await screen.findByText(/"finding_count": 3/)).toBeInTheDocument();
+    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/start");
+    expect(scanCall?.body).toMatchObject({ base_commit: "HEAD~1", head_commit: "HEAD" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open report" }));
+    expect(await screen.findByText("Baseline review")).toBeInTheDocument();
+    expect(screen.getByText("Suppressed by baseline: 1")).toBeInTheDocument();
+    expect(screen.getByText("security.secret_redacted")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("report format"), { target: { value: "sarif" } });
+    fireEvent.click(screen.getByRole("button", { name: "Open report" }));
+    expect(await screen.findByText(/"2.1.0"/)).toBeInTheDocument();
+    const reportCalls = calls.filter((call) => call.url === "/api/modules/m12/report");
+    expect(reportCalls.at(-1)?.body).toMatchObject({ format: "sarif" });
   });
 
   it("compares two saved scans", async () => {
