@@ -155,6 +155,35 @@ async def test_scan_generates_idempotency_key() -> None:
 
 
 @pytest.mark.asyncio
+async def test_start_scan_and_task_control() -> None:
+    class ControlClient(FakeClient):
+        async def request(
+            self,
+            method: str,
+            url: str,
+            *,
+            json: object = None,
+            headers: dict[str, str] | None = None,
+            timeout: float | None = None,
+        ) -> FakeResponse:
+            self.calls.append({"method": method, "url": url, "json": json})
+            if url.endswith("/v1/execute"):
+                return FakeResponse(202, {"status": "accepted", "task_id": "tsk_1"})
+            if url.endswith("/v1/status/tsk_1"):
+                return FakeResponse(200, {"task_id": "tsk_1", "status": "running"})
+            return FakeResponse(202, {"task_id": "tsk_1", "status": "cancelling"})
+
+    client = ControlClient()
+    adapter = M12Adapter(env={"USE_MODULE_M12": "1", "SKYLAR_NETWORK_ALLOWED": "1"}, client=client)
+    started = await adapter.start_scan("sample")
+    assert started["task_id"] == "tsk_1"
+    assert (await adapter.task_status("tsk_1"))["status"] == "running"
+    assert (await adapter.cancel_task("tsk_1"))["status"] == "cancelling"
+    assert client.calls[1]["url"].endswith("/v1/status/tsk_1")
+    assert client.calls[2]["url"].endswith("/v1/tasks/tsk_1/cancel")
+
+
+@pytest.mark.asyncio
 async def test_scan_and_compare_wait_for_async_tasks() -> None:
     class PollClient(FakeClient):
         async def request(

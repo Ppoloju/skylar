@@ -1719,6 +1719,110 @@ def create_app(
                 "head_run_id": body.head_run_id,
             }
 
+    async def record_m12_scan(
+        request: Request, repo: str, label: str | None, result: dict[str, Any]
+    ) -> None:
+        run_id = str(result.get("run_id", ""))
+        await request.app.state.db.add_audit_event(
+            tool="module.m12.scan",
+            state="ok",
+            run_id=run_id,
+            inputs_summary=repo,
+            decided_by="central",
+        )
+        history: list[Any] = []
+        raw = await request.app.state.db.get_setting("m12_history")
+        if raw:
+            with suppress(ValueError):
+                loaded = json.loads(raw)
+                if isinstance(loaded, list):
+                    history = loaded
+        if any(isinstance(item, dict) and item.get("run_id") == run_id for item in history):
+            return
+        with suppress(Exception):
+            await request.app.state.memories.remember(
+                f"DevPilot scanned {repo}: {result.get('finding_count', 0)} finding(s).",
+                source="devpilot",
+            )
+        history.insert(
+            0,
+            {
+                "run_id": run_id,
+                "repo": repo,
+                "label": label,
+                "finding_count": result.get("finding_count", 0),
+                "created_at": datetime.now(UTC).isoformat(),
+            },
+        )
+        await request.app.state.db.set_setting("m12_history", json.dumps(history[:20]))
+
+    @api.post(
+        "/api/modules/m12/scan/start", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_m12_scan_start(
+        request: Request,
+        body: DevPilotScanRequest,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> Any:
+        """Start one M12 scan without waiting; the page polls and can cancel it."""
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        key = idempotency_key or str(uuid4())
+        try:
+            return await adapter.start_scan(
+                body.repo,
+                label=body.label,
+                idempotency_key=key,
+                changed_only=body.changed_only,
+            )
+        except ModuleUnavailable as exc:
+            return {
+                "status": "unavailable",
+                "detail": str(exc.detail),
+                "repo": body.repo,
+            }
+
+    @api.get(
+        "/api/modules/m12/tasks/{task_id}",
+        dependencies=[Depends(require_token), Depends(general_limit)],
+    )
+    async def module_m12_task(request: Request, task_id: str) -> Any:
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        try:
+            body = await adapter.task_status(task_id)
+        except ModuleUnavailable as exc:
+            return {"status": "unavailable", "detail": str(exc.detail), "task_id": task_id}
+        if isinstance(body, dict) and body.get("status") == "succeeded":
+            output = body.get("output")
+            if isinstance(output, dict) and output.get("run_id"):
+                await record_m12_scan(request, str(output.get("repo", "")), None, output)
+        return body
+
+    @api.post(
+        "/api/modules/m12/tasks/{task_id}/cancel",
+        dependencies=[Depends(require_token), Depends(general_limit)],
+    )
+    async def module_m12_task_cancel(request: Request, task_id: str) -> Any:
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        try:
+            return await adapter.cancel_task(task_id)
+        except ModuleUnavailable as exc:
+            return {"status": "unavailable", "detail": str(exc.detail), "task_id": task_id}
+
     @api.post(
         "/api/modules/m12/scan", dependencies=[Depends(require_token), Depends(general_limit)]
     )
@@ -1745,38 +1849,7 @@ def create_app(
                 idempotency_key=key,
                 changed_only=body.changed_only,
             )
-            await request.app.state.db.add_audit_event(
-                tool="module.m12.scan",
-                state="ok",
-                run_id=str(result.get("run_id", "")),
-                inputs_summary=body.repo,
-                decided_by="central",
-            )
-            # Save a short summary so the assistant can recall the scan offline.
-            with suppress(Exception):
-                await request.app.state.memories.remember(
-                    f"DevPilot scanned {body.repo}: {result.get('finding_count', 0)} finding(s).",
-                    source="devpilot",
-                )
-            # Keep a short scan history for the page.
-            history: list[Any] = []
-            raw = await request.app.state.db.get_setting("m12_history")
-            if raw:
-                with suppress(ValueError):
-                    loaded = json.loads(raw)
-                    if isinstance(loaded, list):
-                        history = loaded
-            history.insert(
-                0,
-                {
-                    "run_id": str(result.get("run_id", "")),
-                    "repo": body.repo,
-                    "label": body.label,
-                    "finding_count": result.get("finding_count", 0),
-                    "created_at": datetime.now(UTC).isoformat(),
-                },
-            )
-            await request.app.state.db.set_setting("m12_history", json.dumps(history[:20]))
+            await record_m12_scan(request, body.repo, body.label, result)
             return result
         except ModuleUnavailable as exc:
             await request.app.state.db.add_audit_event(

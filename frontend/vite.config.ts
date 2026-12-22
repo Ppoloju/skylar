@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // One origin in production: FastAPI serves the built app. In development and
 // preview, these proxies stand in for that single origin, so the browser never
 // needs CORS and the token is never sent cross-site.
-const API = "http://127.0.0.1:8000";
+const API = process.env.SKYLAR_API_URL || "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [react()],

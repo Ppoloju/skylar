@@ -94,6 +94,7 @@ export function DevPilotView() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [taskId, setTaskId] = useState("");
 
   const [reportRunId, setReportRunId] = useState("");
   const [reportFormat, setReportFormat] = useState<"json" | "markdown">("json");
@@ -104,6 +105,9 @@ export function DevPilotView() {
   const [headRunId, setHeadRunId] = useState("");
   const [compare, setCompare] = useState<Record<string, unknown> | null>(null);
   const [compareError, setCompareError] = useState("");
+  const capabilities = status?.capabilities ?? [];
+  const canReport = !capabilities.length || capabilities.includes("repo.report");
+  const canCompare = !capabilities.length || capabilities.includes("repo.compare");
 
   function loadRuns() {
     api<{ runs: ScanRun[] }>("/api/modules/m12/runs")
@@ -128,21 +132,65 @@ export function DevPilotView() {
   async function runScan() {
     setBusy(true);
     setError("");
+    setResult(null);
+    let currentTask = "";
     try {
       const payload: { repo: string; label?: string; changed_only?: boolean } = { repo };
       if (label.trim()) payload.label = label.trim();
       if (changedOnly) payload.changed_only = true;
-      const data = await api<ScanResult>("/api/modules/m12/scan", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      setResult(data);
-      loadRuns();
+      const started = await api<{ task_id?: string; detail?: string }>(
+        "/api/modules/m12/scan/start",
+        { method: "POST", body: JSON.stringify(payload) },
+      );
+      currentTask = started.task_id ?? "";
+      if (!currentTask) throw new Error(started.detail || "Scan did not start");
+      setTaskId(currentTask);
+      for (;;) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const state = await api<{
+          status?: string;
+          detail?: string;
+          output?: ScanResult;
+          error?: { message?: string };
+        }>(`/api/modules/m12/tasks/${encodeURIComponent(currentTask)}`);
+        if (state.status === "succeeded") {
+          setResult(state.output ?? (state as unknown as ScanResult));
+          setError("");
+          loadRuns();
+          return;
+        }
+        if (state.status === "cancelled") {
+          setError("Scan cancelled");
+          return;
+        }
+        if (state.status === "failed") {
+          throw new Error(state.error?.message || "Scan failed");
+        }
+        if (state.status === "unavailable") {
+          throw new Error(state.detail || "Scan unavailable");
+        }
+      }
     } catch (problem) {
       setResult(null);
       setError(errorMessage(problem, "Scan failed"));
     } finally {
       setBusy(false);
+      setTaskId("");
+    }
+  }
+
+  async function cancelScan() {
+    if (!taskId) return;
+    try {
+      const data = await api<{ status?: string; detail?: string }>(
+        `/api/modules/m12/tasks/${encodeURIComponent(taskId)}/cancel`,
+        { method: "POST" },
+      );
+      if (data.status === "unavailable") {
+        throw new Error(data.detail || "Cancel failed");
+      }
+    } catch (problem) {
+      setError(errorMessage(problem, "Cancel failed"));
     }
   }
 
@@ -198,6 +246,11 @@ export function DevPilotView() {
         <button type="button" onClick={runScan} disabled={busy}>
           {busy ? "Scanning..." : "Scan"}
         </button>
+        {busy ? (
+          <button type="button" onClick={cancelScan} disabled={!taskId}>
+            Stop
+          </button>
+        ) : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
       {result ? <pre>{JSON.stringify(result, null, 2)}</pre> : null}
@@ -213,8 +266,10 @@ export function DevPilotView() {
             ))}
           </ul>
 
-          <h3>Report</h3>
-          <div className="row">
+          {canReport ? (
+            <>
+              <h3>Report</h3>
+              <div className="row">
             <select
               aria-label="report run"
               value={reportRunId}
@@ -237,12 +292,16 @@ export function DevPilotView() {
             <button type="button" onClick={openReport} disabled={!reportRunId}>
               Open report
             </button>
-          </div>
-          {reportError ? <p className="error">{reportError}</p> : null}
-          {report ? <ReportBody report={report} /> : null}
+              </div>
+              {reportError ? <p className="error">{reportError}</p> : null}
+              {report ? <ReportBody report={report} /> : null}
+            </>
+          ) : null}
 
-          <h3>Compare runs</h3>
-          <div className="row">
+          {canCompare ? (
+            <>
+              <h3>Compare runs</h3>
+              <div className="row">
             <select
               aria-label="base run"
               value={baseRunId}
@@ -268,9 +327,11 @@ export function DevPilotView() {
             <button type="button" onClick={runCompare} disabled={!baseRunId || !headRunId}>
               Compare
             </button>
-          </div>
-          {compareError ? <p className="error">{compareError}</p> : null}
-          {compare ? <CompareSummary compare={compare} /> : null}
+              </div>
+              {compareError ? <p className="error">{compareError}</p> : null}
+              {compare ? <CompareSummary compare={compare} /> : null}
+            </>
+          ) : null}
         </div>
       ) : null}
     </section>

@@ -26,6 +26,26 @@ class _FakeAdapter:
     ) -> dict[str, object]:
         return {"run_id": "run-1", "repo": repo, "label": label, "finding_count": 1}
 
+    async def start_scan(
+        self,
+        repo: str,
+        *,
+        label: str | None = None,
+        idempotency_key: str | None = None,
+        changed_only: bool = False,
+    ) -> dict[str, object]:
+        return {"status": "accepted", "task_id": "tsk-1", "capability": "repo.scan"}
+
+    async def task_status(self, task_id: str) -> dict[str, object]:
+        return {
+            "task_id": task_id,
+            "status": "succeeded",
+            "output": {"run_id": "run-2", "repo": "sample", "finding_count": 2},
+        }
+
+    async def cancel_task(self, task_id: str) -> dict[str, object]:
+        return {"task_id": task_id, "status": "cancelling"}
+
     async def report(self, run_id: str, *, format: str = "json") -> dict[str, object]:
         return {"run_id": run_id, "format": format, "report": {"ok": True}}
 
@@ -94,6 +114,21 @@ async def test_m12_health_and_scan_enabled_proxy(
     assert history[0]["repo"] == "sample"
     assert history[0]["finding_count"] == 1
 
+    started = client.post("/api/modules/m12/scan/start", json={"repo": "sample"})
+    assert started.status_code == 200
+    assert started.json()["task_id"] == "tsk-1"
+
+    status = client.get("/api/modules/m12/tasks/tsk-1")
+    assert status.status_code == 200
+    assert status.json()["output"]["run_id"] == "run-2"
+    history = client.get("/api/modules/m12/runs").json()["runs"]
+    assert history[0]["run_id"] == "run-2"
+    assert history[0]["finding_count"] == 2
+
+    cancel = client.post("/api/modules/m12/tasks/tsk-1/cancel")
+    assert cancel.status_code == 200
+    assert cancel.json()["status"] == "cancelling"
+
     report = client.post("/api/modules/m12/report", json={"run_id": "run-1", "format": "markdown"})
     assert report.status_code == 200
     assert report.json() == {
@@ -122,3 +157,6 @@ async def test_m12_routes_are_gated_by_network_switch(settings_factory) -> None:
 
     scan = client.post("/api/modules/m12/scan", json={"repo": "sample"})
     assert scan.status_code == 503
+    assert client.post("/api/modules/m12/scan/start", json={"repo": "sample"}).status_code == 503
+    assert client.get("/api/modules/m12/tasks/tsk-1").status_code == 503
+    assert client.post("/api/modules/m12/tasks/tsk-1/cancel").status_code == 503

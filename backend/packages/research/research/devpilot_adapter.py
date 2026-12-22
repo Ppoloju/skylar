@@ -316,7 +316,7 @@ class M12Adapter:
     async def cancel_task(self, task_id: str) -> Any:
         return await self._request("POST", f"/v1/tasks/{task_id}/cancel")
 
-    async def scan(
+    async def start_scan(
         self,
         repo: str,
         *,
@@ -329,12 +329,32 @@ class M12Adapter:
             payload["label"] = label
         if changed_only:
             payload["changed_only"] = True
+        return await self.execute(
+            "repo.scan", payload, idempotency_key=idempotency_key, mode="async"
+        )
+
+    async def scan(
+        self,
+        repo: str,
+        *,
+        label: str | None = None,
+        idempotency_key: str | None = None,
+        changed_only: bool = False,
+    ) -> Any:
         return await self._completed(
-            await self.execute("repo.scan", payload, idempotency_key=idempotency_key, mode="async")
+            await self.start_scan(
+                repo,
+                label=label,
+                idempotency_key=idempotency_key,
+                changed_only=changed_only,
+            )
         )
 
     async def report(self, run_id: str, *, format: str = "json") -> Any:
-        return await self.execute("repo.report", {"run_id": run_id, "format": format})
+        response = await self.execute("repo.report", {"run_id": run_id, "format": format})
+        if isinstance(response, dict) and isinstance(response.get("output"), dict):
+            return response["output"]
+        return response
 
     async def compare(self, base_run_id: str, head_run_id: str) -> Any:
         accepted = await self.execute(

@@ -48,11 +48,19 @@ function install(): Call[] {
         enabled: true,
         health: { status: "ok", version: "0.1.0" },
         compatible: true,
+        capabilities: ["repo.scan", "repo.report", "repo.compare"],
       });
     }
     if (url === "/api/modules/m12/runs") return json({ runs });
-    if (url === "/api/modules/m12/scan") {
-      return json({ run_id: "run-new", repo: body?.repo, finding_count: 3 });
+    if (url === "/api/modules/m12/scan/start") {
+      return json({ status: "accepted", task_id: "tsk-1" });
+    }
+    if (url === "/api/modules/m12/tasks/tsk-1") {
+      return json({
+        task_id: "tsk-1",
+        status: "succeeded",
+        output: { run_id: "run-new", repo: body?.repo ?? "sample", finding_count: 3 },
+      });
     }
     if (url === "/api/modules/m12/report") {
       return json({
@@ -92,7 +100,7 @@ describe("DevPilotView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Scan" }));
 
     expect(await screen.findByText(/"finding_count": 3/)).toBeInTheDocument();
-    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan");
+    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/start");
     expect(scanCall?.body).toEqual({
       repo: "other",
       label: "mine",
@@ -111,6 +119,63 @@ describe("DevPilotView", () => {
     expect(await screen.findByText("Saved report")).toBeInTheDocument();
     const reportCall = calls.find((call) => call.url === "/api/modules/m12/report");
     expect(reportCall?.body).toMatchObject({ run_id: "run-aaa", format: "markdown" });
+  });
+
+  it("cancels a running scan", async () => {
+    const calls: Call[] = [];
+    originalFetch = globalThis.fetch;
+    let cancelled = false;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      calls.push({ url, method, body: null });
+      if (url === "/api/modules/m12/health") {
+        return json({ enabled: true, compatible: true, capabilities: ["repo.scan"] });
+      }
+      if (url === "/api/modules/m12/runs") return json({ runs });
+      if (url === "/api/modules/m12/scan/start") {
+        return json({ status: "accepted", task_id: "tsk-1" });
+      }
+      if (url === "/api/modules/m12/tasks/tsk-1") {
+        return json({ task_id: "tsk-1", status: cancelled ? "cancelled" : "running" });
+      }
+      if (url === "/api/modules/m12/tasks/tsk-1/cancel") {
+        cancelled = true;
+        return json({ task_id: "tsk-1", status: "cancelling" });
+      }
+      return json({ error: { code: "not_found", message: "not found" } }, 404);
+    }) as typeof fetch;
+    render(<DevPilotView />);
+
+    expect(await screen.findByText(/app - 2 finding/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+
+    expect(await screen.findByText("Scan cancelled")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+    expect(calls.some((call) => call.url.endsWith("/cancel") && call.method === "POST")).toBe(true);
+  });
+
+  it("hides report and compare controls the module does not offer", async () => {
+    install();
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/modules/m12/health") {
+        return json({
+          enabled: true,
+          health: { status: "ok", version: "0.1.0" },
+          compatible: true,
+          capabilities: ["repo.scan"],
+        });
+      }
+      if (url === "/api/modules/m12/runs") return json({ runs });
+      return json({ error: { code: "not_found", message: "not found" } }, 404);
+    }) as typeof fetch;
+    render(<DevPilotView />);
+
+    expect(await screen.findByText(/app - 2 finding/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Compare" })).not.toBeInTheDocument();
   });
 
   it("compares two saved scans", async () => {
