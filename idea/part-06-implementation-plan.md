@@ -457,6 +457,22 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 ---
 
+### After Phase 12: M12 DevPilot module (Wave 1A, 21 December 2026)
+
+M12 lives in its own repository (`Ppoloju/skylar-module-software-engineering`) and stays read-only and offline by default. The central adapter stays off unless `USE_MODULE_M12=1` and `SKYLAR_NETWORK_ALLOWED=1`.
+
+- [X] **Contract v1 module and read-only scan.** The module implements the frozen contract v1 on loopback, stores immutable run files, and scans repositories without running code or opening a network socket. *Check:* M12 ruff, format, mypy, 63 pytest tests and `scripts/demo.py` passed on 22 December 2026; the contract test kit is included in the suite.
+- [X] **Reports, compare, claims and next tasks.** `repo.report` returns saved JSON or Markdown, `repo.compare` groups new, resolved and persistent findings by rule and severity, and `session.analyse` and `repo.next` work on saved runs. *Check:* M12 tests cover report formats, compare grouping and analysis; the DevPilot page shows the compare summary table and rendered Markdown report.
+- [X] **Async tasks, restart persistence and cancel.** Accepted async tasks run in the background, save to `tasks.json`, survive a restart, and can be cancelled. Central routes `POST /api/modules/m12/scan/start`, `GET /api/modules/m12/tasks/{task_id}` and `POST /api/modules/m12/tasks/{task_id}/cancel` expose start, status and cancel to the page. *Check:* M12 API tests and central route, adapter and page tests pass; the page shows a Stop button while a scan runs.
+- [X] **Dependency, config, JS/TS and secret checks.** Scans compare declared dependencies with imports, validate TOML/JSON, flag YAML tab indentation, check JavaScript/TypeScript `eval` and shell calls, check Python `subprocess` with `shell=True`, unsafe `pickle`/`marshal` loads, unsafe `yaml.load` and formatted SQL, redact high-entropy secrets, and skip paths listed in `.devpilotignore`. A `.devpilot-baseline.json` file hides listed finding ids. *Check:* M12 scanner tests cover each rule, the baseline file and the skip reason `ignored_by_file`.
+- [X] **Per-file hash scan cache.** The scanner stores per-file results in `data/cache/file-cache.json` keyed by raw file-byte SHA-256 and reuses unchanged files; changed files scan again, language-specific contexts avoid needless refreshes, and shared dependency results stay correct when another file changes. *Check:* M12 cache tests prove cached files skip AST parsing, a changed file scans again, shared third-party imports survive a peer change, and a damaged cache file recovers; M12 checks passed with 60 tests.
+- [X] **Central adapter and DevPilot page.** The central API proxies M12 behind the network gate, records scan history once, accepts report and compare requests, adds a report download button, shows M12 and E03 LLM status on a Modules page, and hides report and compare controls when the module capability list omits them. *Check:* central full check passed with 792 passed and 3 skipped; frontend 58 Vitest tests and build passed; full Playwright suite passed with 24 tests (the normal DevPilot browser test uses mocked M12 routes; a separate opt-in mode runs it against the real module and passed locally with 2 tests).
+- [X] **Backup and offline bundle checks.** Central backups copy `modules/*/data` when present and verify module file hashes; `airgap_bundle.py --verify` checks bundle files against manifest hashes. *Check:* central backup and network-gate tests pass in the 787-test run.
+
+Limits: the central CI frontend job does not start the separate M12 module repository, so the browser DevPilot test mocks its routes; real-module browser checks were run locally against the module. The module cache and run data are local files, not a shared database. The real-phone Gate 12 checks and the other M01-M17 modules remain open.
+
+---
+
 ### Definition of done for any module
 
 - [] Public interface documented, with one usage example
@@ -494,8 +510,7 @@ Rule for this phase: convenience never outranks the security rules. No port forw
 
 - Part 10 status is `READY_WITH_EXPLICIT_PRECONDITIONS`.
 - Part 11 status is `FINALIZED_WITH_FINDINGS_AND_COMMITTED`.
-- The modular architecture is documented but not implemented.
-- M01-M17 remain proposed.
+- The modular architecture is documented. M12 DevPilot is implemented as a standalone module with a central adapter; the other M01-M17 modules remain proposed.
 - E01-E11 remain existing functionality boundaries.
 
 #### Implementation gate
@@ -537,4 +552,4 @@ The user resolved D1–D10 and Q2–Q12, Q15 on 18 December 2026. The full recor
 - **Q12:** M14 base first (Wave 3); SentinelMind S1–S6 later, on demand, after Phase 12 and the M14 base.
 - **Q15:** accept the code-drawn `SkylarAvatar` as the prototype substitute. Gate 6B's real-microphone exchange passed on 18 December 2026; Figma artwork (6B.1 to 6B.7) stays optional later polish with its boxes open.
 
-These answers clear the decision gate. They create no repository and change no task status. Wave 0 and contract v1 are now done (19 December 2026, see `docs/architecture/WAVE_0_FOUNDATION.md`). Implementation still waits for the user's go-ahead on the Wave 1A first slice, and the real-phone check under Gate 12 stays open.
+These answers cleared the decision gate on 18 December 2026. Wave 0 and contract v1 were done on 19 December 2026 (see `docs/architecture/WAVE_0_FOUNDATION.md`). The M12 DevPilot MVP part of the Wave 1A first slice is now implemented and its checks pass (see the M12 section after Gate 12); the remaining Wave 1A items wait for the user's go-ahead, and the real-phone check under Gate 12 stays open.

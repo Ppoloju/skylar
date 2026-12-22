@@ -65,6 +65,7 @@ from research import (
     SQLiteResearchCache,
     build_search_provider,
 )
+from research.llm_adapter import LLMAdapter
 from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
 from skylar_agents.budgets import ConcurrencyLimit, ConcurrencyLimiter, DailyBudget, day_key
@@ -1669,6 +1670,34 @@ def create_app(
                 "status": "unavailable",
                 "detail": str(exc.detail),
             }
+
+    @api.get(
+        "/api/modules/llm/health", dependencies=[Depends(require_token), Depends(general_limit)]
+    )
+    async def module_llm_health(request: Request) -> Any:
+        """Status of the optional LLM module behind the network gate."""
+        adapter = LLMAdapter(settings=request.app.state.settings)
+        if not adapter.enabled:
+            return {"enabled": False, "status": "disabled"}
+        try:
+            health = await adapter.health()
+            names: list[str] = []
+            with suppress(Exception):
+                caps = await adapter.capabilities()
+                if isinstance(caps, dict):
+                    names = [
+                        str(item.get("name"))
+                        for item in caps.get("capabilities", [])
+                        if isinstance(item, dict) and item.get("name")
+                    ]
+            return {
+                "enabled": True,
+                "health": health,
+                "compatible": health.get("version") == "0.1.0",
+                "capabilities": names,
+            }
+        except ModuleUnavailable as exc:
+            return {"enabled": True, "status": "unavailable", "detail": str(exc.detail)}
 
     @api.get("/api/modules/m12/runs", dependencies=[Depends(require_token), Depends(general_limit)])
     async def module_m12_runs(request: Request) -> Any:

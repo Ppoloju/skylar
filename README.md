@@ -33,11 +33,13 @@ One command starts both.
 - Web research. Pick Research in the composer. Answers list their source
   links and flag claims the sources do not support.
 - Five agents share a task board.
-- DevPilot (M12) scans a repository read-only. You can open saved JSON or
-  Markdown reports and compare two scans by rule and severity. It supports
-  Git-changed-only scans, dependency and config checks, high-entropy secret
-  redaction, and a `.devpilotignore` file. The page keeps a short scan history
-  and hides report and compare controls the module does not offer.
+- DevPilot (M12) scans a repository read-only. You can open and download saved
+  JSON or Markdown reports and compare two scans by rule and severity. It
+  supports Git-changed-only scans, a chosen commit range, baselines for known
+  findings, dependency, config and Python security checks, high-entropy secret
+  redaction, and `.devpilotignore`. The page keeps a short scan history and hides
+  report and compare controls the module does not offer. The Modules page shows
+  M12 and E03 LLM health, version and capabilities.
 - Doctor and network checks: `scripts/doctor.py` checks the database, token,
   Ollama and the M12 module (including its contract version) when the network
   switch is on.
@@ -160,8 +162,9 @@ export SKYLAR_BACKUP_PASSPHRASE='the passphrase'
 $env:SKYLAR_BACKUP_PASSPHRASE = 'the passphrase'
 ```
 
-Backups also copy module data folders (`modules/*/data`) when they exist, and
-`verify` checks their hashes too.
+Backups also copy module data folders (`modules/*/data`) when they exist.
+`verify` checks their hashes, and `restore` puts them back (use `--modules-root`
+to choose another folder; it refuses to overwrite unless `--force` is given).
 
 Then check the copy and put it back:
 
@@ -252,7 +255,7 @@ Run from `backend/` unless noted.
 | `uv run python scripts/backup.py backup` | Copy the database, encrypted |
 | `uv run python scripts/backup.py restore --from <folder>` | Put a copy back |
 | `uv run python scripts/doctor.py` | Offline readiness check (database, token, network checks when enabled) |
-| `uv run python scripts/airgap_bundle.py --verify --target <folder>` | Check an offline bundle's files and hashes |
+| `uv run python scripts/airgap_bundle.py --verify --target <folder>` | Check an offline bundle's files and hashes (the bundle includes module source folders) |
 | `uv run python scripts/tasks.py module-updates` | Check module repositories for updates (needs network) |
 | `npm run build` (in `frontend/`) | Build the web page |
 | `npm run e2e` (in `frontend/`) | Browser tests |

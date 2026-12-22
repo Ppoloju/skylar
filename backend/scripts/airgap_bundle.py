@@ -21,6 +21,16 @@ FILES = (
     "backend/uv.lock",
 )
 DIRS = ("backend/prompts", "frontend/dist", "voices")
+MODULE_IGNORE = shutil.ignore_patterns(
+    ".venv",
+    ".git",
+    "data",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "node_modules",
+)
 
 
 def build(target: Path) -> dict[str, object]:
@@ -39,6 +49,14 @@ def build(target: Path) -> dict[str, object]:
         source = ROOT / name
         if source.is_dir():
             shutil.copytree(source, target / name)
+            copied.append(name)
+    modules_root = ROOT / "modules"
+    if modules_root.is_dir():
+        for module in sorted(modules_root.iterdir()):
+            if not module.is_dir() or not (module / "pyproject.toml").is_file():
+                continue
+            name = f"modules/{module.name}"
+            shutil.copytree(module, target / name, ignore=MODULE_IGNORE)
             copied.append(name)
     hashes = {
         path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

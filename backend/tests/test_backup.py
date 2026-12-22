@@ -206,6 +206,44 @@ def test_a_restore_will_not_overwrite_without_force(tmp_path: Path) -> None:
     assert memories == ["Aurora ships in May."]
 
 
+def test_module_data_is_backed_up_and_restored(tmp_path: Path, monkeypatch: Any) -> None:
+    script = _script()
+    monkeypatch.setattr(script, "ROOT", tmp_path / "backend")
+    module_data = tmp_path / "modules" / "m12" / "data"
+    module_data.mkdir(parents=True)
+    (module_data / "config.json").write_text('{"ok": true}', encoding="utf-8")
+    source_db = tmp_path / "source.db"
+    import asyncio
+
+    asyncio.run(_seed(source_db))
+    folder = tmp_path / "backup"
+    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    assert "m12" in manifest["modules"]
+    restored_db = tmp_path / "restored.db"
+    restored_modules = tmp_path / "restored-modules"
+    script.restore(
+        folder,
+        database_url=_url(restored_db),
+        passphrase=PASSPHRASE,
+        modules_root=restored_modules,
+    )
+    assert (restored_modules / "m12" / "data" / "config.json").read_text("utf-8") == '{"ok": true}'
+    with pytest.raises(FileExistsError):
+        script.restore(
+            folder,
+            database_url=_url(tmp_path / "another.db"),
+            passphrase=PASSPHRASE,
+            modules_root=restored_modules,
+        )
+    script.restore(
+        folder,
+        database_url=_url(tmp_path / "third.db"),
+        passphrase=PASSPHRASE,
+        modules_root=restored_modules,
+        force=True,
+    )
+
+
 def test_the_manifest_names_where_documents_live(tmp_path: Path) -> None:
     script = _script()
     source_db = tmp_path / "source.db"

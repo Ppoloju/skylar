@@ -208,6 +208,21 @@ export function DevPilotView() {
     }
   }
 
+  function downloadReport() {
+    if (!report) return;
+    const markdown = report.format === "markdown";
+    const text = markdown
+      ? String(report.report ?? "")
+      : JSON.stringify(report.report ?? report, null, 2);
+    const blob = new Blob([text], { type: markdown ? "text/markdown" : "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `devpilot-${report.run_id}.${markdown ? "md" : "json"}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function runCompare() {
     setCompareError("");
     try {
@@ -294,7 +309,14 @@ export function DevPilotView() {
             </button>
               </div>
               {reportError ? <p className="error">{reportError}</p> : null}
-              {report ? <ReportBody report={report} /> : null}
+              {report ? (
+                <>
+                  <button type="button" onClick={downloadReport}>
+                    Download report
+                  </button>
+                  <ReportBody report={report} />
+                </>
+              ) : null}
             </>
           ) : null}
 

@@ -273,12 +273,37 @@ def verify(source: Path, passphrase: str | None = None) -> dict[str, Any]:
     return manifest
 
 
+def restore_modules(
+    source: Path,
+    manifest: dict[str, Any],
+    *,
+    modules_root: Path | None = None,
+    force: bool = False,
+) -> list[Path]:
+    """Put module data folders back, refusing to overwrite existing files."""
+    root = modules_root or (ROOT.parent / "modules")
+    restored: list[Path] = []
+    for module_name, files in (manifest.get("modules") or {}).items():
+        if not isinstance(files, dict):
+            continue
+        for relative in files:
+            origin = source / "modules" / module_name / relative
+            destination = root / module_name / "data" / relative
+            if destination.exists() and not force:
+                raise FileExistsError(f"{destination} already exists; pass --force to replace it")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(origin, destination)
+            restored.append(destination)
+    return restored
+
+
 def restore(
     source: Path,
     *,
     database_url: str | None = None,
     force: bool = False,
     passphrase: str | None = None,
+    modules_root: Path | None = None,
 ) -> Path:
     """Put the backup back where the URL points, or somewhere else with `database_url`."""
     manifest = verify(source, passphrase)
@@ -295,6 +320,7 @@ def restore(
             raise FileExistsError(f"{path} already exists; pass --force to replace it")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(plain)
+        restore_modules(source, manifest, modules_root=modules_root, force=force)
         return path
     if shutil.which("pg_restore") is None:
         raise RuntimeError("this is a PostgreSQL backup and pg_restore is not on PATH")
@@ -310,6 +336,7 @@ def restore(
         )
     finally:
         dump.unlink(missing_ok=True)
+    restore_modules(source, manifest, modules_root=modules_root, force=force)
     return Path(url)
 
 
@@ -349,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
     put.add_argument("--from", dest="source", type=Path, required=True)
     put.add_argument("--database-url", default=None)
     put.add_argument("--force", action="store_true")
+    put.add_argument("--modules-root", type=Path, default=None)
 
     options = parser.parse_args(argv)
     if options.command == "backup":
@@ -382,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
         database_url=options.database_url,
         force=options.force,
         passphrase=passphrase,
+        modules_root=options.modules_root,
     )
     print(f"restored: {target}")
     return 0

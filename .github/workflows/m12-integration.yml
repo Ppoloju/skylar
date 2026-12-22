@@ -1,0 +1,54 @@
+# Real M12 module browser check. Enable with repository variable
+# M12_INTEGRATION_ENABLED=true and, if the module repo is private, a
+# M12_CHECKOUT_TOKEN secret that can read it.
+name: M12 integration
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  devpilot:
+    if: ${{ vars.M12_INTEGRATION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check out the M12 module
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Ppoloju/skylar-module-software-engineering
+          path: modules/skylar-module-software-engineering
+          token: ${{ secrets.M12_CHECKOUT_TOKEN || github.token }}
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: "0.11.19"
+          enable-cache: true
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Python projects
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Install M12 module
+        run: uv sync --frozen
+        working-directory: modules/skylar-module-software-engineering
+
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: DevPilot against the real module
+        run: SKYLAR_E2E_REAL_M12=1 SKYLAR_E2E_PORT=8100 SKYLAR_E2E_M12_PORT=8824 npx playwright test e2e/devpilot.spec.ts
+        working-directory: frontend

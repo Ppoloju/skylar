@@ -40,6 +40,14 @@ def main() -> int:
     directory = Path(tempfile.mkdtemp(prefix="skylar-e2e-"))
     token = os.environ.get("SKYLAR_E2E_TOKEN", "e2e-token-0123456789abcdef01234567")
     port = int(os.environ.get("SKYLAR_E2E_PORT", "8000"))
+    extra: dict[str, object] = {}
+    if os.environ.get("SKYLAR_E2E_REAL_M12") == "1":
+        extra = {
+            "network_allowed": True,
+            "use_module_m12": True,
+            "m12_base_url": os.environ.get("SKYLAR_E2E_M12_URL", "http://127.0.0.1:8823"),
+            "m12_token": token,
+        }
     settings = Settings(
         provider="fake",
         model="fake-1",
@@ -47,6 +55,7 @@ def main() -> int:
         database_url=f"sqlite+aiosqlite:///{(directory / 'e2e.db').as_posix()}",
         rate_limit_per_minute=1000,
         chat_rate_limit_per_minute=1000,
+        **extra,  # type: ignore[arg-type]
     )
 
     async def prepare() -> None:
