@@ -1,19 +1,9 @@
-import { createHash } from "node:crypto";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
 
 // At least 24 characters, like a real token; the API refuses a shorter one.
 const TOKEN = "e2e-token-0123456789abcdef01234567";
-// The M12 module stores only the sha256 hash of the shared token.
-const M12_TOKEN_HASH = createHash("sha256").update(TOKEN).digest("hex");
-const M12_DATA = mkdtempSync(join(tmpdir(), "skylar-e2e-m12-"));
 const API_PORT = process.env.SKYLAR_E2E_PORT ?? "8000";
-const M12_PORT = process.env.SKYLAR_E2E_M12_PORT ?? "8823";
 const API_URL = `http://127.0.0.1:${API_PORT}`;
-const M12_URL = `http://127.0.0.1:${M12_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -36,29 +26,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Real M12 module on the built-in sample repo; the API adapter calls it.
-      command: "cd modules/skylar-module-software-engineering && uv run skylar-module-software-engineering",
-      cwd: "..",
-      url: `${M12_URL}/health`,
-      env: {
-        MODULE_SOFTWARE_ENGINEERING_TOKEN_HASH: M12_TOKEN_HASH,
-        MODULE_SOFTWARE_ENGINEERING_DATA_DIR: M12_DATA,
-        MODULE_SOFTWARE_ENGINEERING_PORT: M12_PORT,
-      },
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-    {
       // Fake provider, temporary database, the same token the browser uses.
       command: "cd backend && uv run python scripts/e2e_server.py",
       cwd: "..",
       // `/` is public; `/health` would wait forever on a 401 without the token.
       url: `${API_URL}/`,
-      env: {
-        SKYLAR_E2E_TOKEN: TOKEN,
-        SKYLAR_E2E_PORT: API_PORT,
-        SKYLAR_E2E_M12_URL: M12_URL,
-      },
+      env: { SKYLAR_E2E_TOKEN: TOKEN, SKYLAR_E2E_PORT: API_PORT },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

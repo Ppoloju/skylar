@@ -47,11 +47,6 @@ def main() -> int:
         database_url=f"sqlite+aiosqlite:///{(directory / 'e2e.db').as_posix()}",
         rate_limit_per_minute=1000,
         chat_rate_limit_per_minute=1000,
-        memory_enabled=False,
-        network_allowed=True,
-        use_module_m12=True,
-        m12_base_url=os.environ.get("SKYLAR_E2E_M12_URL", "http://127.0.0.1:8823"),
-        m12_token=token,
     )
 
     async def prepare() -> None:

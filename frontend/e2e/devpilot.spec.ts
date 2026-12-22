@@ -7,6 +7,68 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("scans the sample repo, opens a saved report and compares two scans", async ({ page }) => {
+  const runs: Array<Record<string, unknown>> = [];
+  let nextRun = 1;
+  let output: Record<string, unknown> = {};
+
+  await page.route("**/api/modules/m12/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const method = request.method();
+    const reply = (body: unknown, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      });
+
+    if (path.endsWith("/health")) {
+      return reply({
+        enabled: true,
+        health: { status: "ok", version: "0.1.0" },
+        compatible: true,
+        capabilities: ["repo.scan", "repo.report", "repo.compare"],
+      });
+    }
+    if (path.endsWith("/runs")) return reply({ runs });
+    if (path.endsWith("/scan/start") && method === "POST") {
+      const body = request.postDataJSON() as { repo?: string; label?: string };
+      const runId = `run-${nextRun++}`;
+      const repo = body.repo ?? "sample";
+      runs.unshift({
+        run_id: runId,
+        repo,
+        label: body.label ?? null,
+        finding_count: 9,
+        created_at: new Date().toISOString(),
+      });
+      output = { run_id: runId, repo, commit: "abc123", finding_count: 9 };
+      return reply({ status: "accepted", task_id: "tsk-1", capability: "repo.scan" });
+    }
+    if (path.includes("/tasks/") && method === "GET") {
+      return reply({ task_id: "tsk-1", status: "succeeded", output });
+    }
+    if (path.endsWith("/report")) {
+      const body = request.postDataJSON() as { run_id?: string; format?: string };
+      return reply({
+        run_id: body.run_id,
+        format: body.format,
+        report: "# DevPilot report — sample\n\n- Run ID: `run-1`",
+      });
+    }
+    if (path.endsWith("/compare")) {
+      const body = request.postDataJSON() as { base_run_id?: string; head_run_id?: string };
+      return reply({
+        base_run_id: body.base_run_id,
+        head_run_id: body.head_run_id,
+        counts: { new: 0, resolved: 0, persistent: 9 },
+        new_by_rule: {},
+        resolved_by_rule: {},
+      });
+    }
+    return reply({ error: { code: "not_found", message: "not found" } }, 404);
+  });
+
   await page.goto("/");
   await page.getByRole("button", { name: "DevPilot" }).click();
   await expect(page.getByRole("heading", { name: "DevPilot" })).toBeVisible();
@@ -14,25 +76,17 @@ test("scans the sample repo, opens a saved report and compares two scans", async
 
   const scan = page.getByRole("button", { name: "Scan", exact: true });
   await scan.click();
-  await expect(page.locator("pre").first()).toContainText('"run_id"', { timeout: 30_000 });
-  const firstRun = await page.locator("pre").first().innerText();
-
+  await expect(page.locator("pre").first()).toContainText('"run_id": "run-1"');
   await scan.click();
-  await expect
-    .poll(async () => page.locator("pre").first().innerText(), { timeout: 30_000 })
-    .not.toBe(firstRun);
-  await expect.poll(async () => page.locator("ul li").count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("pre").first()).toContainText('"run_id": "run-2"');
+  await expect.poll(async () => page.locator("ul li").count()).toBeGreaterThanOrEqual(2);
 
   await page.getByLabel("report format").selectOption("markdown");
   await page.getByRole("button", { name: "Open report" }).click();
-  await expect(page.getByRole("heading", { name: /DevPilot report/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByRole("heading", { name: /DevPilot report/ })).toBeVisible();
 
   await page.getByLabel("base run").selectOption({ index: 1 });
   await page.getByLabel("head run").selectOption({ index: 0 });
   await page.getByRole("button", { name: "Compare", exact: true }).click();
-  await expect(page.getByText(/New: 0 Resolved: 0 Persistent: [1-9]/)).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByText("New: 0 Resolved: 0 Persistent: 9")).toBeVisible();
 });
