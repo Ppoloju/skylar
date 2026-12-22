@@ -33,10 +33,11 @@ One command starts both.
 - Web research. Pick Research in the composer. Answers list their source
   links and flag claims the sources do not support.
 - Five agents share a task board.
-- DevPilot (M12) scans a repository read-only, opens saved JSON or Markdown
-  reports, compares scans by rule and severity, supports Git-changed-only
-  scans, checks declared dependencies and config files, and keeps a short scan
-  history in the page.
+- DevPilot (M12) scans a repository read-only. You can open saved JSON or
+  Markdown reports and compare two scans by rule and severity. It supports
+  Git-changed-only scans, dependency and config checks, high-entropy secret
+  redaction, and a `.devpilotignore` file. The page keeps a short scan history
+  and hides report and compare controls the module does not offer.
 - Doctor and network checks: `scripts/doctor.py` checks the database, token,
   Ollama and the M12 module (including its contract version) when the network
   switch is on.
@@ -159,6 +160,9 @@ export SKYLAR_BACKUP_PASSPHRASE='the passphrase'
 $env:SKYLAR_BACKUP_PASSPHRASE = 'the passphrase'
 ```
 
+Backups also copy module data folders (`modules/*/data`) when they exist, and
+`verify` checks their hashes too.
+
 Then check the copy and put it back:
 
 ```bash
@@ -248,6 +252,7 @@ Run from `backend/` unless noted.
 | `uv run python scripts/backup.py backup` | Copy the database, encrypted |
 | `uv run python scripts/backup.py restore --from <folder>` | Put a copy back |
 | `uv run python scripts/doctor.py` | Offline readiness check (database, token, network checks when enabled) |
+| `uv run python scripts/airgap_bundle.py --verify --target <folder>` | Check an offline bundle's files and hashes |
 | `uv run python scripts/tasks.py module-updates` | Check module repositories for updates (needs network) |
 | `npm run build` (in `frontend/`) | Build the web page |
 | `npm run e2e` (in `frontend/`) | Browser tests |
