@@ -42,7 +42,8 @@ One command starts both.
   and hides report and compare controls the module does not offer. The Modules
   page shows M12 and E03 LLM health, version and capabilities. The real M12
   browser workflow runs on every push and pull request; set `M12_CHECKOUT_TOKEN`
-  if the module repository is private. The M12 token commands support rotation,
+  if the module repository is private. Without the secret, the job skips the
+  real check and stays green. The M12 token commands support rotation,
   revocation and a local audit trail.
 - Doctor and network checks: `scripts/doctor.py` checks the database, token,
   Ollama and the M12 module (including its contract version) when the network
