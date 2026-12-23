@@ -67,10 +67,14 @@ One command starts both.
   plain tokens stay in the protected runtime file and are never returned.
 - Load the module registry from `config/modules.yaml`: `load_registry` accepts
   only SHA-256 `auth.token_hash` values and refuses plain token fields without
-  echoing values. `start_module` reads the protected runtime token and injects
-  it into the child environment as `SKYLAR_MODULE_<ID>_TOKEN`; it is never put
-  on the process command line, and central secrets and other module tokens are
-  removed from the child environment.
+  echoing values. It also rejects credentials or a query or fragment in a URL,
+  plain HTTP off loopback, paths outside `SKYLAR_HOME/modules/<id>`, non-finite
+  limits and a non-integer version. `start_module` reads the protected runtime
+  token and injects it into the child environment as `SKYLAR_MODULE_<ID>_TOKEN`;
+  it is never put on the process command line. All central `SKYLAR_*` settings,
+  provider keys, `DATABASE_URL` and inherited module token variables are removed
+  from the child environment; a disabled module or a record without a token
+  hash is refused.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat
   data. It needs a secure origin (HTTPS or localhost) and the backend must

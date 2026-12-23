@@ -23,11 +23,12 @@ __all__ = ["ModuleProcessError", "build_module_env", "start_module"]
 
 log = logging.getLogger("skylar.modules.process")
 
-_CENTRAL_SECRET_KEYS = (
-    "SKYLAR_ACCESS_TOKEN",
-    "SKYLAR_BACKUP_PASSPHRASE",
-    "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY",
+_CENTRAL_SECRET_KEYS = frozenset(
+    {
+        "DATABASE_URL",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    }
 )
 
 
@@ -35,7 +36,19 @@ class ModuleProcessError(RuntimeError):
     """Raised when a module process cannot be prepared or started."""
 
 
+def _is_central_key(key: str) -> bool:
+    return key in _CENTRAL_SECRET_KEYS or key.startswith("SKYLAR_")
+
+
+def _is_module_token_key(key: str) -> bool:
+    return key.startswith("MODULE_") and (key.endswith("_TOKEN") or key.endswith("_TOKEN_HASH"))
+
+
 def _runtime_token(record: ModuleRecord, token_dir: Path) -> str:
+    if not record.enabled:
+        raise ModuleProcessError(f"module {record.id} is disabled")
+    if not record.auth.token_hash:
+        raise ModuleProcessError(f"module {record.id} has no registry token_hash")
     token = read_runtime_token(token_dir, record.id)
     if token is None:
         raise ModuleProcessError(
@@ -43,7 +56,7 @@ def _runtime_token(record: ModuleRecord, token_dir: Path) -> str:
         )
     if not token:
         raise ModuleProcessError(f"module {record.id} token is cleared or revoked")
-    if record.auth.token_hash and not verify_module_token(token, record.auth.token_hash):
+    if not verify_module_token(token, record.auth.token_hash):
         raise ModuleProcessError(
             f"module {record.id} runtime token does not match registry token_hash"
         )
@@ -59,15 +72,16 @@ def build_module_env(
 ) -> dict[str, str]:
     """Build the child environment with only this module's token injected."""
     env = dict(os.environ if base_env is None else base_env)
+    for key in list(env):
+        if _is_module_token_key(key):
+            env.pop(key, None)
     if record.start is not None and record.start.env_file is not None:
         try:
             load_env_file(record.start.env_file, env=env)
         except OSError as error:
             raise ModuleProcessError(f"could not read env file for module {record.id}") from error
     for key in list(env):
-        if key in _CENTRAL_SECRET_KEYS or (
-            key.startswith("SKYLAR_MODULE_") and key.endswith("_TOKEN")
-        ):
+        if _is_central_key(key):
             env.pop(key, None)
     env[record.auth.token_env] = _runtime_token(record, token_dir)
     return env

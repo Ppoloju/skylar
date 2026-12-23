@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -144,6 +145,51 @@ def test_registry_rejects_plain_token_and_bad_hash_without_echo(tmp_path: Path) 
         load_registry(path, skylar_home=tmp_path)
 
 
+def test_registry_rejects_unsafe_urls_paths_version_and_limits(tmp_path: Path) -> None:
+    def reject(config: dict[str, Any], match: str, name: str) -> None:
+        path = _write_config(tmp_path / f"{name}.yaml", config)
+        with pytest.raises(ModuleRegistryError, match=match):
+            load_registry(path, skylar_home=tmp_path)
+
+    for name, url, match in (
+        ("credentials", "http://user:secret@127.0.0.1:8801", "credentials"),
+        ("query", "http://127.0.0.1:8801/?x=1", "query or fragment"),
+        ("plain-remote", "http://example.org:8801", "loopback"),
+        ("bad-port", "http://127.0.0.1:notaport", "http or https URL"),
+    ):
+        config = _config()
+        config["modules"][0]["base_url"] = url
+        reject(config, match, name)
+
+    outside_dir = _config()
+    outside_dir["modules"][0]["start"]["working_dir"] = "${SKYLAR_HOME}/modules/../outside"
+    reject(outside_dir, "must stay under", "outside-dir")
+
+    outside_env = _config()
+    outside_env["modules"][0]["start"]["env_file"] = (
+        "${SKYLAR_HOME}/modules/example/../../secret.env"
+    )
+    reject(outside_env, "must stay under", "outside-env")
+
+    bool_version = _config()
+    bool_version["version"] = True
+    reject(bool_version, "must be 1", "bool-version")
+
+    nan_timeout = _config()
+    nan_timeout["modules"][0]["limits"]["timeout_s"] = float("nan")
+    reject(nan_timeout, "number greater than zero", "nan-timeout")
+
+    https_config = _config()
+    https_config["modules"][0]["base_url"] = "https://example.org:8801"
+    https_config["modules"][0]["start"]["working_dir"] = "${SKYLAR_HOME}/modules/example/subdir"
+    path = _write_config(tmp_path / "https.yaml", https_config)
+    record = load_registry(path, skylar_home=tmp_path).get("example")
+    assert record is not None
+    assert record.base_url == "https://example.org:8801"
+    assert record.start is not None
+    assert record.start.working_dir == tmp_path / "modules" / "example" / "subdir"
+
+
 def test_registry_rejects_bad_shape_duplicates_and_bad_yaml_without_echo(
     tmp_path: Path,
 ) -> None:
@@ -184,6 +230,7 @@ def test_start_module_injects_token_only_in_child_environment(
     env_dir.mkdir(parents=True)
     (env_dir / ".env").write_text(
         "MODULE_EXAMPLE_MODE=standalone\n"
+        "MODULE_EXAMPLE_TOKEN_HASH=module-own-hash\n"
         "SKYLAR_ACCESS_TOKEN=from-module-env-0123456789\n"
         "SKYLAR_MODULE_M12_TOKEN=from-module-env-0123456789\n",
         encoding="utf-8",
@@ -200,9 +247,12 @@ def test_start_module_injects_token_only_in_child_environment(
     monkeypatch.setattr("skylar_api.modules.process.subprocess.Popen", fake_popen)
     base_env = {
         "PATH": os.environ.get("PATH", ""),
+        "DATABASE_URL": "postgresql://user:db-secret@127.0.0.1/skylar",
         "SKYLAR_ACCESS_TOKEN": "central-master-secret-0123456789",
         "SKYLAR_BACKUP_PASSPHRASE": "backup-secret-0123456789",
+        "SKYLAR_PROVIDER": "fake",
         "OPENAI_API_KEY": "sk-central-secret",
+        "MODULE_LLM_TOKEN_HASH": "other-module-hash",
         "SKYLAR_MODULE_M12_TOKEN": "another-module-token-0123456789",
         "SKYLAR_MODULE_OTHER_TOKEN": "other-module-token-0123456789",
     }
@@ -216,9 +266,13 @@ def test_start_module_injects_token_only_in_child_environment(
     child_env = captured["env"]
     assert child_env["SKYLAR_MODULE_EXAMPLE_TOKEN"] == TOKEN
     assert child_env["MODULE_EXAMPLE_MODE"] == "standalone"
+    assert child_env["MODULE_EXAMPLE_TOKEN_HASH"] == "module-own-hash"
+    assert "DATABASE_URL" not in child_env
     assert "SKYLAR_ACCESS_TOKEN" not in child_env
     assert "SKYLAR_BACKUP_PASSPHRASE" not in child_env
+    assert "SKYLAR_PROVIDER" not in child_env
     assert "OPENAI_API_KEY" not in child_env
+    assert "MODULE_LLM_TOKEN_HASH" not in child_env
     assert "SKYLAR_MODULE_M12_TOKEN" not in child_env
     assert "SKYLAR_MODULE_OTHER_TOKEN" not in child_env
     assert TOKEN not in str(captured["cwd"])
@@ -275,6 +329,18 @@ def test_start_module_errors_do_not_include_token_or_hash(
     assert "does not match" in message
     for secret in (TOKEN, TOKEN_HASH, other, other_hash):
         assert secret not in message
+
+    disabled_config = _config()
+    disabled_config["modules"][0]["enabled"] = False
+    disabled_path = _write_config(tmp_path / "disabled.yaml", disabled_config)
+    disabled = load_registry(disabled_path, skylar_home=tmp_path).get("example")
+    assert disabled is not None
+    with pytest.raises(ModuleProcessError, match="disabled"):
+        start_module(disabled, token_dir=token_dir)
+
+    no_hash = replace(record, auth=replace(record.auth, token_hash=""))
+    with pytest.raises(ModuleProcessError, match="no registry token_hash"):
+        start_module(no_hash, token_dir=token_dir)
 
     clear_runtime_token(token_dir, "example")
     with pytest.raises(ModuleProcessError) as caught:
@@ -335,9 +401,6 @@ async def test_no_token_or_hash_leaks_in_logs_api_responses_or_error_envelopes(
 
     assert "module process failed to start" in log_text
     error_text = str(caught.value)
-    for text in (log_text, error_text):
-        assert TOKEN not in text
-        assert TOKEN_HASH not in text
     lines = [json.loads(line) for line in log_text.splitlines() if line]
     assert lines[0]["module_id"] == "example"
 
@@ -347,8 +410,6 @@ async def test_no_token_or_hash_leaks_in_logs_api_responses_or_error_envelopes(
     with pytest.raises(ModuleRegistryError) as registry_error:
         load_registry(bad_path, skylar_home=tmp_path)
     registry_text = str(registry_error.value)
-    assert TOKEN not in registry_text
-    assert TOKEN_HASH not in registry_text
 
     settings = settings_factory()
     await prepare_database(settings.db_url)
@@ -364,11 +425,9 @@ async def test_no_token_or_hash_leaks_in_logs_api_responses_or_error_envelopes(
     client = TestClient(create_app(settings), headers=AUTH)
     response = client.get("/api/audit?limit=20")
     assert response.status_code == 200
-    audit_text = response.text
-    assert live not in audit_text
-    assert rotated["token_hash"] not in audit_text
-
     denied = client.get("/api/messages", headers={"Authorization": f"Bearer {TOKEN}"})
     assert denied.status_code == 401
-    assert TOKEN not in denied.text
-    assert TOKEN_HASH not in denied.text
+    secrets = (TOKEN, TOKEN_HASH, live, rotated["token_hash"])
+    for text in (log_text, error_text, registry_text, response.text, denied.text):
+        for secret in secrets:
+            assert secret not in text

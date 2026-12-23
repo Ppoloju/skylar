@@ -8,6 +8,8 @@ the offending value in the error message.
 
 from __future__ import annotations
 
+import ipaddress
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -174,7 +176,12 @@ def _integer(data: dict[str, Any], name: str, path: str, default: int, *, minimu
 
 def _positive_number(data: dict[str, Any], name: str, path: str, default: float) -> float:
     value = data.get(name, default)
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
         raise ModuleRegistryError(f"{path}.{name}: must be a number greater than zero")
     return float(value)
 
@@ -192,11 +199,29 @@ def _string_list(data: dict[str, Any], name: str, path: str) -> tuple[str, ...]:
 
 
 def _expand_path(value: str, path: str, home: Path) -> Path:
-    expanded = value.strip().replace("${SKYLAR_HOME}", str(home))
+    expanded = value.replace("${SKYLAR_HOME}", str(home))
     if not expanded:
         raise ModuleRegistryError(f"{path}: must be a non-empty path")
     candidate = Path(expanded)
     return candidate if candidate.is_absolute() else home / candidate
+
+
+def _module_path(value: str, path: str, home: Path, module_id: str) -> Path:
+    candidate = _expand_path(value, path, home)
+    root = (home / "modules" / module_id).resolve()
+    resolved = candidate.resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ModuleRegistryError(f"{path}: must stay under SKYLAR_HOME/modules/{module_id}")
+    return candidate
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def _default_token_env(module_id: str) -> str:
@@ -204,7 +229,7 @@ def _default_token_env(module_id: str) -> str:
     return f"SKYLAR_MODULE_{cleaned}_TOKEN"
 
 
-def _parse_start(data: dict[str, Any], path: str, home: Path) -> ModuleStart:
+def _parse_start(data: dict[str, Any], path: str, home: Path, module_id: str) -> ModuleStart:
     _only_fields(
         data,
         {"command", "working_dir", "on_demand", "idle_stop_s", "heavy", "env_file"},
@@ -218,9 +243,13 @@ def _parse_start(data: dict[str, Any], path: str, home: Path) -> ModuleStart:
         if not isinstance(item, str) or not item.strip():
             raise ModuleRegistryError(f"{path}.command: each entry must be a non-empty string")
         command.append(item)
-    working_dir = _expand_path(_text(data, "working_dir", path), f"{path}.working_dir", home)
+    working_dir = _module_path(
+        _text(data, "working_dir", path), f"{path}.working_dir", home, module_id
+    )
     env_raw = _optional_text(data, "env_file", path)
-    env_file = _expand_path(env_raw, f"{path}.env_file", home) if env_raw is not None else None
+    env_file = (
+        _module_path(env_raw, f"{path}.env_file", home, module_id) if env_raw is not None else None
+    )
     return ModuleStart(
         command=tuple(command),
         working_dir=working_dir,
@@ -311,14 +340,28 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
     if transport != "http":
         raise ModuleRegistryError(f"{path}.transport: only http is supported")
     base_url = _text(data, "base_url", path).rstrip("/")
-    parts = urlsplit(base_url)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
+    if any(char.isspace() for char in base_url):
         raise ModuleRegistryError(f"{path}.base_url: must be an http or https URL")
+    try:
+        parts = urlsplit(base_url)
+        port = parts.port
+    except ValueError:
+        raise ModuleRegistryError(f"{path}.base_url: must be an http or https URL") from None
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ModuleRegistryError(f"{path}.base_url: must be an http or https URL")
+    if parts.username is not None or parts.password is not None:
+        raise ModuleRegistryError(f"{path}.base_url: must not include credentials")
+    if parts.query or parts.fragment:
+        raise ModuleRegistryError(f"{path}.base_url: must not include a query or fragment")
+    if parts.scheme == "http" and not _is_loopback_host(parts.hostname):
+        raise ModuleRegistryError(f"{path}.base_url: plain http is only allowed on loopback")
+    if port is not None and port < 1:
+        raise ModuleRegistryError(f"{path}.base_url: port must be between 1 and 65535")
     auth_data = _mapping(data.get("auth"), f"{path}.auth")
     auth = _parse_auth(auth_data, f"{path}.auth", module_id, enabled)
     raw_start = data.get("start")
     start = (
-        _parse_start(_mapping(raw_start, f"{path}.start"), f"{path}.start", home)
+        _parse_start(_mapping(raw_start, f"{path}.start"), f"{path}.start", home, module_id)
         if raw_start is not None
         else None
     )
@@ -351,7 +394,7 @@ def load_registry(path: Path | None = None, *, skylar_home: Path | None = None) 
         raise ModuleRegistryError(f"module registry file not found: {target}")
     try:
         text = target.read_text(encoding="utf-8")
-    except OSError as error:
+    except (OSError, UnicodeError) as error:
         raise ModuleRegistryError("could not read module registry file") from error
     try:
         loaded: Any = yaml.safe_load(text)
@@ -362,7 +405,7 @@ def load_registry(path: Path | None = None, *, skylar_home: Path | None = None) 
     data = _mapping(loaded if loaded is not None else {}, "registry")
     _only_fields(data, {"version", "modules"}, "registry")
     version = data.get("version")
-    if version != 1:
+    if isinstance(version, bool) or not isinstance(version, int) or version != 1:
         raise ModuleRegistryError("registry.version: must be 1")
     raw_modules = data.get("modules")
     if not isinstance(raw_modules, list):
