@@ -135,6 +135,56 @@ async def test_llm_adapter_uses_rotated_runtime_token(settings_factory: Any) -> 
 
 
 @pytest.mark.asyncio
+async def test_rotation_syncs_hash_only_store_for_m12_and_llm(settings_factory: Any) -> None:
+    settings = settings_factory()
+    await prepare_database(settings.db_url)
+    database = Database(settings.db_url)
+    service = ModuleTokenService(database, settings.module_token_dir, settings.module_data_dirs)
+    try:
+        for module_id in ("m12", "llm"):
+            data_dir = settings.module_data_dirs[module_id]
+            await service.rotate(module_id, "sync-1")
+            first = read_runtime_token(settings.module_token_dir, module_id)
+            assert first
+            store = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))
+            assert store["tokens"][0]["label"] == "sync-1"
+            assert store["tokens"][0]["hash"] == hash_module_token(first)
+            assert store["tokens"][0]["status"] == "active"
+            assert first not in json.dumps(store)
+
+            await service.rotate(module_id, "sync-2")
+            second = read_runtime_token(settings.module_token_dir, module_id)
+            assert second and second != first
+            rows = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))["tokens"]
+            assert {(row["label"], row["status"]) for row in rows} == {
+                ("sync-1", "retiring"),
+                ("sync-2", "active"),
+            }
+            assert first not in json.dumps(rows)
+            assert second not in json.dumps(rows)
+
+            await service.revoke(module_id, "sync-1")
+            rows = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))["tokens"]
+            assert {(row["label"], row["status"]) for row in rows} == {
+                ("sync-1", "revoked"),
+                ("sync-2", "active"),
+            }
+            await service.revoke(module_id, "sync-2")
+            rows = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))["tokens"]
+            assert {row["status"] for row in rows} == {"revoked"}
+
+            audit_text = (data_dir / "token-audit.jsonl").read_text(encoding="utf-8")
+            assert '"action": "rotate"' in audit_text
+            assert '"action": "revoke"' in audit_text
+            assert first not in audit_text
+            assert second not in audit_text
+            assert hash_module_token(first) not in audit_text
+            assert hash_module_token(second) not in audit_text
+    finally:
+        await database.dispose()
+
+
+@pytest.mark.asyncio
 async def test_rotation_rejects_duplicate_or_bad_labels(settings_factory: Any) -> None:
     settings = settings_factory()
     await prepare_database(settings.db_url)
@@ -188,6 +238,8 @@ def test_module_tokens_cli_rotates_lists_revokes_and_audits(tmp_path: Path) -> N
     }
     env["SKYLAR_DATABASE"] = str(db_path)
     env["SKYLAR_MODULE_TOKEN_DIR"] = str(token_dir)
+    env["SKYLAR_MODULE_M12_DATA_DIR"] = str(tmp_path / "m12-data")
+    env["SKYLAR_MODULE_LLM_DATA_DIR"] = str(tmp_path / "llm-data")
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -205,6 +257,13 @@ def test_module_tokens_cli_rotates_lists_revokes_and_audits(tmp_path: Path) -> N
     assert token and token not in rotated.stdout
     assert hash_module_token(token) in rotated.stdout
 
+    module_store = tmp_path / "m12-data" / "tokens.json"
+    assert module_store.is_file()
+    stored_store = json.loads(module_store.read_text(encoding="utf-8"))
+    assert stored_store["tokens"][0]["hash"] == hash_module_token(token)
+    assert stored_store["tokens"][0]["status"] == "active"
+    assert token not in module_store.read_text(encoding="utf-8")
+
     listing = run("list", "--module", "m12")
     assert listing.returncode == 0
     assert "cli-1" in listing.stdout
@@ -220,6 +279,14 @@ def test_module_tokens_cli_rotates_lists_revokes_and_audits(tmp_path: Path) -> N
     assert revoked.returncode == 0
     assert read_runtime_token(token_dir, "m12") == ""
     assert token not in revoked.stdout
+    revoked_store = json.loads(module_store.read_text(encoding="utf-8"))
+    assert revoked_store["tokens"][0]["status"] == "revoked"
+    assert token not in module_store.read_text(encoding="utf-8")
+    module_audit = (tmp_path / "m12-data" / "token-audit.jsonl").read_text(encoding="utf-8")
+    assert '"action": "rotate"' in module_audit
+    assert '"action": "revoke"' in module_audit
+    assert token not in module_audit
+    assert hash_module_token(token) not in module_audit
     assert run("revoke", "--module", "m12", "--label", "missing").returncode == 1
 
 

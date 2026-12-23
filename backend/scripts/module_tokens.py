@@ -7,8 +7,11 @@
 
 The new plain token is written to the ignored runtime token file
 (SKYLAR_MODULE_TOKEN_DIR, default backend/data/module-tokens) with mode 0600.
-The central database stores only its SHA-256 hash. The plain token is never
-printed; `rotate` prints the hash once so the module side can accept it.
+The central database stores only its SHA-256 hash. For m12 and llm the same
+hash is synced into the module data directory's hash-only tokens.json and
+token-audit.jsonl, so rotation is accepted and revocation returns 401 without a
+manual second step. The plain token is never printed; `rotate` prints the hash
+once for auditing.
 """
 
 from __future__ import annotations
@@ -49,7 +52,7 @@ async def _run(argv: list[str]) -> int:
     settings = Settings.from_env()
     url = options.database_url or settings.db_url
     database = Database(url)
-    service = ModuleTokenService(database, settings.module_token_dir)
+    service = ModuleTokenService(database, settings.module_token_dir, settings.module_data_dirs)
     try:
         if options.command == "rotate":
             result = await service.rotate(options.module, options.label)
@@ -61,9 +64,12 @@ async def _run(argv: list[str]) -> int:
             print(
                 f"runtime token file: {settings.module_token_dir / (result['module_id'] + '.json')}"
             )
+            if result["module_id"] in settings.module_data_dirs:
+                data_dir = settings.module_data_dirs[result["module_id"]]
+                print(f"module token store: {data_dir / 'tokens.json'}")
             print(
-                "Plain token was not printed. Add token_hash to the module side "
-                "and revoke old labels."
+                "Plain token was not printed. The module store now accepts the new "
+                "hash; revoke old labels after the switch."
             )
             return 0
         if options.command == "revoke":

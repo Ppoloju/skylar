@@ -32,6 +32,8 @@ def settings_factory(tmp_path: Path) -> Callable[..., Settings]:
             # Memory tests must not need Ollama: same interface, no network.
             "embedding_provider": "hashing",
             "module_token_dir": str(tmp_path / "module-tokens"),
+            "m12_data_dir": str(tmp_path / "m12-data"),
+            "llm_data_dir": str(tmp_path / "llm-data"),
             # High limits by default; the tests that check limits lower them.
             "rate_limit_per_minute": 1000,
             "chat_rate_limit_per_minute": 1000,

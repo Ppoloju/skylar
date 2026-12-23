@@ -49,9 +49,12 @@ One command starts both.
   Ollama and the M12 module (including its contract version) when the network
   switch is on.
 - Rotate central module tokens without editing `.env`: `uv run python
-  scripts/module_tokens.py rotate --module m12 --label <label>` writes the
-  active plain token to the ignored `SKYLAR_MODULE_TOKEN_DIR` file and stores
-  only its SHA-256 hash in `module_tokens`. `revoke`, `list` and `audit` show
+  scripts/module_tokens.py rotate --module m12 --label <label>` (or `--module
+  llm`) writes the active plain token to the ignored `SKYLAR_MODULE_TOKEN_DIR`
+  file, stores only its SHA-256 hash in `module_tokens`, and syncs the same
+  hash into the module's hash-only `tokens.json`. The module accepts the new
+  token without a restart; `revoke` makes that token return 401 in the module
+  and clears the runtime token when it was active. `list` and `audit` show
   state and central audit events; the plain token is never printed or logged.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat

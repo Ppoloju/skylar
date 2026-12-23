@@ -126,6 +126,8 @@ ENV_NAMES: dict[str, str] = {
     "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
     "m12_max_retries": "SKYLAR_MODULE_M12_MAX_RETRIES",
     "module_token_dir": "SKYLAR_MODULE_TOKEN_DIR",
+    "m12_data_dir": "SKYLAR_MODULE_M12_DATA_DIR",
+    "llm_data_dir": "SKYLAR_MODULE_LLM_DATA_DIR",
 }
 
 
@@ -166,6 +168,16 @@ def _default_voices() -> Path:
 def _default_module_token_dir() -> Path:
     """Protected central runtime files for rotated module tokens."""
     return PROJECT_ROOT / "data" / "module-tokens"
+
+
+def _default_m12_data_dir() -> Path:
+    """M12 module data folder, which holds its hash-only tokens.json."""
+    return PROJECT_ROOT.parent / "modules" / "skylar-module-software-engineering" / "data"
+
+
+def _default_llm_data_dir() -> Path:
+    """E03 LLM module data folder, which holds its hash-only tokens.json."""
+    return PROJECT_ROOT.parent / "modules" / "skylar-module-llm" / "data"
 
 
 def default_database_url(path: Path) -> str:
@@ -385,6 +397,8 @@ class Settings(BaseModel):
     m12_timeout_s: float = Field(default=30.0, gt=0)
     m12_max_retries: int = Field(default=2, ge=0, le=10)
     module_token_dir: Path = Field(default_factory=_default_module_token_dir)
+    m12_data_dir: Path = Field(default_factory=_default_m12_data_dir)
+    llm_data_dir: Path = Field(default_factory=_default_llm_data_dir)
 
     @field_validator("access_token")
     @classmethod
@@ -509,7 +523,13 @@ class Settings(BaseModel):
         return tuple(names)
 
     @field_validator(
-        "database_path", "workspace_dir", "voice_dir", "module_token_dir", mode="before"
+        "database_path",
+        "workspace_dir",
+        "voice_dir",
+        "module_token_dir",
+        "m12_data_dir",
+        "llm_data_dir",
+        mode="before",
     )
     @classmethod
     def _blank_path_means_default(cls, value: object, info: ValidationInfo) -> object:
@@ -521,9 +541,16 @@ class Settings(BaseModel):
                 "workspace_dir": _default_workspace,
                 "voice_dir": _default_voices,
                 "module_token_dir": _default_module_token_dir,
+                "m12_data_dir": _default_m12_data_dir,
+                "llm_data_dir": _default_llm_data_dir,
             }
             return defaults[str(info.field_name)]()
         return value
+
+    @property
+    def module_data_dirs(self) -> dict[str, Path]:
+        """The module data folders that receive rotated token hashes."""
+        return {"m12": self.m12_data_dir, "llm": self.llm_data_dir}
 
     def secret_values(self) -> list[str]:
         """The plain values of every configured secret, for the log redactor."""
@@ -641,6 +668,20 @@ class Settings(BaseModel):
             "m12_max_retries": _value(source, "SKYLAR_MODULE_M12_MAX_RETRIES", "2"),
             "module_token_dir": _value(
                 source, "SKYLAR_MODULE_TOKEN_DIR", str(_default_module_token_dir())
+            ),
+            "m12_data_dir": _value(
+                source,
+                "SKYLAR_MODULE_M12_DATA_DIR",
+                _value(
+                    source,
+                    "MODULE_SOFTWARE_ENGINEERING_DATA_DIR",
+                    str(_default_m12_data_dir()),
+                ),
+            ),
+            "llm_data_dir": _value(
+                source,
+                "SKYLAR_MODULE_LLM_DATA_DIR",
+                _value(source, "MODULE_LLM_DATA_DIR", str(_default_llm_data_dir())),
             ),
         }
         # Fall back to the module port when no explicit URL was given.

@@ -8,6 +8,7 @@ never includes the plain token or the full hash.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,8 @@ from core.module_tokens import (
     new_module_token,
     read_runtime_token,
     runtime_token_record,
+    sync_module_token_revocation,
+    sync_module_token_rotation,
     verify_module_token,
     write_runtime_token,
 )
@@ -72,9 +75,18 @@ def _check_module_and_label(module_id: str, label: str) -> tuple[str, str]:
 
 
 class ModuleTokenService:
-    def __init__(self, database: Database, token_dir: Path) -> None:
+    def __init__(
+        self,
+        database: Database,
+        token_dir: Path,
+        module_data_dirs: Mapping[str, Path] | None = None,
+    ) -> None:
         self.database = database
         self.token_dir = token_dir
+        self.module_data_dirs = {
+            module_id.strip().lower(): Path(data_dir)
+            for module_id, data_dir in (module_data_dirs or {}).items()
+        }
 
     async def rotate(
         self, module_id: str, label: str, *, actor: str = "operator"
@@ -89,6 +101,9 @@ class ModuleTokenService:
         except ValueError:
             raise
         write_runtime_token(self.token_dir, module, clean_label, token)
+        data_dir = self.module_data_dirs.get(module)
+        if data_dir is not None:
+            sync_module_token_rotation(data_dir, clean_label, token_hash)
         await self.database.add_audit_event(
             tool="module.token.rotate",
             state="ok",
@@ -109,6 +124,9 @@ class ModuleTokenService:
         record = runtime_token_record(self.token_dir, module)
         if record is not None and record.get("label") == clean_label:
             clear_runtime_token(self.token_dir, module)
+        data_dir = self.module_data_dirs.get(module)
+        if data_dir is not None:
+            sync_module_token_revocation(data_dir, clean_label)
         await self.database.add_audit_event(
             tool="module.token.revoke",
             state="ok",

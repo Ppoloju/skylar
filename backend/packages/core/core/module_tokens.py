@@ -25,6 +25,8 @@ __all__ = [
     "hash_module_token",
     "new_module_token",
     "read_runtime_token",
+    "sync_module_token_revocation",
+    "sync_module_token_rotation",
     "verify_module_token",
     "write_runtime_token",
 ]
@@ -105,6 +107,99 @@ def read_runtime_token(token_dir: Path, module_id: str) -> str | None:
         return ""
     token = data.get("token")
     return token if isinstance(token, str) else ""
+
+
+def _module_store_now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _module_store_paths(data_dir: Path) -> tuple[Path, Path]:
+    return data_dir / "tokens.json", data_dir / "token-audit.jsonl"
+
+
+def _load_module_store(data_dir: Path) -> list[dict[str, Any]]:
+    path, _ = _module_store_paths(data_dir)
+    if not path.is_file():
+        return []
+    try:
+        data: Any = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    tokens = data.get("tokens", []) if isinstance(data, dict) else []
+    if not isinstance(tokens, list):
+        return []
+    return [dict(item) for item in tokens if isinstance(item, dict)]
+
+
+def _save_module_store(data_dir: Path, entries: list[dict[str, Any]]) -> None:
+    path, _ = _module_store_paths(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(
+        json.dumps({"version": 1, "tokens": entries}, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def _append_module_store_audit(data_dir: Path, action: str, label: str, token_hash: str) -> None:
+    _, audit_path = _module_store_paths(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    event = {
+        "at": _module_store_now(),
+        "action": action,
+        "label": label,
+        "fingerprint": fingerprint_module_token(token_hash),
+    }
+    with audit_path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(event, sort_keys=True) + "\n")
+
+
+def sync_module_token_rotation(data_dir: Path, label: str, token_hash: str) -> Path:
+    """Sync one rotated hash into a module's own tokens.json and audit file.
+
+    The module stores only hashes and reloads the file on every call, so a
+    central rotation is accepted without a restart. Older active labels become
+    retiring and stay valid for the overlap window until central revokes them.
+    """
+    entries = _load_module_store(data_dir)
+    for item in entries:
+        if item.get("label") != label and item.get("status", "active") == "active":
+            item["status"] = "retiring"
+    entries = [item for item in entries if item.get("label") != label]
+    entries.append(
+        {
+            "label": label,
+            "hash": token_hash,
+            "fingerprint": fingerprint_module_token(token_hash),
+            "status": "active",
+            "created_at": _module_store_now(),
+        }
+    )
+    _save_module_store(data_dir, entries)
+    _append_module_store_audit(data_dir, "rotate", label, token_hash)
+    return data_dir / "tokens.json"
+
+
+def sync_module_token_revocation(data_dir: Path, label: str) -> bool:
+    """Mark one label revoked in a module's tokens.json; False when not present."""
+    entries = _load_module_store(data_dir)
+    changed = False
+    for item in entries:
+        if item.get("label") == label and item.get("status") != "revoked":
+            item["status"] = "revoked"
+            item["revoked_at"] = _module_store_now()
+            changed = True
+    if not changed:
+        return False
+    _save_module_store(data_dir, entries)
+    token_hash = next(
+        (str(item.get("hash", "")) for item in entries if item.get("label") == label),
+        "",
+    )
+    if token_hash:
+        _append_module_store_audit(data_dir, "revoke", label, token_hash)
+    return True
 
 
 def runtime_token_record(token_dir: Path, module_id: str) -> dict[str, Any] | None:

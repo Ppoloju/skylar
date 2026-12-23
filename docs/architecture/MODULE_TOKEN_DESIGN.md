@@ -1,7 +1,7 @@
 # Scoped module token design
 
 **Status: design frozen as part of Wave 0, 19 December 2026 (decision D6 of 18 December 2026).**
-On 22 December 2026 the central rotation/revocation/audit path was implemented for the existing M12 and E03 LLM adapters: `module_tokens` stores only SHA-256 hashes, an ignored runtime token file (`SKYLAR_MODULE_TOKEN_DIR`, mode 0600) carries the active plain token, and `scripts/module_tokens.py` rotates, revokes, lists and audits. The registry loader and module process start in Section 6 remain future work.
+On 22 December 2026 the central rotation/revocation/audit path was implemented for the existing M12 and E03 LLM adapters: `module_tokens` stores only SHA-256 hashes, an ignored runtime token file (`SKYLAR_MODULE_TOKEN_DIR`, mode 0600) carries the active plain token, and `scripts/module_tokens.py` rotates, revokes, lists and audits. Central rotation and revocation also sync the hash-only `tokens.json` and `token-audit.jsonl` in the M12 and E03 LLM module data folders (`SKYLAR_MODULE_M12_DATA_DIR` / `SKYLAR_MODULE_LLM_DATA_DIR`, with the module's own `MODULE_*_DATA_DIR` as fallback), so one central command gives the module a new accepted token or a 401 for a revoked one without a restart. The registry loader and module process start in Section 6 remain future work.
 Related: ADR-026, `MODULE_SECURITY_STANDARD.md` section 3, `MODULE_REGISTRY_ARCHITECTURE.md`
 section 8.
 
