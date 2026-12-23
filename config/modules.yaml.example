@@ -1,8 +1,12 @@
 # Central module registry configuration (design example).
 # Copy to config/modules.yaml only when a module is approved for Wave 1A
-# integration. The loader `skylar_api/modules/registry.py` reads this path when
+# integration. Central app startup loads this file when present, starts every
+# enabled module that has a `start` block, and stops those child processes on
+# shutdown. The loader `skylar_api/modules/registry.py` reads this path when
 # present; the process helper injects each runtime token through the child
 # environment as SKYLAR_MODULE_<ID>_TOKEN, never through process arguments.
+# `on_demand` and `idle_stop_s` are kept for a future scheduler; right now every
+# enabled module with a `start` block starts at app startup.
 #
 # Rules:
 # - `contract` is checked against /capabilities before the module becomes callable.

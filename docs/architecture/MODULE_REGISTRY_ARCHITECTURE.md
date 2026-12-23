@@ -1,6 +1,6 @@
 # Module registry architecture
 
-Status: **proposed**. The current SKYLAR backend has no module registry. This document defines the target central orchestration layer.
+Status: **partly implemented**. `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`, and `skylar_api/modules/runtime.py` starts enabled records with a `start` block at app startup and stops them on shutdown. The on-demand resource scheduler, health polling, capability routing and registry API remain proposed. This document defines the target central orchestration layer.
 
 ## 1. Registry responsibilities
 

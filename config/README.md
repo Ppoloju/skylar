@@ -14,3 +14,11 @@ runtime token into the child environment as `SKYLAR_MODULE_<ID>_TOKEN`, never
 into process arguments. It removes all central `SKYLAR_*` settings, provider
 keys, `DATABASE_URL` and inherited module token variables first, and refuses a
 disabled module or a record without a token hash.
+
+At app startup, `create_app` loads this file once, stores the registry on
+`app.state.module_registry`, and starts every enabled module that has a `start`
+block through `ModuleProcesses`. Those child processes are terminated when the
+app shuts down. A failed module start is logged as a warning and does not stop
+other modules or the app; an invalid registry stops startup with a `ConfigError`
+that does not repeat offending values. `on_demand` and `idle_stop_s` are not
+scheduled yet: every enabled module with a `start` block starts at startup.

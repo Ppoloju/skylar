@@ -74,7 +74,11 @@ One command starts both.
   it is never put on the process command line. All central `SKYLAR_*` settings,
   provider keys, `DATABASE_URL` and inherited module token variables are removed
   from the child environment; a disabled module or a record without a token
-  hash is refused.
+  hash is refused. At central app startup, `create_app` loads the registry,
+  starts every enabled module with a `start` block and stops those child
+  processes on shutdown. A failed start is logged and isolated; an invalid
+  registry stops startup. `on_demand` scheduling and health polling are not
+  built yet, so every enabled `start` block starts at startup.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat
   data. It needs a secure origin (HTTPS or localhost) and the backend must
