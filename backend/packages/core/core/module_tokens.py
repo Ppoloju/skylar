@@ -117,28 +117,34 @@ def _module_store_paths(data_dir: Path) -> tuple[Path, Path]:
     return data_dir / "tokens.json", data_dir / "token-audit.jsonl"
 
 
-def _load_module_store(data_dir: Path) -> list[dict[str, Any]]:
+def _load_module_store_document(data_dir: Path) -> dict[str, Any]:
     path, _ = _module_store_paths(data_dir)
     if not path.is_file():
-        return []
+        return {}
     try:
         data: Any = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
-    tokens = data.get("tokens", []) if isinstance(data, dict) else []
+        return {}
+    return dict(data) if isinstance(data, dict) else {}
+
+
+def _module_store_entries(document: dict[str, Any]) -> list[dict[str, Any]]:
+    tokens = document.get("tokens", [])
     if not isinstance(tokens, list):
         return []
     return [dict(item) for item in tokens if isinstance(item, dict)]
 
 
-def _save_module_store(data_dir: Path, entries: list[dict[str, Any]]) -> None:
+def _save_module_store(
+    data_dir: Path, entries: list[dict[str, Any]], *, bootstrap_revoked: bool = False
+) -> None:
     path, _ = _module_store_paths(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
+    payload: dict[str, Any] = {"version": 1, "tokens": entries}
+    if bootstrap_revoked:
+        payload["bootstrap_revoked"] = True
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps({"version": 1, "tokens": entries}, indent=2, sort_keys=True),
-        encoding="utf-8",
-    )
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
     temporary.replace(path)
 
 
@@ -161,8 +167,12 @@ def sync_module_token_rotation(data_dir: Path, label: str, token_hash: str) -> P
     The module stores only hashes and reloads the file on every call, so a
     central rotation is accepted without a restart. Older active labels become
     retiring and stay valid for the overlap window until central revokes them.
+    An existing bootstrap revocation flag is kept, so a later rotation does not
+    re-enable the environment bootstrap token.
     """
-    entries = _load_module_store(data_dir)
+    document = _load_module_store_document(data_dir)
+    bootstrap_revoked = document.get("bootstrap_revoked") is True
+    entries = _module_store_entries(document)
     for item in entries:
         if item.get("label") != label and item.get("status", "active") == "active":
             item["status"] = "retiring"
@@ -176,29 +186,36 @@ def sync_module_token_rotation(data_dir: Path, label: str, token_hash: str) -> P
             "created_at": _module_store_now(),
         }
     )
-    _save_module_store(data_dir, entries)
+    _save_module_store(data_dir, entries, bootstrap_revoked=bootstrap_revoked)
     _append_module_store_audit(data_dir, "rotate", label, token_hash)
     return data_dir / "tokens.json"
 
 
 def sync_module_token_revocation(data_dir: Path, label: str) -> bool:
-    """Mark one label revoked in a module's tokens.json; False when not present."""
-    entries = _load_module_store(data_dir)
+    """Mark one label revoked and reject the bootstrap env hash in a module store.
+
+    Returns False only when the label was already revoked and the bootstrap
+    revocation flag was already set.
+    """
+    document = _load_module_store_document(data_dir)
+    entries = _module_store_entries(document)
     changed = False
     for item in entries:
         if item.get("label") == label and item.get("status") != "revoked":
             item["status"] = "revoked"
             item["revoked_at"] = _module_store_now()
             changed = True
-    if not changed:
+    bootstrap_changed = document.get("bootstrap_revoked") is not True
+    if not changed and not bootstrap_changed:
         return False
-    _save_module_store(data_dir, entries)
-    token_hash = next(
-        (str(item.get("hash", "")) for item in entries if item.get("label") == label),
-        "",
-    )
-    if token_hash:
-        _append_module_store_audit(data_dir, "revoke", label, token_hash)
+    _save_module_store(data_dir, entries, bootstrap_revoked=True)
+    if changed:
+        token_hash = next(
+            (str(item.get("hash", "")) for item in entries if item.get("label") == label),
+            "",
+        )
+        if token_hash:
+            _append_module_store_audit(data_dir, "revoke", label, token_hash)
     return True
 
 

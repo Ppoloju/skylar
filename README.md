@@ -53,9 +53,12 @@ One command starts both.
   llm`) writes the active plain token to the ignored `SKYLAR_MODULE_TOKEN_DIR`
   file, stores only its SHA-256 hash in `module_tokens`, and syncs the same
   hash into the module's hash-only `tokens.json`. The module accepts the new
-  token without a restart; `revoke` makes that token return 401 in the module
-  and clears the runtime token when it was active. `list` and `audit` show
-  state and central audit events; the plain token is never printed or logged.
+  token without a restart; `revoke` makes that token return 401 in the module,
+  writes `bootstrap_revoked: true` into the module's `tokens.json` so the
+  environment bootstrap hash also returns 401, and clears the runtime token
+  when it was active. A later rotation keeps the bootstrap revoked and adds a
+  new active token. `list` and `audit` show state and central audit events; the
+  plain token is never printed or logged.
 - Manage module tokens from the page's Modules view or the master-token API:
   `GET /api/modules/tokens`, `POST /api/modules/tokens/rotate`,
   `POST /api/modules/tokens/revoke` and `GET /api/modules/tokens/audit`.

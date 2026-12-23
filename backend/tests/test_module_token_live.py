@@ -112,6 +112,9 @@ async def test_central_rotation_and_revocation_against_live_module(
     )
     try:
         _wait_ready(process, base_url)
+        assert (
+            httpx.get(base_url + "/capabilities", headers=_bearer(legacy_token)).status_code == 200
+        )
 
         overrides: dict[str, object] = {
             "network_allowed": True,
@@ -144,6 +147,10 @@ async def test_central_rotation_and_revocation_against_live_module(
             token1 = read_runtime_token(settings.module_token_dir, module_id)
             assert token1 and token1 != legacy_token
             assert httpx.get(base_url + "/capabilities", headers=_bearer(token1)).status_code == 200
+            assert (
+                httpx.get(base_url + "/capabilities", headers=_bearer(legacy_token)).status_code
+                == 200
+            )
             after_first = client.get(route)
             assert after_first.status_code == 200
             assert after_first.json()["health"]["service"] == repo_name
@@ -160,12 +167,20 @@ async def test_central_rotation_and_revocation_against_live_module(
             await service.revoke(module_id, "live-1")
             assert httpx.get(base_url + "/capabilities", headers=_bearer(token1)).status_code == 401
             assert httpx.get(base_url + "/capabilities", headers=_bearer(token2)).status_code == 200
+            assert (
+                httpx.get(base_url + "/capabilities", headers=_bearer(legacy_token)).status_code
+                == 401
+            )
             after_first_revoke = client.get(route)
             assert after_first_revoke.status_code == 200
             assert after_first_revoke.json()["health"]["service"] == repo_name
 
             await service.revoke(module_id, "live-2")
             assert httpx.get(base_url + "/capabilities", headers=_bearer(token2)).status_code == 401
+            assert (
+                httpx.get(base_url + "/capabilities", headers=_bearer(legacy_token)).status_code
+                == 401
+            )
             assert read_runtime_token(settings.module_token_dir, module_id) == ""
             after_second_revoke = client.get(route)
             assert after_second_revoke.status_code == 200
@@ -173,6 +188,7 @@ async def test_central_rotation_and_revocation_against_live_module(
 
             store_text = (module_data_dir / "tokens.json").read_text(encoding="utf-8")
             store = json.loads(store_text)
+            assert store.get("bootstrap_revoked") is True
             assert {row["label"]: row["status"] for row in store["tokens"]} == {
                 "live-1": "revoked",
                 "live-2": "revoked",

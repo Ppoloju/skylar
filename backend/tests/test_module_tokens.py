@@ -150,6 +150,7 @@ async def test_rotation_syncs_hash_only_store_for_m12_and_llm(settings_factory: 
             assert store["tokens"][0]["label"] == "sync-1"
             assert store["tokens"][0]["hash"] == hash_module_token(first)
             assert store["tokens"][0]["status"] == "active"
+            assert "bootstrap_revoked" not in store
             assert first not in json.dumps(store)
 
             await service.rotate(module_id, "sync-2")
@@ -164,22 +165,38 @@ async def test_rotation_syncs_hash_only_store_for_m12_and_llm(settings_factory: 
             assert second not in json.dumps(rows)
 
             await service.revoke(module_id, "sync-1")
-            rows = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))["tokens"]
-            assert {(row["label"], row["status"]) for row in rows} == {
+            store_doc = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))
+            assert store_doc["bootstrap_revoked"] is True
+            assert {(row["label"], row["status"]) for row in store_doc["tokens"]} == {
                 ("sync-1", "revoked"),
                 ("sync-2", "active"),
             }
             await service.revoke(module_id, "sync-2")
-            rows = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))["tokens"]
-            assert {row["status"] for row in rows} == {"revoked"}
+            store_doc = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))
+            assert store_doc["bootstrap_revoked"] is True
+            assert {row["status"] for row in store_doc["tokens"]} == {"revoked"}
+
+            await service.rotate(module_id, "sync-3")
+            third = read_runtime_token(settings.module_token_dir, module_id)
+            assert third and third not in {first, second}
+            store_doc = json.loads((data_dir / "tokens.json").read_text(encoding="utf-8"))
+            assert store_doc["bootstrap_revoked"] is True
+            assert {(row["label"], row["status"]) for row in store_doc["tokens"]} == {
+                ("sync-1", "revoked"),
+                ("sync-2", "revoked"),
+                ("sync-3", "active"),
+            }
+            assert third not in json.dumps(store_doc)
 
             audit_text = (data_dir / "token-audit.jsonl").read_text(encoding="utf-8")
             assert '"action": "rotate"' in audit_text
             assert '"action": "revoke"' in audit_text
             assert first not in audit_text
             assert second not in audit_text
+            assert third not in audit_text
             assert hash_module_token(first) not in audit_text
             assert hash_module_token(second) not in audit_text
+            assert hash_module_token(third) not in audit_text
     finally:
         await database.dispose()
 
