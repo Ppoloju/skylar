@@ -56,6 +56,12 @@ One command starts both.
   token without a restart; `revoke` makes that token return 401 in the module
   and clears the runtime token when it was active. `list` and `audit` show
   state and central audit events; the plain token is never printed or logged.
+- Load the module registry from `config/modules.yaml`: `load_registry` accepts
+  only SHA-256 `auth.token_hash` values and refuses plain token fields without
+  echoing values. `start_module` reads the protected runtime token and injects
+  it into the child environment as `SKYLAR_MODULE_<ID>_TOKEN`; it is never put
+  on the process command line, and central secrets and other module tokens are
+  removed from the child environment.
 - Install as an app. The built page has a web app manifest, icons and a plain
   offline page. The service worker caches only the app shell, never chat
   data. It needs a secure origin (HTTPS or localhost) and the backend must
@@ -208,7 +214,9 @@ computer is untested. The PostgreSQL branch was proven on 18 December 2026
 against PostgreSQL 16.2: an encrypted backup and restore passed through
 `DATABASE_URL` (the backup script needs `pg_dump` and `pg_restore` on PATH). A
 wrong passphrase fails with "wrong passphrase, or the file has changed" and
-changes nothing.
+changes nothing. The module token migration, rotation and revocation also passed
+on PostgreSQL 16.2, and the CI `postgres` job runs those checks on `postgres:16`
+with `SKYLAR_TEST_DATABASE_URL`.
 
 ## If something goes wrong (incident runbook)
 
