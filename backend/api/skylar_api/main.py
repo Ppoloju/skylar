@@ -82,6 +82,7 @@ from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.models import DeviceTokenRow
+from skylar_api.modules.tokens import ModuleTokenService
 from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
 from tools.permissions import Approval, PermissionGate
@@ -268,6 +269,15 @@ class DevicePair(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class ModuleTokenAction(BaseModel):
+    """One module token rotation or revocation request; no token is accepted here."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    module_id: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=80)
+
+
 def _event(payload: dict[str, Any]) -> str:
     """Server-sent event, the format the browser reads with a stream reader."""
     return f"data: {json.dumps(payload)}\n\n"
@@ -431,6 +441,7 @@ def create_app(
     register_secrets(settings.secret_values())
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
+    module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
     # The router applies the timeout, retries, fallback and budget rules; tests can
     # still pass one provider directly.
     engine = provider or build_router(settings)
@@ -635,6 +646,7 @@ def create_app(
 
     app.state.settings = settings
     app.state.db = db
+    app.state.module_tokens = module_tokens
     app.state.provider = engine
     app.state.voice = speech
     app.state.memories = memories
@@ -804,6 +816,64 @@ def create_app(
             media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="skylar-audit.json"'},
         )
+
+    def public_module_token(row: dict[str, Any]) -> dict[str, Any]:
+        """What the token view shows: never the plain token or its full hash."""
+        return {key: value for key, value in row.items() if key not in {"token", "token_hash"}}
+
+    def module_token_error(error: ValueError) -> APIError:
+        """Map service refusals to a clear status without repeating secrets."""
+        message = str(error)
+        if "already exists" in message:
+            return APIError(409, "conflict", message)
+        if "unknown token label" in message:
+            return APIError(404, "not_found", message)
+        return APIError(400, "invalid_request", message)
+
+    @api.get("/api/modules/tokens", dependencies=[Depends(require_master)])
+    async def module_tokens_list(
+        module_id: Annotated[str | None, Query(max_length=64)] = None,
+    ) -> dict[str, Any]:
+        """Module token metadata, newest first; hashes and plain tokens stay hidden."""
+        try:
+            rows = await module_tokens.list_tokens(module_id)
+        except ValueError as error:
+            raise module_token_error(error) from error
+        tokens = [public_module_token(row) for row in rows]
+        return {"module_tokens": tokens, "count": len(tokens)}
+
+    @api.post("/api/modules/tokens/rotate", dependencies=[Depends(require_master)])
+    async def module_tokens_rotate(body: ModuleTokenAction) -> dict[str, Any]:
+        """Create a new active module token and keep its plain value off the API."""
+        try:
+            row = await module_tokens.rotate(body.module_id, body.label, actor="central")
+        except ValueError as error:
+            raise module_token_error(error) from error
+        log.info(
+            "module token rotated",
+            extra={"module_id": row["module_id"], "label": row["label"]},
+        )
+        return {"module_token": public_module_token(row)}
+
+    @api.post("/api/modules/tokens/revoke", dependencies=[Depends(require_master)])
+    async def module_tokens_revoke(body: ModuleTokenAction) -> dict[str, Any]:
+        """Revoke one module token label; its next module call gets a 401."""
+        try:
+            row = await module_tokens.revoke(body.module_id, body.label, actor="central")
+        except ValueError as error:
+            raise module_token_error(error) from error
+        log.warning(
+            "module token revoked",
+            extra={"module_id": row["module_id"], "label": row["label"]},
+        )
+        return {"module_token": public_module_token(row)}
+
+    @api.get("/api/modules/tokens/audit", dependencies=[Depends(require_master)])
+    async def module_tokens_audit(
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        """Central audit events for module token rotation and revocation."""
+        return {"events": await module_tokens.audit(limit)}
 
     # --- tools and approvals (Phase 9) ---------------------------------------
 

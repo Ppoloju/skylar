@@ -56,6 +56,12 @@ One command starts both.
   token without a restart; `revoke` makes that token return 401 in the module
   and clears the runtime token when it was active. `list` and `audit` show
   state and central audit events; the plain token is never printed or logged.
+- Manage module tokens from the page's Modules view or the master-token API:
+  `GET /api/modules/tokens`, `POST /api/modules/tokens/rotate`,
+  `POST /api/modules/tokens/revoke` and `GET /api/modules/tokens/audit`.
+  The page lists status and a short fingerprint, rotates with a label, revokes
+  labels and shows token audit events. The database stores only SHA-256 hashes;
+  plain tokens stay in the protected runtime file and are never returned.
 - Load the module registry from `config/modules.yaml`: `load_registry` accepts
   only SHA-256 `auth.token_hash` values and refuses plain token fields without
   echoing values. `start_module` reads the protected runtime token and injects

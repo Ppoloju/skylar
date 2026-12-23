@@ -143,5 +143,6 @@ class ModuleTokenService:
         return [_public_row(row) for row in rows]
 
     async def audit(self, limit: int = 50) -> list[dict[str, Any]]:
-        events = await self.database.audit_events(limit=max(1, min(limit, 500)))
-        return [event for event in events if event.get("tool") in _ACTIONS]
+        bounded = max(1, min(limit, 500))
+        events = await self.database.audit_events(limit=5000)
+        return [event for event in events if event.get("tool") in _ACTIONS][:bounded]

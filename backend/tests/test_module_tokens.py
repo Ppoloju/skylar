@@ -299,3 +299,167 @@ def test_settings_reads_module_token_dir_environment(tmp_path: Path) -> None:
         }
     )
     assert settings.module_token_dir == token_dir
+
+
+def test_module_token_api_rotates_lists_revokes_and_audits_without_secrets(
+    settings_factory: Any,
+) -> None:
+    settings = settings_factory()
+    asyncio.run(prepare_database(settings.db_url))
+
+    async def seed_unrelated_audit() -> None:
+        database = Database(settings.db_url)
+        try:
+            await database.add_audit_event(tool="read_file", state="ok")
+        finally:
+            await database.dispose()
+
+    asyncio.run(seed_unrelated_audit())
+    client = TestClient(create_app(settings), headers=AUTH)
+
+    first = client.post("/api/modules/tokens/rotate", json={"module_id": "m12", "label": "ui-1"})
+    assert first.status_code == 200, first.text
+    first_row = first.json()["module_token"]
+    first_token = read_runtime_token(settings.module_token_dir, "m12")
+    assert first_token
+    first_hash = hash_module_token(first_token)
+    assert first_row["module_id"] == "m12"
+    assert first_row["label"] == "ui-1"
+    assert first_row["status"] == "active"
+    assert first_row["fingerprint"] == fingerprint_module_token(first_hash)
+    assert "token" not in first_row and "token_hash" not in first_row
+    assert first_token not in first.text
+    assert first_hash not in first.text
+
+    second = client.post("/api/modules/tokens/rotate", json={"module_id": "m12", "label": "ui-2"})
+    assert second.status_code == 200, second.text
+    second_row = second.json()["module_token"]
+    second_token = read_runtime_token(settings.module_token_dir, "m12")
+    assert second_token and second_token != first_token
+    second_hash = hash_module_token(second_token)
+    assert second_row["status"] == "active"
+    assert second_token not in second.text
+    assert second_hash not in second.text
+
+    listing = client.get("/api/modules/tokens", params={"module_id": "m12"})
+    assert listing.status_code == 200
+    rows = listing.json()["module_tokens"]
+    assert listing.json()["count"] == 2
+    assert {(row["label"], row["status"]) for row in rows} == {
+        ("ui-1", "retiring"),
+        ("ui-2", "active"),
+    }
+    expected_fields = {
+        "id",
+        "module_id",
+        "label",
+        "status",
+        "fingerprint",
+        "created_at",
+        "revoked_at",
+    }
+    assert all(set(row) == expected_fields for row in rows)
+    for secret in (first_token, second_token, first_hash, second_hash):
+        assert secret not in listing.text
+
+    retired = client.post("/api/modules/tokens/revoke", json={"module_id": "m12", "label": "ui-1"})
+    assert retired.status_code == 200, retired.text
+    assert retired.json()["module_token"]["status"] == "revoked"
+    assert retired.json()["module_token"]["revoked_at"]
+    assert read_runtime_token(settings.module_token_dir, "m12") == second_token
+
+    revoked = client.post("/api/modules/tokens/revoke", json={"module_id": "m12", "label": "ui-2"})
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()["module_token"]["status"] == "revoked"
+    assert read_runtime_token(settings.module_token_dir, "m12") == ""
+
+    after = client.get("/api/modules/tokens")
+    assert after.status_code == 200
+    assert {row["status"] for row in after.json()["module_tokens"]} == {"revoked"}
+
+    audit = client.get("/api/modules/tokens/audit", params={"limit": 10})
+    assert audit.status_code == 200
+    events = audit.json()["events"]
+    assert [event["tool"] for event in events] == [
+        "module.token.revoke",
+        "module.token.revoke",
+        "module.token.rotate",
+        "module.token.rotate",
+    ]
+    assert all(event["tool"].startswith("module.token.") for event in events)
+    for secret in (first_token, second_token, first_hash, second_hash):
+        assert secret not in audit.text
+
+    async def stored_rows() -> list[ModuleTokenRow]:
+        database = Database(settings.db_url)
+        try:
+            async with database.sessions() as session:
+                return list((await session.scalars(select(ModuleTokenRow))).all())
+        finally:
+            await database.dispose()
+
+    stored = asyncio.run(stored_rows())
+    assert len(stored) == 2
+    assert {row.token_hash for row in stored} == {first_hash, second_hash}
+    assert all(len(row.token_hash) == 64 for row in stored)
+
+
+def test_module_token_api_requires_master_and_maps_errors(settings_factory: Any) -> None:
+    settings = settings_factory()
+    asyncio.run(prepare_database(settings.db_url))
+    client = TestClient(create_app(settings), headers=AUTH)
+
+    assert TestClient(create_app(settings)).get("/api/modules/tokens").status_code == 401
+    first = client.post("/api/modules/tokens/rotate", json={"module_id": "m12", "label": "ui-1"})
+    assert first.status_code == 200
+
+    duplicate = client.post(
+        "/api/modules/tokens/rotate", json={"module_id": "m12", "label": "ui-1"}
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "conflict"
+
+    missing = client.post(
+        "/api/modules/tokens/revoke", json={"module_id": "m12", "label": "missing"}
+    )
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "not_found"
+
+    bad_label = client.post(
+        "/api/modules/tokens/rotate", json={"module_id": "m12", "label": "bad label!"}
+    )
+    assert bad_label.status_code == 400
+    assert client.get("/api/modules/tokens", params={"module_id": "Bad Module"}).status_code == 400
+
+    plain = "plain-token-must-not-be-accepted-0123456789"
+    rejected = client.post(
+        "/api/modules/tokens/rotate",
+        json={"module_id": "m12", "label": "ui-3", "token": plain},
+    )
+    assert rejected.status_code == 400
+    assert plain not in rejected.text
+
+    assert client.get("/api/modules/tokens/audit", params={"limit": 0}).status_code == 400
+    assert client.get("/api/modules/tokens/audit", params={"limit": 501}).status_code == 400
+
+    paired = client.post("/api/devices/pair", json={"name": "phone"})
+    assert paired.status_code == 200
+    device_headers = {"Authorization": f"Bearer {paired.json()['token']}"}
+    assert client.get("/api/modules/tokens", headers=device_headers).status_code == 403
+    assert (
+        client.post(
+            "/api/modules/tokens/rotate",
+            json={"module_id": "m12", "label": "ui-4"},
+            headers=device_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/modules/tokens/revoke",
+            json={"module_id": "m12", "label": "ui-1"},
+            headers=device_headers,
+        ).status_code
+        == 403
+    )
+    assert client.get("/api/modules/tokens/audit", headers=device_headers).status_code == 403

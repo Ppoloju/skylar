@@ -89,6 +89,33 @@ export interface SettingsSnapshot {
   default: { provider: string; model: string };
 }
 
+export type ModuleTokenAction = NonNullable<
+  paths["/api/modules/tokens/rotate"]["post"]["requestBody"]
+>["content"]["application/json"];
+
+export interface ModuleToken {
+  id: string;
+  module_id: string;
+  label: string;
+  status: string;
+  fingerprint: string;
+  created_at: string;
+  revoked_at: string;
+}
+
+export interface ModuleTokenList {
+  module_tokens: ModuleToken[];
+  count: number;
+}
+
+export interface ModuleTokenActionResponse {
+  module_token: ModuleToken;
+}
+
+export interface ModuleTokenAuditResponse {
+  events: AuditEvent[];
+}
+
 export interface AuditEvent {
   id: string;
   run_id: string;

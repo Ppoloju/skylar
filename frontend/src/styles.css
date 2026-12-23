@@ -482,12 +482,35 @@ th {
   color: #9be3b4;
 }
 
-.pill.proposed {
+.pill.proposed,
+.pill.retiring {
   color: #f0c674;
 }
 
 .pill.archived {
   color: var(--muted);
+}
+
+.pill.revoked {
+  color: var(--danger);
+}
+
+.token-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.token-form input {
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
 }
 
 .memory-add {
