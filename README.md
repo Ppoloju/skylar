@@ -38,9 +38,16 @@ One command starts both.
   by rule and severity. It supports Git-changed-only scans, a chosen commit range,
   baselines for known findings, dependency advisories, shell/container checks,
   dependency, config and Python security checks, high-entropy secret redaction,
-  and `.devpilotignore`. The page shows scan progress, keeps a short scan history
+  and `.devpilotignore`. Scan tasks and idempotency records survive a restart,
+  `repo.next` accepts a limit and covers every scanner rule, and `contract.check`
+  is a static readiness checklist. The page shows scan progress, keeps a short scan history
   and hides report and compare controls the module does not offer. The Modules
-  page shows M12 and E03 LLM health, version and capabilities. The real M12
+  page shows M12 and E03 LLM health, version and capabilities. The E03 LLM
+  module is the local model gateway: it offers `llm.complete`, `llm.route`,
+  `llm.catalog` (configured and installed Ollama models), `llm.embed`
+  (configurable Ollama embedding model), `llm.batch` and `llm.reset`. It has
+  default-deny egress, an optional monthly cloud budget, untrusted provenance on
+  model text, persistent async task state and a live loopback Ollama check. The real M12
   browser workflow runs on every push and pull request; set `M12_CHECKOUT_TOKEN`
   if the module repository is private. Without the secret, the job logs a skip
   notice and stays green without trying a private checkout. The M12 token commands support rotation,

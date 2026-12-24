@@ -80,6 +80,42 @@ def test_the_postgres_url_drops_the_sqlalchemy_driver_for_pg_dump() -> None:
     assert script.postgres_cli_url("postgresql://u@host/db") == "postgresql://u@host/db"
 
 
+def test_postgres_restore_retries_without_transaction_timeout_for_newer_pg_dump(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    import subprocess
+
+    script = _script()
+    dump = tmp_path / "database.dump"
+    dump.write_bytes(b"dump")
+    calls: list[tuple[list[str], dict[str, Any]]] = []
+
+    def fake_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        calls.append((list(command), kwargs))
+        if command[0] == "pg_restore" and "--file=-" in command:
+            output = (
+                b"SET statement_timeout = 0;\nSET transaction_timeout = 0;\nCREATE TABLE x ();\n"
+            )
+            return subprocess.CompletedProcess(command, 0, stdout=output, stderr=b"")
+        if command[0] == "pg_restore":
+            error = b'ERROR: unrecognized configuration parameter "transaction_timeout"'
+            return subprocess.CompletedProcess(command, 1, stdout=b"", stderr=error)
+        assert kwargs["input"].startswith(b"SET statement_timeout")
+        return subprocess.CompletedProcess(command, 0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(
+        script.shutil, "which", lambda name: "/usr/bin/psql" if name == "psql" else None
+    )
+    monkeypatch.setattr(script.subprocess, "run", fake_run)
+    script._restore_postgres("postgresql://u@host/db", dump)
+
+    assert [call[0][0] for call in calls] == ["pg_restore", "pg_restore", "psql"]
+    sql = calls[2][1]["input"].decode("utf-8")
+    assert "SET statement_timeout = 0;" in sql
+    assert "transaction_timeout" not in sql
+    assert "CREATE TABLE x ();" in sql
+
+
 def test_an_encrypted_backup_restores_the_memories_and_the_documents(tmp_path: Path) -> None:
     script = _script()
     source_db = tmp_path / "source.db"

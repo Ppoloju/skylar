@@ -35,6 +35,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -297,6 +298,43 @@ def restore_modules(
     return restored
 
 
+def _restore_postgres(target: str, dump: Path) -> None:
+    """Restore a custom dump, tolerating the PG17+ transaction_timeout line on old servers."""
+    command = ["pg_restore", "--clean", "--if-exists", f"--dbname={target}", str(dump)]
+    result = subprocess.run(command, check=False, capture_output=True)
+    if result.returncode == 0:
+        return
+    stderr = result.stderr if isinstance(result.stderr, bytes) else b""
+    if b"transaction_timeout" not in stderr:
+        raise subprocess.CalledProcessError(
+            result.returncode, command, output=result.stdout, stderr=result.stderr
+        )
+    if shutil.which("psql") is None:
+        raise RuntimeError(
+            "pg_restore failed on transaction_timeout and psql is not on PATH; "
+            "install PostgreSQL 16 client tools or newer"
+        )
+    sql = subprocess.run(
+        ["pg_restore", "--clean", "--if-exists", "--file=-", str(dump)],
+        check=True,
+        capture_output=True,
+    ).stdout
+    if isinstance(sql, str):
+        sql = sql.encode("utf-8")
+    sql = re.sub(
+        rb"^[ \t]*SET[ \t]+transaction_timeout[ \t]*=[ \t]*0;[ \t]*\r?\n?",
+        b"",
+        sql,
+        flags=re.MULTILINE,
+    )
+    subprocess.run(
+        ["psql", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", f"--dbname={target}"],
+        input=sql,
+        check=True,
+        capture_output=True,
+    )
+
+
 def restore(
     source: Path,
     *,
@@ -329,11 +367,7 @@ def restore(
         dump = Path(handle.name)
     try:
         target = postgres_cli_url(url)
-        subprocess.run(
-            ["pg_restore", "--clean", "--if-exists", f"--dbname={target}", str(dump)],
-            check=True,
-            capture_output=True,
-        )
+        _restore_postgres(target, dump)
     finally:
         dump.unlink(missing_ok=True)
     restore_modules(source, manifest, modules_root=modules_root, force=force)
