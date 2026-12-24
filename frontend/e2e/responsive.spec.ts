@@ -82,7 +82,7 @@ test("small screens use a drawer, a smaller avatar and a docked composer", async
   const toggle = page.getByRole("button", { name: "Threads" });
   await expect(toggle).toBeVisible();
   const threads = page.locator("aside.threads");
-  expect((await threads.boundingBox())?.x ?? 0).toBeLessThan(0);
+  await expect.poll(async () => (await threads.boundingBox())?.x ?? 0).toBeLessThan(0);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect.poll(async () => (await threads.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(-1);
