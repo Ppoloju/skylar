@@ -111,6 +111,15 @@ class ChatRequest(BaseModel):
     conversation_id: str = Field(default=DEFAULT_CONVERSATION, max_length=64)
 
 
+class LLMStreamRequest(BaseModel):
+    """One prompt for the optional streamed LLM complete route."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(min_length=1, max_length=32000)
+    model: str | None = Field(default=None, min_length=1, max_length=100)
+
+
 class DevPilotScanRequest(BaseModel):
     """One read-only M12 scan request proxied through the central adapter."""
 
@@ -1792,6 +1801,43 @@ def create_app(
         except ModuleUnavailable as exc:
             return {"enabled": True, "status": "unavailable", "detail": str(exc.detail)}
 
+    @api.post(
+        "/api/modules/llm/complete/stream",
+        dependencies=[Depends(require_token), Depends(general_limit)],
+    )
+    async def module_llm_complete_stream(
+        request: Request, body: LLMStreamRequest
+    ) -> StreamingResponse:
+        """Pass one streamed model reply through from the optional LLM module."""
+        adapter = LLMAdapter(settings=request.app.state.settings)
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "LLM adapter is disabled by feature flag")
+        request_key = str(uuid4())
+
+        async def events() -> AsyncIterator[str]:
+            try:
+                async for event in adapter.stream_complete(
+                    body.prompt, model=body.model, request_id=request_key
+                ):
+                    yield f"data: {json.dumps(event)}\n\n"
+            except ModuleUnavailable as exc:
+                error = {
+                    "type": "error",
+                    "task_id": None,
+                    "error": {
+                        "code": "unavailable",
+                        "message": str(exc.detail),
+                        "request_id": request_key,
+                    },
+                }
+                yield f"data: {json.dumps(error)}\n\n"
+
+        return StreamingResponse(
+            events(),
+            media_type="text/event-stream",
+            headers={"X-Request-ID": request_key, "Cache-Control": "no-cache"},
+        )
+
     @api.get("/api/modules/m12/runs", dependencies=[Depends(require_token), Depends(general_limit)])
     async def module_m12_runs(request: Request) -> Any:
         """Recent M12 scans saved by the scan route."""
@@ -1990,6 +2036,56 @@ def create_app(
                 "detail": str(exc.detail),
                 "repo": body.repo,
             }
+
+    @api.post(
+        "/api/modules/m12/scan/stream",
+        dependencies=[Depends(require_token), Depends(general_limit)],
+    )
+    async def module_m12_scan_stream(
+        request: Request,
+        body: DevPilotScanRequest,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> StreamingResponse:
+        """Pass scan progress events through from M12 so the page can watch a long scan."""
+        adapter = M12Adapter(
+            settings=request.app.state.settings,
+            max_retries=request.app.state.settings.m12_max_retries,
+        )
+        if not adapter.enabled:
+            raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        key = idempotency_key or str(uuid4())
+        payload: dict[str, Any] = {"repo": body.repo}
+        if body.label is not None:
+            payload["label"] = body.label
+        if body.changed_only:
+            payload["changed_only"] = True
+        if body.base_commit and body.head_commit:
+            payload["base_commit"] = body.base_commit
+            payload["head_commit"] = body.head_commit
+
+        async def events() -> AsyncIterator[str]:
+            try:
+                async for event in adapter.stream_execute(
+                    "repo.scan", payload, idempotency_key=key
+                ):
+                    yield f"data: {json.dumps(event)}\n\n"
+            except ModuleUnavailable as exc:
+                error = {
+                    "type": "error",
+                    "task_id": None,
+                    "error": {
+                        "code": "unavailable",
+                        "message": str(exc.detail),
+                        "request_id": key,
+                    },
+                }
+                yield f"data: {json.dumps(error)}\n\n"
+
+        return StreamingResponse(
+            events(),
+            media_type="text/event-stream",
+            headers={"X-Request-ID": key, "Cache-Control": "no-cache"},
+        )
 
     app.include_router(api)
 

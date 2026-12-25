@@ -98,3 +98,71 @@ async def test_llm_health_route_returns_capabilities(
     response = client.get("/api/modules/llm/health")
     assert response.status_code == 200
     assert response.json()["capabilities"] == ["llm.catalog", "llm.complete"]
+
+
+@pytest.mark.asyncio
+async def test_llm_stream_complete_passes_module_sse_through() -> None:
+    import json
+
+    import httpx
+
+    seen: list[dict[str, object]] = []
+    body = (
+        'data: {"type": "started", "request_id": "r1", "task_id": null}\n\n'
+        'data: {"type": "delta", "task_id": "t1", "delta": "Hel"}\n\n'
+        'data: {"type": "delta", "task_id": "t1", "delta": "lo"}\n\n'
+        'data: {"type": "done", "task_id": "t1", "output": {"text": "Hello"}}\n\n'
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(
+            200, content=body.encode(), headers={"content-type": "text/event-stream"}
+        )
+
+    adapter = LLMAdapter(
+        env={
+            "USE_MODULE_LLM": "1",
+            "SKYLAR_NETWORK_ALLOWED": "1",
+            "SKYLAR_MODULE_LLM_TOKEN": "t",
+        },
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    events = [event async for event in adapter.stream_complete("hi", model=None)]
+    assert [event["type"] for event in events] == ["started", "delta", "delta", "done"]
+    assert seen[0]["mode"] == "stream"
+    assert seen[0]["capability"] == "llm.complete"
+    assert seen[0]["input"] == {"prompt": "hi"}
+    await adapter.client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_llm_complete_stream_route_forwards_events(
+    monkeypatch: pytest.MonkeyPatch, settings_factory
+) -> None:
+    import json
+
+    import skylar_api.main as main_module
+
+    class FakeAdapter:
+        def __init__(self, settings=None, **kwargs) -> None:
+            self.enabled = True
+
+        async def stream_complete(self, prompt: str, *, model=None, request_id=None):
+            yield {"type": "started", "request_id": request_id, "task_id": None}
+            yield {"type": "delta", "task_id": "t1", "delta": "Hello"}
+            yield {"type": "done", "task_id": "t1", "output": {"text": prompt}}
+
+    monkeypatch.setattr(main_module, "LLMAdapter", FakeAdapter)
+    settings = settings_factory(network_allowed=True)
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+    with client.stream(
+        "POST", "/api/modules/llm/complete/stream", json={"prompt": "hi"}
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        body = "".join(response.iter_text())
+    events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+    assert [event["type"] for event in events] == ["started", "delta", "done"]
+    assert events[-1]["output"]["text"] == "hi"

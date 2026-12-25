@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from support import AUTH, prepare_database
@@ -62,6 +64,26 @@ class _FakeAdapter:
 
     async def cancel_task(self, task_id: str) -> dict[str, object]:
         return {"task_id": task_id, "status": "cancelling"}
+
+    async def stream_execute(
+        self,
+        capability: str,
+        input: dict[str, object] | None = None,
+        *,
+        idempotency_key: str | None = None,
+        request_id: str | None = None,
+    ):
+        yield {"type": "started", "request_id": "req-1", "task_id": "tsk-1"}
+        yield {"type": "delta", "task_id": "tsk-1", "delta": "scanned 1/2"}
+        yield {
+            "type": "done",
+            "task_id": "tsk-1",
+            "output": {
+                "run_id": "run-3",
+                "repo": (input or {}).get("repo"),
+                "key": idempotency_key,
+            },
+        }
 
     async def report(self, run_id: str, *, format: str = "json") -> dict[str, object]:
         return {"run_id": run_id, "format": format, "report": {"ok": True}}
@@ -199,3 +221,64 @@ async def test_m12_routes_are_gated_by_network_switch(settings_factory) -> None:
     assert client.post("/api/modules/m12/scan/start", json={"repo": "sample"}).status_code == 503
     assert client.get("/api/modules/m12/tasks/tsk-1").status_code == 503
     assert client.post("/api/modules/m12/tasks/tsk-1/cancel").status_code == 503
+    assert client.post("/api/modules/m12/scan/stream", json={"repo": "sample"}).status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_m12_scan_stream_forwards_events(
+    monkeypatch: pytest.MonkeyPatch, settings_factory
+) -> None:
+    import skylar_api.main as main_module
+
+    monkeypatch.setattr(main_module, "M12Adapter", _FakeAdapter)
+    settings = settings_factory(use_module_m12=True, network_allowed=True)
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+    with client.stream(
+        "POST",
+        "/api/modules/m12/scan/stream",
+        json={"repo": "sample"},
+        headers={"Idempotency-Key": "key-1"},
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        body = "".join(response.iter_text())
+    events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+    assert [event["type"] for event in events] == ["started", "delta", "done"]
+    assert events[1]["delta"] == "scanned 1/2"
+    assert events[2]["output"]["repo"] == "sample"
+    assert events[2]["output"]["key"] == "key-1"
+
+
+@pytest.mark.asyncio
+async def test_m12_stream_execute_passes_module_sse_through() -> None:
+    import httpx
+
+    from research.devpilot_adapter import M12Adapter
+
+    seen: list[dict[str, object]] = []
+    body = (
+        'data: {"type": "started", "request_id": "r1", "task_id": "t1"}\n\n'
+        'data: {"type": "delta", "task_id": "t1", "delta": "scanned"}\n\n'
+        'data: {"type": "done", "task_id": "t1", "output": {"run_id": "run-9"}}\n\n'
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(
+            200, content=body.encode(), headers={"content-type": "text/event-stream"}
+        )
+
+    adapter = M12Adapter(
+        enabled=True,
+        base_url="http://127.0.0.1:8823",
+        token="t",
+        env={"SKYLAR_NETWORK_ALLOWED": "1"},
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    events = [event async for event in adapter.stream_execute("repo.scan", {"repo": "sample"})]
+    assert [event["type"] for event in events] == ["started", "delta", "done"]
+    assert seen[0]["mode"] == "stream"
+    assert seen[0]["capability"] == "repo.scan"
+    assert seen[0]["input"] == {"repo": "sample"}
+    await adapter.client.aclose()

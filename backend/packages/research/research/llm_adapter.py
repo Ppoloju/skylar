@@ -1,13 +1,16 @@
-"""Small central adapter for the E03 LLM module status routes.
+"""Small central adapter for the E03 LLM module status and stream routes.
 
-It only reads health and capabilities. The module stays off unless
-`USE_MODULE_LLM=1` and the network gate is on.
+It reads health and capabilities, and can pass one streamed `llm.complete`
+request through to the module. The module stays off unless `USE_MODULE_LLM=1`
+and the network gate is on.
 """
 
 from __future__ import annotations
 
+import json
 import os
-from collections.abc import Mapping
+import uuid
+from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +21,7 @@ from core.module_tokens import read_runtime_token
 from research.devpilot_adapter import ModuleDisabled, ModuleUnavailable
 
 DEFAULT_URL = "http://127.0.0.1:8801"
+DEFAULT_STREAM_TIMEOUT_S = 60.0
 
 
 class LLMAdapter:
@@ -30,6 +34,7 @@ class LLMAdapter:
         base_url: str | None = None,
         token: str | None = None,
         timeout_s: float = 5.0,
+        stream_timeout_s: float = DEFAULT_STREAM_TIMEOUT_S,
         client: Any | None = None,
     ) -> None:
         source = env if env is not None else os.environ
@@ -64,6 +69,7 @@ class LLMAdapter:
             token = runtime_token
         self.token = token if token is not None else source.get("SKYLAR_MODULE_LLM_TOKEN", "")
         self.timeout_s = timeout_s
+        self.stream_timeout_s = stream_timeout_s
         self.client = client
 
     async def _get(self, path: str) -> Any:
@@ -97,6 +103,56 @@ class LLMAdapter:
 
     async def capabilities(self) -> Any:
         return await self._get("/capabilities")
+
+    async def stream_complete(
+        self, prompt: str, *, model: str | None = None, request_id: str | None = None
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield the module's stream events for one `llm.complete` call."""
+        if not self.enabled:
+            raise ModuleDisabled("LLM adapter is disabled by feature flag")
+        input_fields: dict[str, Any] = {"prompt": prompt}
+        if model is not None:
+            input_fields["model"] = model
+        payload: dict[str, Any] = {
+            "request_id": request_id or str(uuid.uuid4()),
+            "capability": "llm.complete",
+            "input": input_fields,
+            "mode": "stream",
+        }
+        headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        owns_client = self.client is None
+        client = (
+            self.client
+            if self.client is not None
+            else httpx.AsyncClient(timeout=self.stream_timeout_s)
+        )
+        try:
+            async with client.stream(
+                "POST",
+                self.base_url + "/v1/execute",
+                json=payload,
+                headers=headers,
+                timeout=self.stream_timeout_s,
+            ) as response:
+                status = int(getattr(response, "status_code", 0))
+                if status >= 400:
+                    raise ModuleUnavailable(status, "stream request failed")
+                async for line in response.aiter_lines():
+                    if not line.startswith("data: "):
+                        continue
+                    try:
+                        event = json.loads(line[6:])
+                    except ValueError:
+                        continue
+                    if isinstance(event, dict):
+                        yield event
+        except ModuleUnavailable:
+            raise
+        except Exception as exc:
+            raise ModuleUnavailable(503, str(exc)) from exc
+        finally:
+            if owns_client and hasattr(client, "aclose"):
+                await client.aclose()
 
 
 __all__ = ["LLMAdapter"]

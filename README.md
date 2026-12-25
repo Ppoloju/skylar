@@ -42,7 +42,9 @@ One command starts both.
   `repo.next` accepts a limit and covers every scanner rule, and `contract.check`
   is a static readiness checklist. The page shows scan progress, keeps a short scan history
   and hides report and compare controls the module does not offer. The Modules
-  page shows M12 and E03 LLM health, version and capabilities. The E03 LLM
+  page shows M12 and E03 LLM health, version and capabilities. Two pass-through
+  routes stream module events to the caller: `POST /api/modules/m12/scan/stream`
+  (scan progress) and `POST /api/modules/llm/complete/stream` (model text). The E03 LLM
   module is the local model gateway: it offers `llm.complete`, `llm.route`,
   `llm.catalog` (configured and installed Ollama models), `llm.embed`
   (configurable Ollama embedding model), `llm.batch` and `llm.reset`. It has

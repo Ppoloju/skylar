@@ -8,10 +8,11 @@ until the flag is turned on. Old central behaviour is untouched when it is off.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 import httpx
@@ -302,6 +303,60 @@ class M12Adapter:
         if key is None and capability == "repo.scan":
             key = str(uuid.uuid4())
         return await self._request("POST", "/v1/execute", json_body=payload, idempotency_key=key)
+
+    async def stream_execute(
+        self,
+        capability: str,
+        input: Mapping[str, Any] | None = None,
+        *,
+        idempotency_key: str | None = None,
+        request_id: str | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield the module's stream events for one capability call."""
+        self._ensure_enabled()
+        if self._circuit_open():
+            raise ModuleUnavailable(503, "circuit breaker open")
+        payload: dict[str, Any] = {
+            "request_id": request_id or str(uuid.uuid4()),
+            "capability": capability,
+            "input": dict(input or {}),
+            "mode": "stream",
+        }
+        headers = self._headers(idempotency_key)
+        owns_client = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            async with client.stream(
+                "POST",
+                self.base_url + "/v1/execute",
+                json=payload,
+                headers=headers,
+                timeout=self.timeout_s,
+            ) as response:
+                status = int(getattr(response, "status_code", 0))
+                if status >= 400:
+                    self._record_failure()
+                    raise ModuleUnavailable(status, "stream request failed")
+                async for line in response.aiter_lines():
+                    if not line.startswith("data: "):
+                        continue
+                    try:
+                        event = json.loads(line[6:])
+                    except ValueError:
+                        continue
+                    if isinstance(event, dict):
+                        yield event
+            self._record_success()
+        except ModuleUnavailable:
+            raise
+        except Exception as exc:
+            self._record_failure()
+            raise ModuleUnavailable(503, str(exc)) from exc
+        finally:
+            if owns_client and hasattr(client, "aclose"):
+                await client.aclose()
 
     async def task_status(self, task_id: str) -> Any:
         return await self._request("GET", f"/v1/status/{task_id}")
