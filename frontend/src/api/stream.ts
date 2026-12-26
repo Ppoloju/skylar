@@ -31,16 +31,50 @@ export interface AgentHandlers {
   onEvent: (event: AgentEvent) => void;
 }
 
+export interface ScanStreamEvent {
+  type: "started" | "delta" | "done" | "stopped" | "error";
+  request_id?: string;
+  task_id?: string | null;
+  delta?: string;
+  output?: Record<string, unknown>;
+  reason?: string;
+  error?: { code?: string; message?: string; request_id?: string };
+}
+
+export interface ScanStreamHandlers {
+  onEvent: (event: ScanStreamEvent) => void;
+}
+
+export interface LlmStreamEvent {
+  type: "started" | "delta" | "done" | "error";
+  request_id?: string;
+  task_id?: string | null;
+  delta?: string;
+  output?: {
+    text?: string;
+    model?: string;
+    provider?: string;
+    warnings?: string[];
+    [key: string]: unknown;
+  };
+  error?: { code?: string; message?: string; request_id?: string };
+}
+
+export interface LlmStreamHandlers {
+  onEvent: (event: LlmStreamEvent) => void;
+}
+
 /** POST to a streaming route and hand every complete event to `onEvent`. */
 async function readStream<T>(
   path: string,
   body: unknown,
   onEvent: (event: T) => void,
   signal?: AbortSignal,
+  extraHeaders: Record<string, string> = {},
 ): Promise<void> {
   const response = await fetch(path, {
     method: "POST",
-    headers: headers({ "Content-Type": "application/json" }),
+    headers: headers({ "Content-Type": "application/json", ...extraHeaders }),
     body: JSON.stringify(body),
     signal,
   });
@@ -96,4 +130,31 @@ export async function streamAgent(
   signal?: AbortSignal,
 ): Promise<void> {
   await readStream<AgentEvent>("/api/agent", body, handlers.onEvent, signal);
+}
+
+/** Watch one M12 scan. Aborting the signal stops the stream and the scan. */
+export async function streamScan(
+  body: {
+    repo: string;
+    label?: string;
+    changed_only?: boolean;
+    base_commit?: string;
+    head_commit?: string;
+  },
+  handlers: ScanStreamHandlers,
+  signal?: AbortSignal,
+  idempotencyKey?: string,
+): Promise<void> {
+  const extra: Record<string, string> = {};
+  if (idempotencyKey) extra["Idempotency-Key"] = idempotencyKey;
+  await readStream<ScanStreamEvent>("/api/modules/m12/scan/stream", body, handlers.onEvent, signal, extra);
+}
+
+/** Stream one reply from the E03 LLM module through central. */
+export async function streamLlmComplete(
+  body: { prompt: string; model?: string },
+  handlers: LlmStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  await readStream<LlmStreamEvent>("/api/modules/llm/complete/stream", body, handlers.onEvent, signal);
 }

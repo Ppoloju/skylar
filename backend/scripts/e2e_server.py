@@ -40,14 +40,26 @@ def main() -> int:
     directory = Path(tempfile.mkdtemp(prefix="skylar-e2e-"))
     token = os.environ.get("SKYLAR_E2E_TOKEN", "e2e-token-0123456789abcdef01234567")
     port = int(os.environ.get("SKYLAR_E2E_PORT", "8000"))
+    real_m12 = os.environ.get("SKYLAR_E2E_REAL_M12") == "1"
+    real_llm = os.environ.get("SKYLAR_E2E_REAL_LLM") == "1"
     extra: dict[str, object] = {}
-    if os.environ.get("SKYLAR_E2E_REAL_M12") == "1":
-        extra = {
-            "network_allowed": True,
-            "use_module_m12": True,
-            "m12_base_url": os.environ.get("SKYLAR_E2E_M12_URL", "http://127.0.0.1:8823"),
-            "m12_token": token,
-        }
+    if real_m12 or real_llm:
+        extra["network_allowed"] = True
+    if real_m12:
+        extra.update(
+            {
+                "use_module_m12": True,
+                "m12_base_url": os.environ.get("SKYLAR_E2E_M12_URL", "http://127.0.0.1:8823"),
+                "m12_token": token,
+            }
+        )
+    if real_llm:
+        # The LLM adapter reads its switch, URL and token from the process environment.
+        os.environ["USE_MODULE_LLM"] = "1"
+        os.environ["SKYLAR_MODULE_LLM_URL"] = os.environ.get(
+            "SKYLAR_E2E_LLM_URL", "http://127.0.0.1:8802"
+        )
+        os.environ["SKYLAR_MODULE_LLM_TOKEN"] = token
     settings = Settings(
         provider="fake",
         model="fake-1",

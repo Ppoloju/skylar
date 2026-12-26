@@ -13,6 +13,10 @@ const REAL_M12 = process.env.SKYLAR_E2E_REAL_M12 === "1";
 const M12_PORT = process.env.SKYLAR_E2E_M12_PORT ?? "8823";
 const M12_URL = `http://127.0.0.1:${M12_PORT}`;
 const M12_DATA = mkdtempSync(join(tmpdir(), "skylar-e2e-m12-"));
+const REAL_LLM = process.env.SKYLAR_E2E_REAL_LLM === "1";
+const LLM_PORT = process.env.SKYLAR_E2E_LLM_PORT ?? "8802";
+const LLM_URL = `http://127.0.0.1:${LLM_PORT}`;
+const LLM_DATA = mkdtempSync(join(tmpdir(), "skylar-e2e-llm-"));
 const M12_TOKEN_HASH = createHash("sha256").update(TOKEN).digest("hex");
 const backendEnv: Record<string, string> = {
   SKYLAR_E2E_TOKEN: TOKEN,
@@ -21,6 +25,10 @@ const backendEnv: Record<string, string> = {
 if (REAL_M12) {
   backendEnv.SKYLAR_E2E_REAL_M12 = "1";
   backendEnv.SKYLAR_E2E_M12_URL = M12_URL;
+}
+if (REAL_LLM) {
+  backendEnv.SKYLAR_E2E_REAL_LLM = "1";
+  backendEnv.SKYLAR_E2E_LLM_URL = LLM_URL;
 }
 
 const webServer = [
@@ -52,6 +60,23 @@ if (REAL_M12) {
       MODULE_SOFTWARE_ENGINEERING_TOKEN_HASH: M12_TOKEN_HASH,
       MODULE_SOFTWARE_ENGINEERING_DATA_DIR: M12_DATA,
       MODULE_SOFTWARE_ENGINEERING_PORT: M12_PORT,
+    },
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  });
+}
+
+if (REAL_LLM) {
+  webServer.unshift({
+    command: "cd modules/skylar-module-llm && uv run skylar-module-llm",
+    cwd: "..",
+    url: `${LLM_URL}/health`,
+    env: {
+      MODULE_LLM_TOKEN_HASH: M12_TOKEN_HASH,
+      MODULE_LLM_DATA_DIR: LLM_DATA,
+      MODULE_LLM_PORT: LLM_PORT,
+      MODULE_LLM_PROVIDER: "fake",
+      MODULE_LLM_MODEL: "fake-1",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

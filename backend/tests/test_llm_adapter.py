@@ -137,6 +137,30 @@ async def test_llm_stream_complete_passes_module_sse_through() -> None:
 
 
 @pytest.mark.asyncio
+async def test_llm_adapter_cancel_task_posts_to_module() -> None:
+    import httpx
+
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        return httpx.Response(202, json={"status": "accepted", "task_id": "tsk-1"})
+
+    adapter = LLMAdapter(
+        env={
+            "USE_MODULE_LLM": "1",
+            "SKYLAR_NETWORK_ALLOWED": "1",
+            "SKYLAR_MODULE_LLM_TOKEN": "t",
+        },
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    result = await adapter.cancel_task("tsk-1")
+    assert result["status"] == "accepted"
+    assert seen == [("POST", "/v1/tasks/tsk-1/cancel")]
+    await adapter.client.aclose()
+
+
+@pytest.mark.asyncio
 async def test_llm_complete_stream_route_forwards_events(
     monkeypatch: pytest.MonkeyPatch, settings_factory
 ) -> None:

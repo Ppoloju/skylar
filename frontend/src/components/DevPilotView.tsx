@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api/client";
+import { streamScan } from "../api/stream";
 
 interface ScanResult {
   run_id?: string;
@@ -150,6 +151,7 @@ export function DevPilotView() {
   const [busy, setBusy] = useState(false);
   const [taskId, setTaskId] = useState("");
   const [progress, setProgress] = useState<{ percent?: number; message?: string } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [reportRunId, setReportRunId] = useState("");
   const [reportFormat, setReportFormat] = useState<"json" | "markdown" | "sarif">("json");
@@ -185,10 +187,13 @@ export function DevPilotView() {
   }, []);
 
   async function runScan() {
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
     setError("");
     setResult(null);
-    let currentTask = "";
+    setProgress({ percent: 0, message: "queued" });
+    let streamProblem = "";
     try {
       const payload: {
         repo: string;
@@ -203,64 +208,46 @@ export function DevPilotView() {
         payload.base_commit = baseCommit.trim();
         payload.head_commit = headCommit.trim();
       }
-      const started = await api<{ task_id?: string; detail?: string }>(
-        "/api/modules/m12/scan/start",
-        { method: "POST", body: JSON.stringify(payload) },
+      const key = `scan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      await streamScan(
+        payload,
+        {
+          onEvent(event) {
+            if (event.type === "started") {
+              setTaskId(typeof event.task_id === "string" ? event.task_id : "");
+            } else if (event.type === "delta") {
+              setProgress({ percent: 0, message: String(event.delta ?? "") });
+            } else if (event.type === "done") {
+              setResult((event.output ?? {}) as ScanResult);
+              setError("");
+              loadRuns();
+            } else if (event.type === "stopped") {
+              setError("Scan cancelled");
+            } else if (event.type === "error") {
+              streamProblem = event.error?.message || "Scan failed";
+            }
+          },
+        },
+        controller.signal,
+        key,
       );
-      currentTask = started.task_id ?? "";
-      if (!currentTask) throw new Error(started.detail || "Scan did not start");
-      setTaskId(currentTask);
-      setProgress({ percent: 0, message: "queued" });
-      for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        const state = await api<{
-          status?: string;
-          detail?: string;
-          output?: ScanResult;
-          error?: { message?: string };
-          progress?: { percent?: number; message?: string } | null;
-        }>(`/api/modules/m12/tasks/${encodeURIComponent(currentTask)}`);
-        setProgress(state.progress ?? null);
-        if (state.status === "succeeded") {
-          setResult(state.output ?? (state as unknown as ScanResult));
-          setError("");
-          loadRuns();
-          return;
-        }
-        if (state.status === "cancelled") {
-          setError("Scan cancelled");
-          return;
-        }
-        if (state.status === "failed") {
-          throw new Error(state.error?.message || "Scan failed");
-        }
-        if (state.status === "unavailable") {
-          throw new Error(state.detail || "Scan unavailable");
-        }
-      }
+      if (streamProblem) throw new Error(streamProblem);
     } catch (problem) {
       setResult(null);
-      setError(errorMessage(problem, "Scan failed"));
+      if (controller.signal.aborted) setError("Scan cancelled");
+      else setError(errorMessage(problem, "Scan failed"));
     } finally {
-      setBusy(false);
-      setTaskId("");
-      setProgress(null);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setBusy(false);
+        setTaskId("");
+        setProgress(null);
+      }
     }
   }
 
-  async function cancelScan() {
-    if (!taskId) return;
-    try {
-      const data = await api<{ status?: string; detail?: string }>(
-        `/api/modules/m12/tasks/${encodeURIComponent(taskId)}/cancel`,
-        { method: "POST" },
-      );
-      if (data.status === "unavailable") {
-        throw new Error(data.detail || "Cancel failed");
-      }
-    } catch (problem) {
-      setError(errorMessage(problem, "Cancel failed"));
-    }
+  function cancelScan() {
+    abortRef.current?.abort();
   }
 
   async function openReport() {
@@ -349,7 +336,7 @@ export function DevPilotView() {
           </span>
         ) : null}
         {busy ? (
-          <button type="button" onClick={cancelScan} disabled={!taskId}>
+          <button type="button" onClick={cancelScan} disabled={!taskId && !busy}>
             Stop
           </button>
         ) : null}

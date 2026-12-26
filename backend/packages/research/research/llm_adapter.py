@@ -104,6 +104,31 @@ class LLMAdapter:
     async def capabilities(self) -> Any:
         return await self._get("/capabilities")
 
+    async def cancel_task(self, task_id: str) -> Any:
+        """Ask the module to cancel one streaming task."""
+        if not self.enabled:
+            raise ModuleDisabled("LLM adapter is disabled by feature flag")
+        headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        owns_client = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            response = await client.post(
+                self.base_url + f"/v1/tasks/{task_id}/cancel",
+                headers=headers,
+                timeout=self.timeout_s,
+            )
+        except Exception as exc:
+            raise ModuleUnavailable(503, str(exc)) from exc
+        finally:
+            if owns_client and hasattr(client, "aclose"):
+                await client.aclose()
+        status = int(getattr(response, "status_code", 0))
+        if status >= 400:
+            raise ModuleUnavailable(status, "cancel request failed")
+        return response.json()
+
     async def stream_complete(
         self, prompt: str, *, model: str | None = None, request_id: str | None = None
     ) -> AsyncIterator[dict[str, Any]]:

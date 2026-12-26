@@ -19,7 +19,7 @@ import os
 import platform
 import secrets
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine, Sequence
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -415,6 +415,71 @@ def _agent_answer(run: AgentRun) -> str:
     if run.status is RunStatus.BUDGET_STOPPED:
         return f"{run.budget.message}." if run.budget is not None else "A budget stopped the run."
     return "(no answer)"
+
+
+STREAM_HEARTBEAT_S = 15.0
+_BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
+
+
+def _spawn(coroutine: Coroutine[Any, Any, Any]) -> None:
+    task: asyncio.Task[Any] = asyncio.create_task(coroutine)
+    _BACKGROUND_TASKS.add(task)
+    task.add_done_callback(_BACKGROUND_TASKS.discard)
+
+
+async def _relay_stream(
+    stream: AsyncIterator[dict[str, Any]],
+    *,
+    on_event: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    on_cancel: Callable[[str], Coroutine[Any, Any, Any]] | None = None,
+    heartbeat_s: float | None = None,
+) -> AsyncIterator[str]:
+    """Relay module SSE events with a keepalive comment and cancel on disconnect."""
+    interval = STREAM_HEARTBEAT_S if heartbeat_s is None else heartbeat_s
+    queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+    async def pump() -> None:
+        try:
+            async for event in stream:
+                await queue.put(("event", event))
+            await queue.put(("done", None))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # passed to the route for an error event
+            await queue.put(("error", exc))
+
+    worker = asyncio.create_task(pump())
+    task_id: str | None = None
+    finished = False
+    try:
+        while True:
+            try:
+                kind, value = await asyncio.wait_for(queue.get(), timeout=interval)
+            except TimeoutError:
+                yield ": keepalive\n\n"
+                continue
+            if kind == "done":
+                finished = True
+                break
+            if kind == "error":
+                raise value
+            event = value
+            if isinstance(event, dict) and event.get("type") == "started":
+                candidate = event.get("task_id")
+                if isinstance(candidate, str) and candidate:
+                    task_id = candidate
+            if isinstance(event, dict) and on_event is not None:
+                with suppress(Exception):
+                    await on_event(event)
+            yield f"data: {json.dumps(event)}\n\n"
+    finally:
+        if not finished:
+            worker.cancel()
+            if task_id and on_cancel is not None:
+                with suppress(Exception):
+                    _spawn(on_cancel(task_id))
+        with suppress(Exception, asyncio.CancelledError):
+            await worker
 
 
 def create_app(
@@ -1814,12 +1879,16 @@ def create_app(
             raise APIError(503, "unavailable", "LLM adapter is disabled by feature flag")
         request_key = str(uuid4())
 
+        async def cancel_task(task_id: str) -> Any:
+            return await adapter.cancel_task(task_id)
+
         async def events() -> AsyncIterator[str]:
             try:
-                async for event in adapter.stream_complete(
-                    body.prompt, model=body.model, request_id=request_key
+                async for chunk in _relay_stream(
+                    adapter.stream_complete(body.prompt, model=body.model, request_id=request_key),
+                    on_cancel=cancel_task,
                 ):
-                    yield f"data: {json.dumps(event)}\n\n"
+                    yield chunk
             except ModuleUnavailable as exc:
                 error = {
                     "type": "error",
@@ -1827,6 +1896,17 @@ def create_app(
                     "error": {
                         "code": "unavailable",
                         "message": str(exc.detail),
+                        "request_id": request_key,
+                    },
+                }
+                yield f"data: {json.dumps(error)}\n\n"
+            except Exception:
+                error = {
+                    "type": "error",
+                    "task_id": None,
+                    "error": {
+                        "code": "internal_error",
+                        "message": "the stream failed",
                         "request_id": request_key,
                     },
                 }
@@ -2063,19 +2143,57 @@ def create_app(
             payload["base_commit"] = body.base_commit
             payload["head_commit"] = body.head_commit
 
+        async def remember(event: dict[str, Any]) -> None:
+            kind = event.get("type")
+            if kind == "done":
+                output = event.get("output")
+                if isinstance(output, dict) and output.get("run_id"):
+                    repo_name = str(output.get("repo") or body.repo)
+                    await record_m12_scan(request, repo_name, body.label, output)
+            elif kind == "error":
+                await request.app.state.db.add_audit_event(
+                    tool="module.m12.scan",
+                    state="failed",
+                    inputs_summary=body.repo,
+                    decided_by="central",
+                )
+
+        async def cancel_task(task_id: str) -> Any:
+            return await adapter.cancel_task(task_id)
+
         async def events() -> AsyncIterator[str]:
             try:
-                async for event in adapter.stream_execute(
-                    "repo.scan", payload, idempotency_key=key
+                async for chunk in _relay_stream(
+                    adapter.stream_execute("repo.scan", payload, idempotency_key=key),
+                    on_event=remember,
+                    on_cancel=cancel_task,
                 ):
-                    yield f"data: {json.dumps(event)}\n\n"
+                    yield chunk
             except ModuleUnavailable as exc:
+                with suppress(Exception):
+                    await request.app.state.db.add_audit_event(
+                        tool="module.m12.scan",
+                        state="failed",
+                        inputs_summary=body.repo,
+                        decided_by="central",
+                    )
                 error = {
                     "type": "error",
                     "task_id": None,
                     "error": {
                         "code": "unavailable",
                         "message": str(exc.detail),
+                        "request_id": key,
+                    },
+                }
+                yield f"data: {json.dumps(error)}\n\n"
+            except Exception:
+                error = {
+                    "type": "error",
+                    "task_id": None,
+                    "error": {
+                        "code": "internal_error",
+                        "message": "the stream failed",
                         "request_id": key,
                     },
                 }

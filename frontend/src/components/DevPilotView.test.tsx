@@ -35,6 +35,14 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+function sse(events: unknown[]): Response {
+  const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+  return new Response(body, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
+
 function install(): Call[] {
   originalFetch = globalThis.fetch;
   const calls: Call[] = [];
@@ -52,15 +60,16 @@ function install(): Call[] {
       });
     }
     if (url === "/api/modules/m12/runs") return json({ runs });
-    if (url === "/api/modules/m12/scan/start") {
-      return json({ status: "accepted", task_id: "tsk-1" });
-    }
-    if (url === "/api/modules/m12/tasks/tsk-1") {
-      return json({
-        task_id: "tsk-1",
-        status: "succeeded",
-        output: { run_id: "run-new", repo: body?.repo ?? "sample", finding_count: 3 },
-      });
+    if (url === "/api/modules/m12/scan/stream") {
+      return sse([
+        { type: "started", request_id: "req-1", task_id: "tsk-1" },
+        { type: "delta", task_id: "tsk-1", delta: "walking repository" },
+        {
+          type: "done",
+          task_id: "tsk-1",
+          output: { run_id: "run-new", repo: body?.repo ?? "sample", finding_count: 3 },
+        },
+      ]);
     }
     if (url === "/api/modules/m12/report") {
       return json({
@@ -119,7 +128,7 @@ describe("DevPilotView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Scan" }));
 
     expect(await screen.findByText(/"finding_count": 3/)).toBeInTheDocument();
-    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/start");
+    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/stream");
     expect(scanCall?.body).toEqual({
       repo: "other",
       label: "mine",
@@ -140,10 +149,10 @@ describe("DevPilotView", () => {
     expect(reportCall?.body).toMatchObject({ run_id: "run-aaa", format: "markdown" });
   });
 
-  it("cancels a running scan", async () => {
+  it("stops a running scan stream with Stop", async () => {
     const calls: Call[] = [];
     originalFetch = globalThis.fetch;
-    let cancelled = false;
+    let aborted = false;
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
@@ -152,15 +161,24 @@ describe("DevPilotView", () => {
         return json({ enabled: true, compatible: true, capabilities: ["repo.scan"] });
       }
       if (url === "/api/modules/m12/runs") return json({ runs });
-      if (url === "/api/modules/m12/scan/start") {
-        return json({ status: "accepted", task_id: "tsk-1" });
-      }
-      if (url === "/api/modules/m12/tasks/tsk-1") {
-        return json({ task_id: "tsk-1", status: cancelled ? "cancelled" : "running" });
-      }
-      if (url === "/api/modules/m12/tasks/tsk-1/cancel") {
-        cancelled = true;
-        return json({ task_id: "tsk-1", status: "cancelling" });
+      if (url === "/api/modules/m12/scan/stream") {
+        let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
+        const stream = new ReadableStream<Uint8Array>({
+          start(streamController) {
+            controller = streamController;
+            streamController.enqueue(
+              new TextEncoder().encode('data: {"type":"started","task_id":"tsk-1"}\n\n'),
+            );
+          },
+        });
+        init?.signal?.addEventListener("abort", () => {
+          aborted = true;
+          controller?.error(new DOMException("The operation was aborted.", "AbortError"));
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
       }
       return json({ error: { code: "not_found", message: "not found" } }, 404);
     }) as typeof fetch;
@@ -172,7 +190,7 @@ describe("DevPilotView", () => {
 
     expect(await screen.findByText("Scan cancelled")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
-    expect(calls.some((call) => call.url.endsWith("/cancel") && call.method === "POST")).toBe(true);
+    expect(aborted).toBe(true);
   });
 
   it("hides report and compare controls the module does not offer", async () => {
@@ -206,7 +224,7 @@ describe("DevPilotView", () => {
     fireEvent.change(screen.getByPlaceholderText("head commit"), { target: { value: "HEAD" } });
     fireEvent.click(screen.getByRole("button", { name: "Scan" }));
     expect(await screen.findByText(/"finding_count": 3/)).toBeInTheDocument();
-    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/start");
+    const scanCall = calls.find((call) => call.url === "/api/modules/m12/scan/stream");
     expect(scanCall?.body).toMatchObject({ base_commit: "HEAD~1", head_commit: "HEAD" });
 
     fireEvent.click(screen.getByRole("button", { name: "Open report" }));

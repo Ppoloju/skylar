@@ -8,11 +8,21 @@ import { ChatView } from "./components/ChatView";
 import { KnowledgeView } from "./components/KnowledgeView";
 import { DevPilotView } from "./components/DevPilotView";
 import { MemoryView } from "./components/MemoryView";
+import { ModelView } from "./components/ModelView";
 import { ModulesView } from "./components/ModulesView";
 import { SettingsView } from "./components/SettingsView";
 import { TokenGate } from "./components/TokenGate";
 
-type View = "chat" | "agents" | "memory" | "knowledge" | "activity" | "settings" | "devpilot" | "modules";
+type View =
+  | "chat"
+  | "agents"
+  | "memory"
+  | "knowledge"
+  | "activity"
+  | "settings"
+  | "devpilot"
+  | "modules"
+  | "model";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "chat", label: "Chat" },
@@ -22,6 +32,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "activity", label: "Activity" },
   { id: "settings", label: "Settings" },
   { id: "devpilot", label: "DevPilot" },
+  { id: "model", label: "Model" },
   { id: "modules", label: "Modules" },
 ];
 
@@ -92,6 +103,7 @@ export default function App() {
           <SettingsView onModelChanged={() => void loadHealth()} />
         ) : null}
         {view === "devpilot" ? <DevPilotView /> : null}
+        {view === "model" ? <ModelView /> : null}
         {view === "modules" ? <ModulesView /> : null}
       </main>
     </div>

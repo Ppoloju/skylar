@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -248,6 +249,87 @@ async def test_m12_scan_stream_forwards_events(
     assert events[1]["delta"] == "scanned 1/2"
     assert events[2]["output"]["repo"] == "sample"
     assert events[2]["output"]["key"] == "key-1"
+    runs = client.get("/api/modules/m12/runs").json()["runs"]
+    assert runs[0]["run_id"] == "run-3"
+    assert runs[0]["repo"] == "sample"
+    audit = client.get("/api/audit").json()["events"]
+    assert any(
+        event.get("tool") == "module.m12.scan"
+        and event.get("run_id") == "run-3"
+        and event.get("state") == "ok"
+        for event in audit
+    )
+
+
+@pytest.mark.asyncio
+async def test_m12_scan_stream_sends_keepalive_heartbeat(
+    monkeypatch: pytest.MonkeyPatch, settings_factory
+) -> None:
+    import skylar_api.main as main_module
+
+    class SlowAdapter(_FakeAdapter):
+        async def stream_execute(
+            self,
+            capability: str,
+            input: dict[str, object] | None = None,
+            *,
+            idempotency_key: str | None = None,
+            request_id: str | None = None,
+        ):
+            yield {"type": "started", "request_id": "req-1", "task_id": "tsk-1"}
+            await asyncio.sleep(0.05)
+            yield {
+                "type": "done",
+                "task_id": "tsk-1",
+                "output": {"run_id": "run-heart", "repo": "sample", "finding_count": 0},
+            }
+
+    monkeypatch.setattr(main_module, "M12Adapter", SlowAdapter)
+    monkeypatch.setattr(main_module, "STREAM_HEARTBEAT_S", 0.01)
+    settings = settings_factory(use_module_m12=True, network_allowed=True)
+    await prepare_database(settings.db_url)
+    client = TestClient(create_app(settings), headers=AUTH)
+    with client.stream("POST", "/api/modules/m12/scan/stream", json={"repo": "sample"}) as response:
+        assert response.status_code == 200
+        body = "".join(response.iter_text())
+    assert ": keepalive" in body
+    events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+    assert [event["type"] for event in events] == ["started", "done"]
+
+
+@pytest.mark.asyncio
+async def test_relay_stream_cancels_module_task_on_disconnect() -> None:
+    import skylar_api.main as main_module
+
+    cancelled: list[str] = []
+
+    class HangingAdapter(_FakeAdapter):
+        async def stream_execute(
+            self,
+            capability: str,
+            input: dict[str, object] | None = None,
+            *,
+            idempotency_key: str | None = None,
+            request_id: str | None = None,
+        ):
+            yield {"type": "started", "request_id": "req-1", "task_id": "tsk-9"}
+            await asyncio.Event().wait()
+
+    async def cancel_task(task_id: str) -> None:
+        cancelled.append(task_id)
+
+    relay = main_module._relay_stream(
+        HangingAdapter().stream_execute("repo.scan", {"repo": "sample"}),
+        on_cancel=cancel_task,
+    )
+    first = await relay.__anext__()
+    assert "started" in first
+    await relay.aclose()
+    for _ in range(50):
+        if cancelled:
+            break
+        await asyncio.sleep(0.01)
+    assert cancelled == ["tsk-9"]
 
 
 @pytest.mark.asyncio

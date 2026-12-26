@@ -555,6 +555,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/modules/llm/complete/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Module Llm Complete Stream
+         * @description Pass one streamed model reply through from the optional LLM module.
+         */
+        post: operations["module_llm_complete_stream_api_modules_llm_complete_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/modules/llm/health": {
         parameters: {
             query?: never;
@@ -689,6 +709,26 @@ export interface paths {
          * @description Start one M12 scan without waiting; the page polls and can cancel it.
          */
         post: operations["module_m12_scan_start_api_modules_m12_scan_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modules/m12/scan/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Module M12 Scan Stream
+         * @description Pass scan progress events through from M12 so the page can watch a long scan.
+         */
+        post: operations["module_m12_scan_stream_api_modules_m12_scan_stream_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1285,6 +1325,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LLMStreamRequest
+         * @description One prompt for the optional streamed LLM complete route.
+         */
+        LLMStreamRequest: {
+            /** Model */
+            model?: string | null;
+            /** Prompt */
+            prompt: string;
         };
         /**
          * MemoryCreate
@@ -2470,6 +2520,41 @@ export interface operations {
             };
         };
     };
+    module_llm_complete_stream_api_modules_llm_complete_stream_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LLMStreamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     module_llm_health_api_modules_llm_health_get: {
         parameters: {
             query?: never;
@@ -2670,6 +2755,42 @@ export interface operations {
         };
     };
     module_m12_scan_start_api_modules_m12_scan_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevPilotScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    module_m12_scan_stream_api_modules_m12_scan_stream_post: {
         parameters: {
             query?: never;
             header?: {

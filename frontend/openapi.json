@@ -240,6 +240,36 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LLMStreamRequest": {
+        "additionalProperties": false,
+        "description": "One prompt for the optional streamed LLM complete route.",
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "title": "LLMStreamRequest",
+        "type": "object"
+      },
       "MemoryCreate": {
         "additionalProperties": false,
         "description": "A memory the user saves on purpose; `shared` becomes a proposal.",
@@ -2249,6 +2279,61 @@
         "summary": "Models"
       }
     },
+    "/api/modules/llm/complete/stream": {
+      "post": {
+        "description": "Pass one streamed model reply through from the optional LLM module.",
+        "operationId": "module_llm_complete_stream_api_modules_llm_complete_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LLMStreamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module Llm Complete Stream"
+      }
+    },
     "/api/modules/llm/health": {
       "get": {
         "description": "Status of the optional LLM module behind the network gate.",
@@ -2648,6 +2733,77 @@
           }
         },
         "summary": "Module M12 Scan Start"
+      }
+    },
+    "/api/modules/m12/scan/stream": {
+      "post": {
+        "description": "Pass scan progress events through from M12 so the page can watch a long scan.",
+        "operationId": "module_m12_scan_stream_api_modules_m12_scan_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevPilotScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module M12 Scan Stream"
       }
     },
     "/api/modules/m12/tasks/{task_id}": {

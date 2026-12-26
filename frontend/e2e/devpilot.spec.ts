@@ -33,7 +33,7 @@ test("scans the sample repo, opens a saved report and compares two scans", async
         });
       }
       if (path.endsWith("/runs")) return reply({ runs });
-      if (path.endsWith("/scan/start") && method === "POST") {
+      if (path.endsWith("/scan/stream") && method === "POST") {
         const body = request.postDataJSON() as { repo?: string; label?: string };
         const runId = `run-${nextRun++}`;
         const repo = body.repo ?? "sample";
@@ -45,10 +45,16 @@ test("scans the sample repo, opens a saved report and compares two scans", async
           created_at: new Date().toISOString(),
         });
         output = { run_id: runId, repo, commit: "abc123", finding_count: 9 };
-        return reply({ status: "accepted", task_id: "tsk-1", capability: "repo.scan" });
-      }
-      if (path.includes("/tasks/") && method === "GET") {
-        return reply({ task_id: "tsk-1", status: "succeeded", output });
+        const events = [
+          { type: "started", request_id: "req-e2e", task_id: "tsk-1" },
+          { type: "delta", task_id: "tsk-1", delta: "walking repository" },
+          { type: "done", task_id: "tsk-1", output },
+        ];
+        return route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+        });
       }
       if (path.endsWith("/report")) {
         const body = request.postDataJSON() as { run_id?: string; format?: string };

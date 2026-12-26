@@ -40,11 +40,24 @@ One command starts both.
   dependency, config and Python security checks, high-entropy secret redaction,
   and `.devpilotignore`. Scan tasks and idempotency records survive a restart,
   `repo.next` accepts a limit and covers every scanner rule, and `contract.check`
-  is a static readiness checklist. The page shows scan progress, keeps a short scan history
+  is a static readiness checklist. The DevPilot page watches
+  `POST /api/modules/m12/scan/stream` for scan progress, and its Stop button
+  aborts the stream; the route records scan history and audit, sends keepalive
+  comments on quiet streams and cancels the module task when the client
+  disconnects. A small Model page streams `llm.complete` through
+  `POST /api/modules/llm/complete/stream` and shows the provider, model and
+  guard warnings. The page keeps a short scan history
   and hides report and compare controls the module does not offer. The Modules
-  page shows M12 and E03 LLM health, version and capabilities. Two pass-through
-  routes stream module events to the caller: `POST /api/modules/m12/scan/stream`
-  (scan progress) and `POST /api/modules/llm/complete/stream` (model text). The E03 LLM
+  page shows M12 and E03 LLM health, version and capabilities. One
+  browser test (`frontend/e2e/streams.spec.ts`) watches both streams through
+  these routes with the real M12 and LLM modules running in standalone loopback
+  mode. It runs when both module folders are present and you set
+  `SKYLAR_E2E_REAL_M12=1 SKYLAR_E2E_REAL_LLM=1`; in CI it runs on desktop and
+  phone sizes when both `M12_CHECKOUT_TOKEN` and `LLM_CHECKOUT_TOKEN` secrets
+  are set, and the same job runs `tests/test_module_token_live.py` against both
+  live modules. A backend test compares the live OpenAPI schema to
+  `frontend/openapi.json` and checks the generated `schema.d.ts` has both stream
+  routes. The E03 LLM
   module is the local model gateway: it offers `llm.complete`, `llm.route`,
   `llm.catalog` (configured and installed Ollama models), `llm.embed`
   (configurable Ollama embedding model), `llm.batch` and `llm.reset`. It has

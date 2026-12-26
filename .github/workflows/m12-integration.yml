@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       M12_CHECKOUT_TOKEN: ${{ secrets.M12_CHECKOUT_TOKEN }}
+      LLM_CHECKOUT_TOKEN: ${{ secrets.LLM_CHECKOUT_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -29,6 +30,20 @@ jobs:
         if: env.M12_CHECKOUT_TOKEN == ''
         run: |
           echo "::notice::Skipped real M12 check: set M12_CHECKOUT_TOKEN to read the private module repository."
+
+      - name: Check out the private LLM module
+        id: llm_checkout
+        if: env.LLM_CHECKOUT_TOKEN != ''
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Ppoloju/skylar-module-llm
+          path: modules/skylar-module-llm
+          token: ${{ env.LLM_CHECKOUT_TOKEN }}
+
+      - name: Report skipped real LLM stream check
+        if: env.LLM_CHECKOUT_TOKEN == ''
+        run: |
+          echo "::notice::Skipped real stream check: set LLM_CHECKOUT_TOKEN to read the private LLM module repository."
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         if: env.M12_CHECKOUT_TOKEN != ''
@@ -53,6 +68,11 @@ jobs:
         run: uv sync --frozen
         working-directory: modules/skylar-module-software-engineering
 
+      - name: Install LLM module
+        if: env.LLM_CHECKOUT_TOKEN != '' && env.M12_CHECKOUT_TOKEN != ''
+        run: uv sync --frozen
+        working-directory: modules/skylar-module-llm
+
       - name: Install web dependencies
         if: env.M12_CHECKOUT_TOKEN != ''
         run: npm ci
@@ -66,4 +86,14 @@ jobs:
       - name: DevPilot against the real module
         if: env.M12_CHECKOUT_TOKEN != ''
         run: SKYLAR_E2E_REAL_M12=1 SKYLAR_E2E_PORT=8100 SKYLAR_E2E_M12_PORT=8824 npx playwright test e2e/devpilot.spec.ts
+        working-directory: frontend
+
+      - name: Live token rotation against both modules
+        if: env.M12_CHECKOUT_TOKEN != '' && env.LLM_CHECKOUT_TOKEN != ''
+        run: uv run pytest -q tests/test_module_token_live.py
+        working-directory: backend
+
+      - name: Streams against the real modules
+        if: env.M12_CHECKOUT_TOKEN != '' && env.LLM_CHECKOUT_TOKEN != ''
+        run: SKYLAR_E2E_REAL_M12=1 SKYLAR_E2E_REAL_LLM=1 SKYLAR_E2E_PORT=8100 SKYLAR_E2E_M12_PORT=8824 SKYLAR_E2E_LLM_PORT=8802 npx playwright test e2e/streams.spec.ts --project=desktop --project=phone
         working-directory: frontend
