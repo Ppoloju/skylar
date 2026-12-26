@@ -205,7 +205,7 @@ Training on public datasets happens in Colab or Kaggle and on `D:\Datasets`, not
 | v1.6 JARVIS interface | 5, 14.10 |
 | v2.0 Cross-device platform | Later |
 
-**Development rules (kept).** These are Section 13 and `AGENTS.md` now; they have not changed since the first vision.
+**Development rules (kept).** These are Section 13 and `CONTRIBUTING.md` now; they have not changed since the first vision.
 
 **Original environment.** Windows 10, 16 to 32 GB RAM, Python, machine learning and Docker experience, VS Code, Git. **Final objective:** a unified personal AI assistant that communicates naturally, sees, listens and speaks, remembers, researches, coordinates agents, writes and runs code safely, operates authorised apps, schedules and executes tasks, monitors selected developments, assists proactively and works across devices.
 
@@ -217,7 +217,7 @@ Training on public datasets happens in Colab or Kaggle and on `D:\Datasets`, not
 2. **Paperclip.** I reviewed its README. It is a Node.js orchestrator for agent teams. Decision: use it as a reference and build SKYLAR's own small agents.
 3. **More documentation.** Gaps found and filled: success criteria, budgets, legal notes, risk register, status tracking. Folder `idea` created.
 4. **Free tools, avatar, agents.** Tool audit (Docker Desktop terms, Piper licence change, search API limits, Figma Starter limits). Avatar designed in Figma. Small independent agents with scoped shared memory using Paperclip's file format.
-5. **Freebuff and the repo.** Setup guide, `knowledge.md`, prompts, and a private GitHub repository.
+5. **Freebuff and the repo.** Setup guide, `CONTRIBUTING.md`, prompts, and a private GitHub repository.
 6. **SentinelMind.** You shared two versions of the cybersecurity blueprint and asked whether to merge it. First decision: separate project, linked later. Changed in step 9. Companion personality (friend, guide, partner) added.
 7. **The big requirements message.** Always-on voice with wake words and closing phrases; all free models listed with how to build your own; best AI at analysis, AI and ML and chat; Gmail, Sheets, Docs, forms and app automation; learning missing automations with confirmation; legal internet data; privacy; free, from scratch, no one else's API key; laptop limits (4 cores, 15.87 GB RAM, 4.34 GB free); explain tokens and minimise them; Graphify-style graph; tutor for English, any subject, coding and placements; Paperclip and OpenJarvis features; two repos; no Docker until the end; migrate the old `skylar`; strong security; one complete document.
 8. **This update.** D: drive with 699 GB free; one monorepo that can split into frontend and backend; this file named `idea.md` and given in detail; an avatar that moves on screen and changes expressions; coding tools Freebuff, Cursor, VS Code, Devin and Antigravity; commits with no co-author and small messages; databases Redis, Elasticsearch, MongoDB, PostgreSQL, Cassandra, Neo4j.

@@ -1,7 +1,7 @@
 # Documentation governance
 
 **Status:** Proposed documentation standard for the whole repository — how `docs/`, `idea/`, `setup/` and module docs are organised, named, linked and kept honest.
-**Source documents:** Part 5 tasking, [`docs/roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md`](DOCUMENTATION_CONSOLIDATION_PLAN.md) (inventory/registers), existing `docs/` conventions, `AGENTS.md`.
+**Source documents:** Part 5 tasking, [`docs/roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md`](DOCUMENTATION_CONSOLIDATION_PLAN.md) (inventory/registers), existing `docs/` conventions, `CONTRIBUTING.md`.
 **Date:** 2026-12-16
 
 ---

@@ -7,7 +7,7 @@ Status: **proposed standard for Part 4 and later**. This document records the ac
 ```text
 skylar/
 ├── README.md
-├── AGENTS.md
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── Makefile
 ├── .github/                  CI and pre-commit support

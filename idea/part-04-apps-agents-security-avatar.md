@@ -227,7 +227,7 @@ Conversations and transcripts, learner data, graph and memory, Google tokens, do
 | Exposed service | Backend reachable on the network | Bind to `127.0.0.1`, token auth, no open ports |
 | Over-permissive agent | An agent deletes the wrong files | Risk levels, approvals, workspace confinement, audit log, undo |
 | Logs leaking content | Transcripts in debug logs | Logs hold metadata only, redaction on |
-| Developer tools seeing secrets | A coding tool reads private data | Private data lives outside the repo (`SKYLAR_HOME`), rules in `AGENTS.md` and its generated copies |
+| Developer tools seeing secrets | A coding tool reads private data | Private data lives outside the repo (`SKYLAR_HOME`), rules in `CONTRIBUTING.md` |
 
 ### 13.3 Controls
 
@@ -288,7 +288,7 @@ Conversations and transcripts, learner data, graph and memory, Google tokens, do
 Every AI coding tool is a cloud service. Treat everything it can read as potentially leaving your machine.
 
 - Keep the repo free of personal data. Private data stays in `SKYLAR_HOME` (`D:\SkylarData`), outside the repo.
-- The rules file (`AGENTS.md` and its copies) tells every tool never to read `SKYLAR_HOME`, `.env` or any vault file.
+- The rules file (`CONTRIBUTING.md`) tells every contributor and external tool never to read `SKYLAR_HOME`, `.env` or any vault file.
 - Use only fake test data in the repo.
 - Read the commands a tool proposes before you allow them.
 - Do not paste tokens, passwords or personal documents into prompts.

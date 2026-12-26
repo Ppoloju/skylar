@@ -72,7 +72,7 @@ Handoff procedure:
 
 Before starting any task, the agent must:
 
-1. Read `AGENTS.md`, the task packet, and relevant `idea/` + `docs/` sections.
+1. Read `CONTRIBUTING.md`, the task packet, and relevant `idea/` + `docs/` sections.
 2. Check whether the capability already exists (search code + docs) or another module owns it (`MODULE_DEPENDENCY_MATRIX.md`).
 3. Confirm the task's approvals are recorded (D/Q status) — do not implement pending-decision workarounds.
 4. Confirm no other active task packet owns the same files.

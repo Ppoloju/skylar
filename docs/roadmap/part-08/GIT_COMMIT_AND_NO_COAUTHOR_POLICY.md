@@ -4,13 +4,13 @@
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70`
 **Scope:** Central `skylar` repository, every future module repository, every branch, commit, PR and development phase, and every authorised coding tool.
-**Related:** [`AGENTS.md`](../../../AGENTS.md), [`PULL_REQUEST_AND_RELEASE_WORKFLOW.md`](../part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md), [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](../part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md) (A5), [`CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md`](CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md)
+**Related:** [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), [`PULL_REQUEST_AND_RELEASE_WORKFLOW.md`](../part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md), [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](../part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md) (A5), [`CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md`](CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md)
 
 ---
 
 ## 1. Scope and existing rules
 
-`AGENTS.md` already requires: no co-author lines, "Generated with" footers or any AI/attribution trailers; commit only when the user asks; short, specific messages that say why. This Part 8 policy defines one uniform convention and the enforcement design for every SKYLAR repository and every authorised tool.
+`CONTRIBUTING.md` already requires: no co-author lines, "Generated with" footers or any AI/attribution trailers; commit only when the user asks; short, specific messages that say why. This Part 8 policy defines one uniform convention and the enforcement design for every SKYLAR repository and every authorised tool.
 
 It applies to:
 
@@ -155,11 +155,11 @@ Removing co-author trailers must not create false authorship.
 
 Enforcement is layered; **CI is authoritative**. Every repository template must include the same policy, checks and instructions.
 
-### 5.1 Layer 1 — shared agent instructions and contribution rules
+### 5.1 Layer 1 — shared contribution rules
 
-- `AGENTS.md` already contains the no-coauthor rule. Module repository templates must include `AGENTS.md` (or link/copy the approved rules) and `CONTRIBUTING.md` stating the commit convention and absolute no-coauthor policy.
-- Tool instruction files must say: never add co-author/AI trailers; use `type(scope): short description`; commit only when asked/authorised; never push/merge/deploy.
-- A future `sync_agent_rules.py` (A5; not created in Part 8) design: single approved source rules block → synchronised into repository/tool rule locations (for example `AGENTS.md`, `.github/copilot-instructions.md`, tool-specific rule files already accepted by the fixed tools such as AGENTS.md/GEMINI.md/copilot instructions) with a dry-run/diff check in CI that fails if a copy drifts. It must not edit `idea/`, ledger or decisions. Acceptance: running the sync in check mode produces zero diff across all repos.
+- `CONTRIBUTING.md` contains the no-coauthor rule. Module repository templates must include `CONTRIBUTING.md` stating the commit convention and absolute no-coauthor policy.
+- The rules must say: never add co-author/AI trailers; use `type(scope): short description`; commit only when asked/authorised; never push/merge/deploy.
+- Tool-specific rule copies and sync scripts are not kept in the repository. Configure external tools outside version control to read `CONTRIBUTING.md`. The policy must not edit `idea/`, ledger or decisions.
 
 ### 5.2 Layer 2 — local commit hooks (convenience, not authoritative)
 
@@ -216,9 +216,9 @@ When the user authorises A5 (Q16 open), the implementation will be a later stage
 
 1. `.github/workflows/no-coauthor.yml` in central `skylar` and the module repository template.
 2. A repository-local commit-message validator (script/module + tests) used by the workflow and optionally hooks.
-3. `backend/scripts/sync_agent_rules.py` (or approved equivalent) that synchronises the shared rules block and checks drift.
+3. No tool-specific rule copies in the repository; the shared rules and no-coauthor policy live in `CONTRIBUTING.md`.
 4. Optional `commit-msg` hook contract/setup instructions for local repos/Codespaces.
-5. Policy text in `AGENTS.md`/`CONTRIBUTING.md`/`.github/pull_request_template.md` and module template.
+5. Policy text in `CONTRIBUTING.md`/`.github/pull_request_template.md` and module template.
 6. Branch-protection/ruleset configuration checklist for each repo.
 
 Acceptance criteria for A5 (Part 9 simulations SIM-21–SIM-26 test the design):

@@ -62,7 +62,7 @@ Optional and must be off by default: GPU runtimes, cloud SDKs, vector databases 
 
 ### 3.3 Formatting, linting, typing
 
-The existing central gate is `ruff check`, `ruff format --check`, `mypy`, `pytest` via `backend/scripts/tasks.py check` (see `AGENTS.md`). Module repositories adopt the equivalent:
+The existing central gate is `ruff check`, `ruff format --check`, `mypy`, `pytest` via `backend/scripts/tasks.py check` (see `CONTRIBUTING.md`). Module repositories adopt the equivalent:
 
 - `ruff` for lint and format (line length and rules consistent with the central `pyproject.toml`).
 - `mypy` on the package source and public API surface.
@@ -117,4 +117,4 @@ The full testing model is defined in `docs/roadmap/part-05/TESTING_AND_VERIFICAT
 
 - No module may weaken the central security gateway, the permission gate, the audit log or the kill switch through its own code (`MODULE_SECURITY_STANDARD.md` §1, §12).
 - Contract changes require a new contract minor/major version and updated contract fixtures; they are never made silently inside `/v1` (`MODULE_VERSIONING_AND_RELEASE_POLICY.md`).
-- Commits follow the repository rules: short messages, one logical change, no AI/attribution trailers (`AGENTS.md`).
+- Commits follow the repository rules: short messages, one logical change, no AI/attribution trailers (`CONTRIBUTING.md`).

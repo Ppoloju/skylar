@@ -86,7 +86,7 @@ Legend: **A** = allowed inside the task packet scope and permission cap; **U** =
 | Access `.env`, `skylar.db`, vault, master/device tokens, real user data | P | P | P | P | P | N/A |
 | Access cloud workspace with repo context | U (cloud chat only if cloud-safe and approved) | U (cloud session only if approved plan + data class) | U (GitHub cloud only if repo approved) | U (private repo with no secrets; public/synthetic for experiments) | U (local only at ₹0; no cloud Remote Agents) | N/A |
 | Add AI co-author/attribution trailers | P (must configure/verify) | P (set `attribution: false` and verify) | P (cloud/CLI defaults must be disabled or path blocked) | P (user/agent must not add) | P (must verify) | P |
-| Modify `idea/`, ledger, ADRs, decision register, `AGENTS.md`, security policy | P | P | P | P | P | N/A |
+| Modify `idea/`, ledger, ADRs, decision register, `CONTRIBUTING.md`, security policy | P | P | P | P | P | N/A |
 | Grant itself new permissions, secrets or scopes | P | P | P | P | P | N/A |
 
 **Cap rule:** the matrix above is the maximum for normal SKYLAR work. A task packet may narrow permissions further; it may not widen them without explicit user approval. Cloud tools never receive private user data, secrets or the central vault.

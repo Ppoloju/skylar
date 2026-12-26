@@ -23,7 +23,7 @@ that reads them from the root:
 
 | Path | Why it stays |
 |---|---|
-| `AGENTS.md` | Coding tools and this project's own convention look for it at the root |
+| `CONTRIBUTING.md` | Project rules, checks and layout for everyone who works on the repository |
 | `README.md` | The repository's front page, and one of the four main things in this project |
 | `LICENSE` | Licence detection and the MIT notice belong at the top |
 | `Makefile` | `make` has to find it in the working directory; it only forwards to `backend/scripts/tasks.py` |

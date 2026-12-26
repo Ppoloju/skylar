@@ -137,7 +137,7 @@ Your new requirements override earlier choices. This table is the summary.
 | Google apps | Later (P1) | **Pulled forward**, read-only first |
 | Learning new automations | Not planned | **Learn-with-confirmation loop** |
 | Phase numbering | 0 to 11, with 6B | **0 to 12**, with 2B (walking skeleton) and 6B (avatar) (Section 16) |
-| Coding tools | Freebuff only | **Freebuff, Cursor, VS Code, Devin, Antigravity** with one rules source (`AGENTS.md`) and commits with **no co-author** (Section 19). None sees your private data folder |
+| Coding tools | Freebuff only | **Freebuff, Cursor, VS Code, Devin, Antigravity** with one rules source (`CONTRIBUTING.md`) and commits with **no co-author** (Section 19). None sees your private data folder |
 | Drive | C: or D: | **D:** (699 GB free) for code and data |
 | Avatar | A few static states | **A living avatar** that moves, blinks and changes expressions (Section 14) |
 

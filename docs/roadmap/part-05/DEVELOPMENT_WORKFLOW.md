@@ -63,7 +63,7 @@ Execute `SECURITY_AND_QUALITY_GATES.md`: threat model, auth/egress/secret/inject
 
 ## 6. Phase 5 — Pull request and independent review
 
-Follow `PULL_REQUEST_AND_RELEASE_WORKFLOW.md`: branch naming, commit rules (no AI trailers per `AGENTS.md`), PR template with evidence, independent reviewer (not the implementer), required checks green.
+Follow `PULL_REQUEST_AND_RELEASE_WORKFLOW.md`: branch naming, commit rules (no AI trailers per `CONTRIBUTING.md`), PR template with evidence, independent reviewer (not the implementer), required checks green.
 
 ## 7. Phase 6 — Central integration (Stage E)
 

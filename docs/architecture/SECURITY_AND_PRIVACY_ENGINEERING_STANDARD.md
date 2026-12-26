@@ -88,7 +88,7 @@ Moving enforcement into independently deployed modules without a reviewed ADR is
 - Licence check before release; third-party notices preserved (Piper GPL-3.0 boundary per ADR-013/014).
 - No model weights, large datasets or voice files in Git; documented download + checksum verification where practical.
 - Model downloads are explicit steps, never automatic on import.
-- No AI/attribution trailers in commits (`AGENTS.md`).
+- No AI/attribution trailers in commits (`CONTRIBUTING.md`).
 
 ## 9. Audit logging engineering
 

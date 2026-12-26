@@ -118,7 +118,7 @@ Part 8 did **not** add Q18–Q20 to the official register. If the user wants the
 
 | Part 8 topic | Existing canonical input preserved | How Part 8 relates |
 |---|---|---|
-| No AI attribution trailers / commit only when asked | [`AGENTS.md`](../../../AGENTS.md) | Extended into uniform `type(scope): short description` convention, truthful identity modes, tool-default controls and enforcement design; nothing weakened |
+| No AI attribution trailers / commit only when asked | [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) | Extended into uniform `type(scope): short description` convention, truthful identity modes, tool-default controls and enforcement design; nothing weakened |
 | Coordination workflow / task packet | [`AI_TOOL_COORDINATION_WORKFLOW.md`](../part-05/AI_TOOL_COORDINATION_WORKFLOW.md), [`AI_DEVELOPMENT_TOOL_ALLOCATION.md`](../part-04/AI_DEVELOPMENT_TOOL_ALLOCATION.md) | Detailed into machine-readable task packet, lifecycle, single-owner lock, reviewer and DevPilot verification; no competing state |
 | Module development lifecycle (19 stages) | [`MODULE_DEVELOPMENT_LIFECYCLE.md`](../part-05/MODULE_DEVELOPMENT_LIFECYCLE.md) | Task lifecycle complements it; ledger updated only by authorised process at stage 19 |
 | PR / release workflow | [`PULL_REQUEST_AND_RELEASE_WORKFLOW.md`](../part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md) | Branch protection, PR checklist, no agent push/merge/deploy, no AI trailers in branch/PR/merge |

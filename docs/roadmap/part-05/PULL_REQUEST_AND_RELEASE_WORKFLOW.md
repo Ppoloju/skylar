@@ -1,7 +1,7 @@
 # Pull request and release workflow
 
 **Status:** Proposed PR/release standard for all SKYLAR repositories (central `skylar` + module repos).
-**Source documents:** [`AGENTS.md`](../../../AGENTS.md) (commit rules), [`docs/architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`](../../architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`docs/architecture/INTEGRATION_AND_RELEASE_STANDARD.md`](../../architecture/INTEGRATION_AND_RELEASE_STANDARD.md), [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md).
+**Source documents:** [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) (commit rules), [`docs/architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`](../../architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`docs/architecture/INTEGRATION_AND_RELEASE_STANDARD.md`](../../architecture/INTEGRATION_AND_RELEASE_STANDARD.md), [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md).
 **Date:** 2026-12-16
 
 ---
@@ -18,7 +18,7 @@ One branch = one logical change. Long-lived `main` only; no direct pushes to `ma
 
 ## 2. Commit conventions
 
-- Short, specific messages focused on **why**, one or two sentences (`AGENTS.md`).
+- Short, specific messages focused on **why**, one or two sentences (`CONTRIBUTING.md`).
 - Small commits — one logical change each.
 - **No co-author lines, "Generated with" footers, or any AI/attribution trailers.** Messages end at the message itself.
 - Commit only when asked; finishing a task is not permission to commit.

@@ -250,7 +250,7 @@ Agents must never:
 
 - create or rename repositories, change visibility/licence, or configure branch protection;
 - push to `main`, force-push, rewrite history, merge, deploy, release or publish;
-- update `idea/`, the ledger, ADRs, decision register, `AGENTS.md` or security policy;
+- update `idea/`, the ledger, ADRs, decision register, `CONTRIBUTING.md` or security policy;
 - weaken, bypass or skip security, quality or no-coauthor checks;
 - access or expose secrets, `.env`, `skylar.db`, vault data, tokens, private chats, memories or documents;
 - modify files outside the permitted scope, change task acceptance criteria, or mark the task complete;

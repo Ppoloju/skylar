@@ -138,7 +138,7 @@ git filter-repo --path backend --path idea `
 After the split:
 
 1. Copy `frontend/openapi.json` into each repo (as `contracts/`) and keep the same `VERSION`.
-2. Copy the rules files and hooks into each repo and run `sync_agent_rules.py` there.
+2. Copy `CONTRIBUTING.md` and the hooks into each repo.
 3. Move the CI job for each app into its repo. Keep the no-coauthor check in both.
 4. Run each repo's tests from a clean clone.
 5. Keep the monorepo as an archive, or turn it into a docs-only repo with `idea/`.
@@ -248,7 +248,7 @@ git clone --depth 1 https://github.com/safishamsi/graphify
 ```
 
 6. **GitHub:** create one **private** empty repository named `skylar` (no README, no licence). Then `git remote add origin <url>` and `git push -u origin main`. Sign in with the free GitHub CLI (`gh auth login`), a token or SSH.
-7. **Open the folder** in VS Code or Cursor and let the tool read `AGENTS.md`.
+7. **Open the folder** in your editor; if you use an external coding tool, configure it outside version control to read `CONTRIBUTING.md`.
 
 `.gitignore` must include: `.env*` (except `.env.example`), `.venv/`, `node_modules/`, `__pycache__/`, `dist/`, `*.log`, `reference/`, `*.gguf`, `*.onnx` (unless small and intended), `data/`, `audio/`, `vault/`, `backups/`, and any `SKYLAR_HOME` path.
 
@@ -328,15 +328,15 @@ The `idea/skylar-starter/` folder was a scaffold, not an implementation. Its use
 
 | Starter file | What it held | Where it lives now | State |
 |---|---|---|---|
-| `AGENTS.md` | The canonical rules text for coding tools | Section 19.5 (verbatim, with the no-container rule) | The repository's own `AGENTS.md` is the working copy |
-| `knowledge.md` | A copy of `AGENTS.md` for Freebuff | Section 19.2 | Not generated in the repository yet |
-| `GEMINI.md` | A three-line pointer to `AGENTS.md` | Section 19.2 | Not created in the repository yet |
+| `AGENTS.md` | The canonical rules text for coding tools | Section 19.5 (verbatim, with the no-container rule) | Moved to the repository's `CONTRIBUTING.md` |
+| `knowledge.md` | A copy of `AGENTS.md` for Freebuff | Section 19.2 | Retired; external tools read `CONTRIBUTING.md` |
+| `GEMINI.md` | A three-line pointer to `AGENTS.md` | Section 19.2 | Retired; external tools read `CONTRIBUTING.md` |
 | `SECURITY.md` | The short private-data note | Section 13.1 and Appendix F | Not created in the repository yet |
 | `README.md`, `apps/backend/README.md`, `apps/frontend/README.md` | One folder per half | Superseded twice: the apps became `apps/api` and `apps/web`, then `backend/` and `frontend/` (Sections 15.2 to 15.4) | The real halves exist |
 | `packages/contracts/` (`VERSION`, `openapi.yaml`) | A stub API contract shared by both apps | Section 15.1 rule 2 and Section 15.5: the contract is generated to `frontend/openapi.json` | Implemented, in the generated form |
 | `modules/README.md`, `modules/sentinelmind/` (`module.yaml`, `README.md`) | Module isolation rules and the SentinelMind manifest | Section 15.10 (verbatim) and Appendix A | Specified; not built |
 | `infra/README.md` | "Empty until containers (Docker, Compose, Kubernetes)" | Retired with every container file (ADR-017) | Not used |
-| `scripts/sync_agent_rules.py` | Generates the five rules files from `AGENTS.md` | Section 19.2, including the `--check` behaviour and the output list | Specified; not in the repository |
+| `scripts/sync_agent_rules.py` | Generates the five rules files from `AGENTS.md` | Section 19.2 | Retired; tool-specific copies are not kept in the repository |
 | `scripts/install_hooks.ps1` | Sets `core.hooksPath` and checks the Git identity | Section 19.3 | Specified; not in the repository |
 | `scripts/secrets_scan.ps1` | `gitleaks detect` over the full history | Section 13.3 and 19.3 | `scripts/gitleaks.sh` is the implemented form |
 | `scripts/split_repos.ps1` | `git subtree split` for backend and frontend | Section 15.5, plus `git filter-repo` | Specified; not needed until a split |

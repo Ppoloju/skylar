@@ -75,7 +75,7 @@ Per `MODULE_VERSIONING_AND_RELEASE_POLICY.md`:
 The normative procedure (branch naming, commit style, PR template, required evidence, review rules) is in `docs/roadmap/part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md`. Engineering-level requirements:
 
 - One logical change per commit/PR; small commits.
-- No AI/attribution trailers (`AGENTS.md`).
+- No AI/attribution trailers (`CONTRIBUTING.md`).
 - PR must state: scope, contract impact, test evidence with commands + exit codes, security/licence impact, rollback note.
 - A skipped/unexecuted test is never reported as passed; evidence labels apply.
 - Independent review required; the implementer does not self-approve integration.

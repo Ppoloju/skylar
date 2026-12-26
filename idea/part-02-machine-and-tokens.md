@@ -70,7 +70,7 @@ Disk space is not your limit. **RAM is.** The data-store plan (Section 18) is bu
 ```
 D:\SKYLAR\                              the monorepo (one Git repository)
   idea.md                               this document (the only file in idea/)
-  AGENTS.md  README.md  LICENSE  Makefile  pyproject.toml  uv.lock
+  CONTRIBUTING.md  README.md  LICENSE  Makefile  pyproject.toml  uv.lock
   .env.example  .gitattributes  .gitignore  .pre-commit-config.yaml
   apps\
     api\                                FastAPI service (skylar_api/, migrations/)

@@ -49,7 +49,7 @@ Every verification claim records: command(s) run, exit code, environment (OS/too
 
 ## 6. Central platform baseline (existing)
 
-The existing `backend/` gate is `uv run python scripts/tasks.py check` = `ruff check` + `ruff format --check` + `mypy` + `pytest` (see `AGENTS.md`), plus Vitest (frontend) and Playwright (E2E) per Part 4 baseline counts. Module repos adopt the equivalent four-command gate. **Current known state:** `tasks.py check` fails on untracked `scripts/eval_memory.py`/`model_compare.py` lint errors (Roadmap A item A1/Q1 — open, not fixed in Part 5).
+The existing `backend/` gate is `uv run python scripts/tasks.py check` = `ruff check` + `ruff format --check` + `mypy` + `pytest` (see `CONTRIBUTING.md`), plus Vitest (frontend) and Playwright (E2E) per Part 4 baseline counts. Module repos adopt the equivalent four-command gate. **Current known state:** `tasks.py check` fails on untracked `scripts/eval_memory.py`/`model_compare.py` lint errors (Roadmap A item A1/Q1 — open, not fixed in Part 5).
 
 ## 7. Failure handling
 

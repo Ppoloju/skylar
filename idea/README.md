@@ -59,7 +59,7 @@ touches, then the plan, the money, the time, and the reference appendices.
 3. **Free only.** Every tool and model has a free option in use.
 4. **Private by default.** Conversations, memories and documents stay on the
    laptop. Public or synthetic data is the only thing that may reach a shared GPU.
-5. **No co-author or AI-attribution trailers** on commits. See `AGENTS.md`.
+5. **No co-author or AI-attribution trailers** on commits. See `CONTRIBUTING.md`.
 6. **Nothing is deleted to make a status look better.** Gaps are written down
    (Part 5, 15.7 and Part 6).
 
@@ -68,7 +68,7 @@ touches, then the plan, the money, the time, and the reference appendices.
 ```text
 skylar/
   README.md      what it is and how to run it
-  AGENTS.md      the rules for coding tools
+  CONTRIBUTING.md  the project rules for contributors
   backend/       the Python service (FastAPI + packages + tests)
   frontend/      the React + TypeScript page
   idea/          this specification, in ten parts

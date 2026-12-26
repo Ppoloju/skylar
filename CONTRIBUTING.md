@@ -1,6 +1,6 @@
-# AGENTS.md
+# Contributing to SKYLAR
 
-Instructions for anyone — human or AI — working in this repository.
+Instructions for everyone working in this repository.
 
 ## Commits
 
@@ -11,10 +11,10 @@ Instructions for anyone — human or AI — working in this repository.
 
 ## Working rules
 
-The full list is in [`idea/README.md`](../idea/README.md), the index of the specification. The ones that matter every session:
+The full list is in [`idea/README.md`](idea/README.md), the index of the specification. The ones that matter every session:
 
 1. Build one step at a time and test it before moving on.
-2. Never mark a feature, checkbox or status as done until a check proves it. The status in [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) must stay honest.
+2. Never mark a feature, checkbox or status as done until a check proves it. The status in [`idea/part-06-implementation-plan.md`](idea/part-06-implementation-plan.md) must stay honest.
 3. Tick `[]` → `[X]` in Section 16 (Part 6) only after that task's own verification passes.
 4. Secrets never go in code, Git, logs or chat. `.env` is git-ignored; `.env.example` holds names only.
 5. `reference/` is read-only and git-ignored. Never import from it, lint it, or copy code out of it. Paperclip is MIT: keep its notice with anything copied.
@@ -46,3 +46,7 @@ It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must 
 - `make` targets exist for WSL/macOS. On native Windows use the `uv run …` equivalents.
 - gitleaks is provisioned by `backend/scripts/gitleaks.sh` into git-ignored `.tools/`; the pre-commit hook calls it from that path.
 - The machine is a 2-core i3 with no CUDA GPU and 16 GB of RAM. `llama3.2:1b` is the default model for a reason; check `setup/environment.md` before changing it.
+
+## External development tools
+
+AI coding tools are external development tools. They are not part of the project layout. Configure your tool outside version control to read this file. Do not add tool-specific folders, rule copies or instruction files to the repository.

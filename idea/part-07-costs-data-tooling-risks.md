@@ -126,32 +126,23 @@ Adopt only if the gain is clear. Write the numbers in Appendix L and a decision 
 
 ## 19. Coding tools, rules files and commit hygiene
 
-You will use **Freebuff, Cursor, VS Code, Devin and Antigravity**. They read different instruction files, so this project keeps **one canonical rules file** and **generates** the others. Every tool then obeys the same rules, including the commit rules.
+You may use **Freebuff, Cursor, VS Code, Devin and Antigravity**. They are external development tools, not part of the project layout. This project keeps **one canonical rules file**, `CONTRIBUTING.md`, and external tools are configured outside version control to read it. Do not add tool-specific folders, rule copies or instruction files to the repository.
 
 ### 19.1 Roles
 
 | Tool | Role | Reads |
 |---|---|---|
-| **VS Code** | Your main editor. You stay in control. Review diffs here | `.github/copilot-instructions.md` if you use Copilot |
-| **Cursor** | Agent editor for focused changes | `AGENTS.md` and `.cursor/rules/*.mdc` |
-| **Freebuff** | Terminal agent for quick tasks (free, ad-supported, likely limited mode in your country *(verify)*) | `knowledge.md` |
-| **Devin** | Larger delegated tasks. It may work on its own branch or as a bot account, so watch the author field | `AGENTS.md` and `.devin/rules/*.md` |
-| **Antigravity** | Google's agent editor | `GEMINI.md` (it reads `AGENTS.md` only if configured to) |
+| **VS Code** | Your main editor. You stay in control. Review diffs here | `CONTRIBUTING.md` (configured outside the repository) |
+| **Cursor** | Agent editor for focused changes | `CONTRIBUTING.md` (configured outside the repository) |
+| **Freebuff** | Terminal agent for quick tasks (free, ad-supported, likely limited mode in your country *(verify)*) | `CONTRIBUTING.md` (configured outside the repository) |
+| **Devin** | Larger delegated tasks. It may work on its own branch or as a bot account, so watch the author field | `CONTRIBUTING.md` (configured outside the repository) |
+| **Antigravity** | Google's agent editor | `CONTRIBUTING.md` (configured outside the repository) |
 
 None of these is part of the product. SKYLAR must build and run without them. Their prices and limits change *(verify)*, and the free-first rule applies to the product, not to your editor choice.
 
-### 19.2 Rules files (one source, many outputs)
+### 19.2 Rules file (one source, no copies)
 
-| File | For | How it is made |
-|---|---|---|
-| `AGENTS.md` | Cursor, Devin, and the source for the rest | Written by you (text in 19.5) |
-| `knowledge.md` | Freebuff | Copied from `AGENTS.md` |
-| `GEMINI.md` | Antigravity | Short file that points to `AGENTS.md` |
-| `.cursor/rules/skylar.mdc` | Cursor | Copy with `alwaysApply: true` |
-| `.devin/rules/skylar.md` | Devin | Copy with `trigger: always_on` |
-| `.github/copilot-instructions.md` | VS Code Copilot | Copy |
-
-`scripts/sync_agent_rules.py` regenerates all of them. CI runs it with `--check` and fails if any file has drifted. Format details differ by tool version, so check each tool's current docs when you set it up *(verify)*.
+The project rules live in `CONTRIBUTING.md`, written by hand. Tool-specific folders, rule copies and instruction files are not kept in the repository, and no sync script is needed. Configure each external tool outside version control to read `CONTRIBUTING.md`. Format details differ by tool version, so check each tool's current docs when you set it up *(verify)*.
 
 ### 19.3 Commit rules (no co-author, small messages)
 
@@ -169,7 +160,7 @@ None of these is part of the product. SKYLAR must build and run without them. Th
 
 | Layer | What it does |
 |---|---|
-| Rules in `AGENTS.md` | Tells every tool the policy |
+| Rules in `CONTRIBUTING.md` | Tells every contributor and tool the policy |
 | `.githooks/commit-msg` | Removes co-author and attribution lines and rejects bad subjects, on your machine |
 | CI workflow `no-coauthor` | Fails a push or pull request if any recent commit contains a co-author line, because some tools or web merges skip local hooks |
 

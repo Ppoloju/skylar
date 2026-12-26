@@ -74,7 +74,7 @@ def tests() -> bool:
 
 
 def check() -> bool:
-    """Everything AGENTS.md requires before finishing."""
+    """Everything CONTRIBUTING.md requires before finishing."""
     return lint() and typecheck() and tests()
 
 
