@@ -1,6 +1,6 @@
 # Module repository plan
 
-Status: **partly created** (updated 2026-12-26). D2 and D10 were resolved on 18 December 2026. Two repositories exist: `Ppoloju/skylar-module-llm` (E03) and `Ppoloju/skylar-module-software-engineering` (M12). Their local clones are `modules/skylar-module-llm/` and `modules/skylar-module-software-engineering/`. They match the naming convention, but they are untracked nested Git repositories, not registered Git submodules; central `skylar` has no `.gitmodules`. The other 26 module repositories remain proposed. Do not create them automatically.
+Status: **partly created** (updated 2026-12-27). D2 and D10 were resolved on 18 December 2026. Two repositories exist: `Ppoloju/skylar-module-llm` (E03) and `Ppoloju/skylar-module-software-engineering` (M12). Their local clones are `modules/skylar-module-llm/` and `modules/skylar-module-software-engineering/`. They match the naming convention, but they are untracked nested Git repositories, not registered Git submodules; central `skylar` has no `.gitmodules`. The other 26 module repositories remain proposed. Do not create them automatically.
 
 ## 1. Repository count
 
@@ -160,3 +160,29 @@ Optional jobs: live-provider tests, GPU tests, integration tests against another
 ## 10. No automatic creation
 
 Part 2 does not run `gh repo create`, does not push code, and does not split the monorepo. Repository creation starts only after user approval and only for the approved count and names.
+
+## 11. Proposed submodule registration (awaiting approval)
+
+**Status: proposed only; not executed.** The repository governance rule requires explicit project-owner approval before existing nested module repositories become Git submodules. No `.gitmodules` file has been added, no module folder has been moved, and neither module repository was modified. Until approval, both clones stay untracked nested repositories and the central repository does not pin their commits.
+
+The proposed `.gitmodules` content for approval is:
+
+```ini
+[submodule "modules/skylar-module-llm"]
+	path = modules/skylar-module-llm
+	url = https://github.com/Ppoloju/skylar-module-llm.git
+	branch = main
+[submodule "modules/skylar-module-software-engineering"]
+	path = modules/skylar-module-software-engineering
+	url = https://github.com/Ppoloju/skylar-module-software-engineering.git
+	branch = main
+```
+
+Proposed pinned commits (both currently on `main`, clean working trees):
+
+| Module | Path | Remote URL | Pinned commit |
+|---|---|---|---|
+| E03 | `modules/skylar-module-llm` | `https://github.com/Ppoloju/skylar-module-llm.git` | `3055dfc1533aee2614ccc33cbee63e81cf619484` |
+| M12 | `modules/skylar-module-software-engineering` | `https://github.com/Ppoloju/skylar-module-software-engineering.git` | `a2650980b822594acf377b841b6e840a02ac2c8f` |
+
+If approved, register these commits as Gitlinks with `.gitmodules`, verify a plain clone plus recursive clone, and keep later updates as reviewed pinned-commit changes. Branch or URL changes require explicit approval. Until then, do not stage module repository contents in the central repository and do not convert folders in place without a reviewed plan.

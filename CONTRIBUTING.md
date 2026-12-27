@@ -30,7 +30,7 @@ cd backend
 uv run python scripts/tasks.py check
 ```
 
-It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must pass. If something cannot be run, say so plainly instead of claiming a pass.
+It runs the repository governance check, `ruff check`, `ruff format --check`, `mypy` and `pytest`. All must pass. If something cannot be run, say so plainly instead of claiming a pass.
 
 ## Layout
 
@@ -47,6 +47,26 @@ It runs `ruff check`, `ruff format --check`, `mypy` and `pytest`. All four must 
 - gitleaks is provisioned by `backend/scripts/gitleaks.sh` into git-ignored `.tools/`; the pre-commit hook calls it from that path.
 - The machine is a 2-core i3 with no CUDA GPU and 16 GB of RAM. `llama3.2:1b` is the default model for a reason; check `setup/environment.md` before changing it.
 
-## External development tools
+## Repository naming and tool-independence policy
 
-AI coding tools are external development tools. They are not part of the project layout. Configure your tool outside version control to read this file. Do not add tool-specific folders, rule copies or instruction files to the repository.
+SKYLAR must stay independent of whichever AI coding tools are used to develop it. No AI coding tool, vendor, model or agent platform may determine the repository's permanent directory structure. This policy applies to the central repository and every independent module repository.
+
+### Rules
+
+1. All generated files and directories must use neutral, project-owned names based on their actual responsibility, such as `docs/`, `architecture/`, `development/`, `prompts/`, `agents/`, `workflows/`, `config/`, `scripts/` and `tests/`. Do not create a folder just because it appears in this list.
+2. Tool-specific configuration must not be committed as permanent project structure. Never add `.claude/`, `.copilot/`, `.cursor/`, `.devin/`, `.gemini/`, `.windsurf/` or similar vendor-specific or model-specific directories. This list is not exhaustive.
+3. Shared development instructions have one canonical location: this file. Tool-specific copies, rule files or duplicate instruction files are not allowed in the repository.
+4. New instructions must not be duplicated across multiple AI-tool-specific directories or files.
+5. Repository changes must remain usable regardless of which coding agent is used. Every future agent must inspect the existing documentation before generating new documentation or configuration.
+6. All new directories and files must have a clear purpose.
+7. Existing naming conventions and module repository standards must be followed. Check whether an equivalent file already exists, identify its responsibility, prefer updating the existing canonical file, use a neutral name, avoid duplication, and decide whether the file belongs in the central repository or an independent module.
+8. Do not add root-level tool rule files such as `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` or `.github/copilot-instructions.md`. The runtime agent prompts at `backend/agents/*/AGENTS.md` are product files read by SKYLAR agents, not external AI coding tool instructions.
+9. Before finishing a task, every agent must check for prohibited tool-specific artifacts using `cd backend && uv run python scripts/tasks.py governance` (also part of `tasks.py check`).
+
+### Third-party tool configuration
+
+If a local tool requires a specific configuration file or folder to operate, keep it outside the committed project structure (for example in the user home folder or a git-ignored local settings file). If that is impossible, stop and document the conflict instead of silently adding a tool-specific file to the repository.
+
+### Enforcement
+
+`backend/scripts/check_repository_governance.py` checks file paths, not document text, so historical reports can mention removed tool folders without false positives. It checks the central repository and nested module repositories under `modules/`, reports violations, and never deletes or edits files. Approved exceptions live in the script's `APPROVED_EXCEPTIONS` map with a reason; add an exception only with explicit review. A violation fails `tasks.py check` and must be fixed before finishing.

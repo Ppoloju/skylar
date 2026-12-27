@@ -1,9 +1,9 @@
 # Repository and module structure standard
 
-**Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2026-12-26 with the current partial build state.
+**Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2026-12-27 with the current partial build state and repository governance policy.
 **Source documents:** [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) (repository count, names, ownership), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md) (standalone requirements), [`docs/research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`](../research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md) (naming research baseline), [`idea/part-05-repository-and-setup.md`](../../idea/part-05-repository-and-setup.md) and [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) (current monorepo layout).
 **Decision dependency:** D2 (28+1 repository count) and D10 (canonical names and docs layout) were resolved on 18 December 2026. Two module repositories exist; this document does not authorise more repository creation.
-**Date:** 2026-12-16, updated 2026-12-26
+**Date:** 2026-12-16, updated 2026-12-27
 
 ---
 
@@ -96,20 +96,23 @@ skylar-module-<name>/
 
 The central repository keeps its current monorepo layout documented in `idea/part-05-repository-and-setup.md` and `idea/part-06-implementation-plan.md`: `backend/` (uv workspace: `api/`, `packages/`, `tests/`, `scripts/`, `prompts/`, `agents/`, `skills/`), `frontend/`, `idea/`, `setup/`, `modules/` (SentinelMind spec home), `docs/` (this documentation system), `reference/` (read-only, git-ignored).
 
-Central-only additions as built by 2026-12-26 (actual paths differ from the original plan):
+Central-only additions as built by 2026-12-27 (actual paths differ from the original plan):
 
 ```text
 backend/api/skylar_api/modules/registry.py   registry loader and validation
 backend/api/skylar_api/modules/process.py    child process start with token injection
 backend/api/skylar_api/modules/runtime.py    startup/shutdown process wiring
 backend/api/skylar_api/modules/tokens.py     hashed token store rotation/revocation
+backend/api/skylar_api/modules/authorization.py  gateway scope check for registry records
 backend/api/skylar_api/adapters/devpilot.py  thin M12 adapter
-backend/packages/research/research/llm_adapter.py  thin E03 adapter
+backend/api/skylar_api/adapters/llm.py       thin E03 adapter
 contracts/modules/v1/                       frozen contract schemas + fixtures + kit
 config/modules.yaml.example                 registry configuration example (no live config/modules.yaml)
 ```
 
 A periodic health poller, generic capability routing, on-demand scheduler and registry API remain not built. The old proposed paths (`backend/packages/registry/`, `backend/packages/adapters/`, `backend/config/`, `backend/contracts/`) do not exist; use the actual paths above.
+
+All central and module paths follow the canonical naming and tool-independence policy in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). `cd backend && uv run python scripts/tasks.py governance` checks for prohibited AI-tool-specific paths; historical mentions in document text do not trigger it.
 
 ## 5. Independence rules (normative)
 

@@ -59,6 +59,11 @@ def run(step: str, *args: str) -> bool:
     return execute(step, [*_command(step), *args])
 
 
+def governance() -> bool:
+    """Check repository naming and tool-independence policy."""
+    return execute("governance", [sys.executable, "scripts/check_repository_governance.py"])
+
+
 def lint() -> bool:
     return run("ruff", "check", ".", str(CONTRACT_TESTS)) and run(
         "ruff", "format", "--check", ".", str(CONTRACT_TESTS)
@@ -75,7 +80,7 @@ def tests() -> bool:
 
 def check() -> bool:
     """Everything CONTRIBUTING.md requires before finishing."""
-    return lint() and typecheck() and tests()
+    return governance() and lint() and typecheck() and tests()
 
 
 def coverage() -> bool:
@@ -191,6 +196,7 @@ TASKS: dict[str, str] = {
     "setup": "install dependencies, gitleaks and the git hooks",
     "test": "run the test suite",
     "lint": "ruff check and format check",
+    "governance": "check repository naming and tool-independence policy",
     "typecheck": "mypy",
     "format": "fix formatting in place",
     "check": "lint, typecheck and tests together",
@@ -219,6 +225,8 @@ def main(argv: Sequence[str]) -> int:
             ok = tests()
         case "lint":
             ok = lint()
+        case "governance":
+            ok = governance()
         case "typecheck":
             ok = typecheck()
         case "format":
