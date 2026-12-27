@@ -36,9 +36,9 @@ The full source-to-destination mapping is in [`docs/MIGRATION_REGISTER.md`](../M
 | `idea/` | 12 (README + 10 parts + benchmarks README) | Original source record | Retained unchanged (protected) |
 | `docs/architecture/` | 21 | Active canonical detail | Retained in place, owned via Lifecycle stages 05/06/08/10 |
 | `docs/research/` | 38 | Supporting technical documentation | Retained in place, owned via stage 02 |
-| `docs/roadmap/part-04/`, `part-10/` | 30 | Supporting/active planning | Retained in place, owned via stages 04/12 |
+| `docs/roadmap/part-04/`, `part-10/` | 32 | Supporting/active planning | Retained in place, owned via stages 04/12 |
 | `docs/roadmap/part-05/` … `part-09/` | 64 | Historical records | Archived (in place) via archive guide |
-| `docs/reports/` | 32 (Part 1–10, final-project-audit, post-part-10, audit, index) | Historical evidence | Retained as dated evidence |
+| `docs/reports/` | 30 (Part 1–10, final-project-audit, post-part-10, audit, index) | Historical evidence | Retained as dated evidence (this report adds one more) |
 | `docs/SKYLAR_MASTER_BLUEPRINT.md` | 1 | Supporting summary | Retained; central map is `docs/PROJECT_KNOWLEDGE.md` |
 | Root `README.md`, `CONTRIBUTING.md` | 2 | Active canonical | Updated |
 | `docs/README.md` | 1 | Active canonical | Rewritten as central index |
@@ -211,7 +211,7 @@ Redundant statements about tests, module status, research wiring, contract state
 
 - `idea/part-05` module-division titles conflict with canonical catalogs; left as original record, resolution recorded.
 - Per-module `REQ-###`, `RESEARCH-###`, `IMP-###`, `TEST-###` identifiers were not present historically; only existing IDs are used.
-- `backend/.env.example` does not list E03 adapter environment names (code finding, not changed here).
+- E03 adapter environment names are already listed in `backend/.env.example` (USE_MODULE_LLM, SKYLAR_MODULE_LLM_URL/TOKEN/DATA_DIR); only timeout/retry settings are not separately exposed (code finding, not changed here).
 - No module code exists for 26 planned repositories; their verification status is "not implemented".
 - GitHub-hosted CI results were not observed.
 
@@ -241,14 +241,14 @@ Redundant statements about tests, module status, research wiring, contract state
 
 ### Partially implemented
 
-- Central module integration: registry loader/process/token pieces exist; no live `config/modules.yaml`, no health poller, no on-demand scheduler, no generic capability router, no registry API, no circuit breaker, no cross-module export/delete. Central scoped-token enforcement applies only when an enabled registry record exists. Central chat still uses `packages/llm` rather than E03. E03 adapter lives in `packages/research/research/llm_adapter.py`.
+- Central module integration: registry loader/process/token pieces exist; no live `config/modules.yaml`, no health poller, no on-demand scheduler, no generic capability router, no registry API, no circuit breaker, no cross-module export/delete. Central scoped-token enforcement applies only when an enabled registry record exists. Central chat still uses `packages/llm` rather than E03. E03 adapter lives in `backend/api/skylar_api/adapters/llm.py`.
 - Module governance: E03 and M12 exist as untracked nested repositories; submodule registration is proposed and awaits approval.
 - Some live checks not repeated: PostgreSQL in the last pass, cloud provider, physical phone, real microphone/speaker hardware.
 
 ### To be implemented (planned/proposed, not built)
 
 - Live `config/modules.yaml` workflow; health poller; on-demand start/idle stop; resource mutex; generic router; registry API; circuit breaker; cross-module export/delete (central increments C1–C3).
-- E03 env names in `backend/.env.example`; adapter move; LLM boundary decision and parity tests.
+- LLM boundary decision and parity tests (central still uses `packages/llm`; E03 adapter is at `backend/api/skylar_api/adapters/llm.py`).
 - Submodule registration for E03 and M12 (approval needed).
 - E08 evaluation extraction; E11 `skylar-module-research` repository; E01, E02, E04, E05, E06, E07, E09, E10 independent repositories (extraction/staged).
 - All other 16 specialised modules: M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11, M13, M14, M15, M16, M17 repositories and code.
@@ -263,7 +263,7 @@ Redundant statements about tests, module status, research wiring, contract state
 
 | Check | Result |
 |---|---|
-| Markdown link check across `docs/`, `idea/`, root and `modules/README.md` | Run by script after report creation; see §20. Report-linked files created in the same pass. |
+| Markdown link check across `docs/`, `idea/`, root and `modules/README.md` | Re-run 2026-12-27: 1,581 relative links checked, 3 broken links, all in protected `idea/part-02-machine-and-tokens.md` (PowerShell `$_` code text, false positives). |
 | `idea/` integrity | `git status -- idea` shows no changes |
 | Nested module repositories | `git -C modules/skylar-module-llm status` clean; `git -C modules/skylar-module-software-engineering status` clean; no file modified; no `.gitmodules` added |
 | Application source / tests / config / dependencies | No changes |
