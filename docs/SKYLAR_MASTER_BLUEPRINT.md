@@ -4,14 +4,14 @@
 |---|---|
 | **Title** | SKYLAR Master Blueprint — consolidated project reference |
 | **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state. |
-| **Version** | 1.5 |
-| **Date** | 2026-12-26 |
-| **Status** | **Consolidated reference, refreshed by the complete repository audit.** Planning is complete. M12 (DevPilot) and E03 (LLM) exist as independent module repositories with partial central integration. This is *not* an implementation ledger and *not* a replacement for `idea/`. |
+| **Version** | 1.6 |
+| **Date** | 2026-12-27 |
+| **Status** | **Consolidated reference, refreshed by the complete repository audit and the 27 December 2026 improvements.** Planning is complete. M12 (DevPilot) and E03 (LLM) exist as independent module repositories with partial central integration. This is *not* an implementation ledger and *not* a replacement for `idea/`. |
 | **Baseline** | `Ppoloju/skylar`, branch `main` @ `1b9c319`, inspected 2026-12-26; original Part 6 baseline was `72edc70` (2026-12-16) |
 | **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/`, `docs/`, and live Git state |
 | **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; contract v1.0.0 was frozen on 19 December 2026. Two of the 28 target module repositories exist (E03 and M12); the other 26 are proposed. The central monolith still runs the core product. |
 | **Related documents** | [Complete audit 2026-12-26](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) · [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
-| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed · v1.5 (2026-12-26) — complete repository audit: corrected module, contract, research and test status; linked the dated audit report |
+| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed · v1.5 (2026-12-26) — complete repository audit: corrected module, contract, research and test status; linked the dated audit report · v1.6 (2026-12-27) — audit-driven improvements: gateway scope checks, consistent M12/E03 configuration, E03 audit wiring, neutral adapter location, tool-independence governance and submodule proposal |
 
 **Evidence labels used below:** `verified` = checked against the live repository in this session; `documentation_only` = supported by documents/reports but not re-executed; `agent_reported` = claimed by a tool/agent, not independently confirmed; `unverified` = no evidence; `partially_verified` = some evidence confirmed, gaps remain.
 
@@ -100,7 +100,7 @@ Canonical detail: [`docs/roadmap/part-04/CENTRAL_SKYLAR_PLATFORM_ROADMAP.md`](ro
 |---|---|---|
 | UI, user auth, device tokens, kill switch, policy/permission gate, audit sink, vault | **Yes** (monolith) | Retained centrally |
 | Module registry, discovery, capability index, version-compat check | **Partly**: hash-only `config/modules.yaml` loader/validation, startup process start/stop (`modules/registry.py`, `process.py`, `runtime.py`); no live `config/modules.yaml`, periodic health polling, capability index or registry API | Remaining C1/C2 work |
-| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **Partly**: M12 and E03 thin adapters, SSE proxy, cancel forwarding, hashed token store, rotation/revocation/audit, `USE_MODULE_M12` and `USE_MODULE_LLM`; central scope enforcement, generic task map and circuit breaker not built | Remaining C1 work |
+| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **Partly**: M12 and E03 thin adapters, SSE proxy, cancel forwarding, hashed token store, rotation/revocation/audit, typed `USE_MODULE_M12`/`USE_MODULE_LLM` configuration, gateway scope checks for enabled registry records, E03 audit events; generic task map and central scope check for unregistered legacy modules not built | Remaining C1 work |
 | Lifecycle manager (on-demand start/idle stop), resource scheduler (single-heavy-workload mutex), module status UI, export/delete across modules, multi-module routing, contract dual-major support | **Partly/No**: process start/stop at app startup, Modules/DevPilot/Model views; on-demand/idle stop, scheduler, cross-module export/delete and generic routing not built | C2/C3 |
 
 Central evolves in three lean increments (C1 ~6–10 fd, C2 ~6–9 fd, C3 ~5–8 fd) — `documentation_only` estimate. Boundary rule: **E02 orchestrates agent turns/tasks/budgets; the central registry orchestrates module processes/routing/health. Modules never call the registry control plane.**
@@ -323,9 +323,9 @@ Parts 7–10 completed on 17 December 2026; the table records the inputs that fe
 
 ## 36. Limitations and unresolved issues
 
-- **Only E03 and M12 are built as independent modules.** Contract v1.0.0, the central registry loader, process startup wiring, token rotation/revocation and thin M12/E03 adapters exist. The other 26 module repositories, a generic scheduler/router, central scope enforcement, and SentinelMind code do not exist. GraphRAG is planned under M03.
-- Two module repositories are cloned locally under `modules/` without Git submodule registration (no `.gitmodules`). They match the naming convention but are not pinned by the central repository.
-- The E03 adapter reads `USE_MODULE_LLM` from the process environment; that switch is not listed in `backend/.env.example`. No live `config/modules.yaml` exists.
+- **Only E03 and M12 are built as independent modules.** Contract v1.0.0, the central registry loader, process startup wiring, token rotation/revocation, gateway scope checks for enabled registry records, and thin M12/E03 adapters exist. The other 26 module repositories, a generic scheduler/router, cross-module export/delete, and SentinelMind code do not exist. GraphRAG is planned under M03.
+- Two module repositories are cloned locally under `modules/` without Git submodule registration (no `.gitmodules`). They match the naming convention but are not pinned by the central repository. An exact submodule proposal awaits owner approval in [`MODULE_REPOSITORY_PLAN.md`](architecture/MODULE_REPOSITORY_PLAN.md) §11.
+- Both M12 and E03 use typed `Settings` and `backend/.env.example` variables, and E03 health/stream routes write central audit events. No live `config/modules.yaml` exists, so adapter calls without a registry record stay on the legacy feature-flag path without a central scope list. The canonical repository naming and tool-independence policy is in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Phase 12.7 Android companion, Gate 12's real-phone check, and Cloud/live provider checks beyond the recorded loopback runs remain unverified.
 - Benchmark evidence remains single-machine small-n; all benchmark files are in `idea/benchmarks/`.
 - Effort estimates have wide error bars; free-tier quotas are point-in-time snapshots (access date 2026-12-16).

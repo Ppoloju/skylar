@@ -2,7 +2,11 @@
 
 `modules.yaml.example` is the registry configuration template from
 `docs/architecture/MODULE_REGISTRY_ARCHITECTURE.md`. No `config/modules.yaml`
-exists yet. The loader in `backend/api/skylar_api/modules/registry.py` reads this
+exists yet. Module switches, URLs, empty legacy token placeholders and data
+directories live in `backend/.env.example` and are validated by `Settings`: M12
+uses `USE_MODULE_M12` / `SKYLAR_MODULE_M12_*`; E03 uses `USE_MODULE_LLM` /
+`SKYLAR_MODULE_LLM_*`. When an enabled registry record exists, its `auth.scopes`
+list is checked at the gateway before the central adapter calls the module. The loader in `backend/api/skylar_api/modules/registry.py` reads this
 path when present and returns an empty registry when the file is absent. Copy
 the example and fill one entry only when a module is approved for integration.
 The loader accepts only `auth.token_hash` as a 64-character lowercase SHA-256

@@ -88,8 +88,13 @@ not registered Git submodules. The central repository now has a hash-only
 registry loader, child process helper, startup/shutdown process wiring, token
 rotation/revocation with audit, and thin M12 and E03 adapters. No live
 `config/modules.yaml` exists yet. On-demand scheduling, health polling and
-generic capability routing remain not built. See the
-[complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
+generic capability routing remain not built. Updated 2026-12-27: both adapters
+use typed `Settings` and `backend/.env.example`; the gateway enforces
+`auth.scopes` for enabled registry records; E03 health/stream routes write
+central audit events; the E03 adapter moved to
+`backend/api/skylar_api/adapters/llm.py`. See the
+[complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) and
+submodule proposal in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11.
 
 ## 5. Next step after this record
 

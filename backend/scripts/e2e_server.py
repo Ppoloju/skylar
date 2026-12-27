@@ -54,12 +54,13 @@ def main() -> int:
             }
         )
     if real_llm:
-        # The LLM adapter reads its switch, URL and token from the process environment.
-        os.environ["USE_MODULE_LLM"] = "1"
-        os.environ["SKYLAR_MODULE_LLM_URL"] = os.environ.get(
-            "SKYLAR_E2E_LLM_URL", "http://127.0.0.1:8802"
+        extra.update(
+            {
+                "use_module_llm": True,
+                "llm_base_url": os.environ.get("SKYLAR_E2E_LLM_URL", "http://127.0.0.1:8802"),
+                "llm_token": token,
+            }
         )
-        os.environ["SKYLAR_MODULE_LLM_TOKEN"] = token
     settings = Settings(
         provider="fake",
         model="fake-1",

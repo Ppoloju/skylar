@@ -16,11 +16,11 @@ from typing import Any
 
 import httpx
 
-from core.config import Settings
+from core.config import DEFAULT_LLM_BASE_URL, Settings
 from core.module_tokens import read_runtime_token
 from research.devpilot_adapter import ModuleDisabled, ModuleUnavailable
 
-DEFAULT_URL = "http://127.0.0.1:8801"
+DEFAULT_URL = DEFAULT_LLM_BASE_URL
 DEFAULT_STREAM_TIMEOUT_S = 60.0
 
 
@@ -39,8 +39,11 @@ class LLMAdapter:
     ) -> None:
         source = env if env is not None else os.environ
         if enabled is None:
-            raw = source.get("USE_MODULE_LLM", "0").strip().lower()
-            enabled = raw in {"1", "true", "yes", "on"}
+            if settings is not None:
+                enabled = bool(settings.use_module_llm)
+            else:
+                raw = source.get("USE_MODULE_LLM", "0").strip().lower()
+                enabled = raw in {"1", "true", "yes", "on"}
         network_allowed = (
             settings.network_allowed
             if settings is not None
@@ -50,7 +53,12 @@ class LLMAdapter:
             )
         )
         self.enabled = bool(enabled) and network_allowed
-        self.base_url = (base_url or source.get("SKYLAR_MODULE_LLM_URL") or DEFAULT_URL).rstrip("/")
+        if base_url is None:
+            if settings is not None:
+                base_url = settings.llm_base_url
+            else:
+                base_url = source.get("SKYLAR_MODULE_LLM_URL") or DEFAULT_URL
+        self.base_url = base_url.rstrip("/")
         runtime_token: str | None = None
         if token is None and (
             settings is not None or env is None or "SKYLAR_MODULE_TOKEN_DIR" in source
@@ -65,9 +73,14 @@ class LLMAdapter:
                     token_dir = None
             if token_dir is not None:
                 runtime_token = read_runtime_token(token_dir, "llm")
-        if runtime_token is not None:
-            token = runtime_token
-        self.token = token if token is not None else source.get("SKYLAR_MODULE_LLM_TOKEN", "")
+        if token is None:
+            if runtime_token is not None:
+                token = runtime_token
+            elif settings is not None:
+                token = settings.llm_token.get_secret_value()
+            else:
+                token = source.get("SKYLAR_MODULE_LLM_TOKEN", "")
+        self.token = token if token is not None else ""
         self.timeout_s = timeout_s
         self.stream_timeout_s = stream_timeout_s
         self.client = client

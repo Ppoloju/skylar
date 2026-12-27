@@ -1,6 +1,6 @@
 # SKYLAR master architecture
 
-Status: **partly implemented** (updated 2026-12-26). The modular target stays as designed; the central monolith still runs the core product, and M12 and E03 exist as independent module repositories with thin central adapters. This document builds on the Part 1 audit. It does not replace the existing specification or the Phase ledger.
+Status: **partly implemented** (updated 2026-12-27). The modular target stays as designed; the central monolith still runs the core product, and M12 and E03 exist as independent module repositories with thin central adapters. This document builds on the Part 1 audit. It does not replace the existing specification or the Phase ledger.
 
 ## 1. Goal
 
@@ -116,14 +116,21 @@ Part 2 stops at Stage A. It does not create repositories or modify runtime code.
 7. SentinelMind stays mock-only, public/synthetic-data-only and inside M14.
 8. The official implementation ledger is not edited by Part 2.
 
-## 9. Current implementation status (verified 2026-12-26)
+## 9. Current implementation status (verified 2026-12-27)
 
 The architecture is partly implemented.
 
 - The backend is still a modular monolith with uv workspace packages. The core product runs without any module repository.
 - Contract v1.0.0 is frozen in [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md), with 9 schemas, 24 fixtures, a shared test kit and a reference app.
 - Two independent module repositories exist locally: `modules/skylar-module-software-engineering/` (M12, DevPilot) and `modules/skylar-module-llm/` (E03). Both declare contract v1.0.0 and have their own tests, docs and lock files. Both are untracked nested Git repositories, not registered Git submodules.
-- Central partial integration exists: `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`; `modules/process.py` starts module processes with token injection; `modules/runtime.py` starts enabled records at app startup and stops them on shutdown; `modules/tokens.py` stores only token hashes and syncs module token stores; M12 and E03 have central adapters and routes. No live `config/modules.yaml` exists yet.
-- Not built yet: on-demand start and idle stop, periodic health polling, generic capability routing, resource scheduling, a registry API, cross-module export/delete, and a generic module execution proxy. Central registry scope fields are not enforced by the central gateway.
+- Central partial integration exists: `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`; `modules/process.py` starts module processes with token injection; `modules/runtime.py` starts enabled records at app startup and stops them on shutdown; `modules/tokens.py` stores only token hashes and syncs module token stores; `modules/authorization.py` enforces required scopes at the gateway for enabled registry records; M12 and E03 have central adapters and routes. Both adapters read typed `Settings` and `.env.example` names, and E03 health/stream routes write central audit events. No live `config/modules.yaml` exists yet.
+- Not built yet: on-demand start and idle stop, periodic health polling, generic capability routing, resource scheduling, a registry API, cross-module export/delete, and a generic module execution proxy. A module without a registry record stays in legacy feature-flag mode and has no central scope list yet.
 - `modules/sentinelmind` is still specification only and holds no runnable code.
 - The remaining 26 module repositories are proposed. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test counts and full feature inventory.
+
+## 10. LLM ownership decision (2026-12-27)
+
+- **Decision:** central chat continues to use the central `backend/packages/llm` implementation for now. E03 remains an optional independent model-gateway module; the main chat path does not call E03.
+- **Why:** the central package already serves chat, agents and research with tested routing, fake/Ollama/cloud providers, budgets, timeouts and fallback. E03 has a separate module configuration, task store and provider surface. Replacing the working path without parity evidence would add risk without a user-visible gain.
+- **Boundary:** the central `packages/llm` owns the main chat path. E03 owns its independent contract and lives in its own repository. The thin HTTP adapter in `backend/api/skylar_api/adapters/llm.py` (moved out of the research package) is the only central client for E03.
+- **Compatibility and migration:** no migration happens now. Before any future switch, add parity tests for streaming, model routing, budgets/limits, error and cancellation behaviour, token rotation and provider configuration; record an ADR; and keep a feature flag as the rollback path.

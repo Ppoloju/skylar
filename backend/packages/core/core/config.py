@@ -45,6 +45,8 @@ DEFAULT_MODEL = "llama3.2:1b"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_CLOUD_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_CLOUD_MODEL = "gpt-4o-mini"
+DEFAULT_M12_BASE_URL = "http://127.0.0.1:8823"
+DEFAULT_LLM_BASE_URL = "http://127.0.0.1:8801"
 
 # A token below this length is a word a stranger can guess. The app refuses to
 # start with one, and the message says how to make a better one.
@@ -120,9 +122,12 @@ ENV_NAMES: dict[str, str] = {
     "tls_cert": "SKYLAR_TLS_CERT",
     "tls_key": "SKYLAR_TLS_KEY",
     "use_module_m12": "USE_MODULE_M12",
+    "use_module_llm": "USE_MODULE_LLM",
     "network_allowed": "SKYLAR_NETWORK_ALLOWED",
     "m12_base_url": "SKYLAR_MODULE_M12_URL",
     "m12_token": "SKYLAR_MODULE_M12_TOKEN",
+    "llm_base_url": "SKYLAR_MODULE_LLM_URL",
+    "llm_token": "SKYLAR_MODULE_LLM_TOKEN",
     "m12_timeout_s": "SKYLAR_MODULE_M12_TIMEOUT_S",
     "m12_max_retries": "SKYLAR_MODULE_M12_MAX_RETRIES",
     "module_token_dir": "SKYLAR_MODULE_TOKEN_DIR",
@@ -390,12 +395,16 @@ class Settings(BaseModel):
     # Central adapter proof for M12 DevPilot. Off by default; the module stays
     # standalone until this flag is turned on.
     use_module_m12: bool = False
+    # E03 LLM module adapter: same configuration path as M12, off by default.
+    use_module_llm: bool = False
     # Outbound network access. Off by default so a fresh install stays local.
     network_allowed: bool = False
-    m12_base_url: str = "http://127.0.0.1:8823"
-    m12_token: str = ""
+    m12_base_url: str = DEFAULT_M12_BASE_URL
+    m12_token: SecretStr = SecretStr("")
     m12_timeout_s: float = Field(default=30.0, gt=0)
     m12_max_retries: int = Field(default=2, ge=0, le=10)
+    llm_base_url: str = DEFAULT_LLM_BASE_URL
+    llm_token: SecretStr = SecretStr("")
     module_token_dir: Path = Field(default_factory=_default_module_token_dir)
     m12_data_dir: Path = Field(default_factory=_default_m12_data_dir)
     llm_data_dir: Path = Field(default_factory=_default_llm_data_dir)
@@ -420,7 +429,7 @@ class Settings(BaseModel):
             raise ValueError("name a model, for example llama3.2:1b")
         return value
 
-    @field_validator("ollama_url", "cloud_base_url")
+    @field_validator("ollama_url", "cloud_base_url", "m12_base_url", "llm_base_url")
     @classmethod
     def _url_must_be_http(cls, value: str) -> str:
         value = value.strip().rstrip("/")
@@ -559,8 +568,10 @@ class Settings(BaseModel):
             for secret in (self.access_token, self.openai_api_key, self.anthropic_api_key)
             if secret.get_secret_value()
         ]
-        if self.m12_token:
-            values.append(self.m12_token)
+        if self.m12_token.get_secret_value():
+            values.append(self.m12_token.get_secret_value())
+        if self.llm_token.get_secret_value():
+            values.append(self.llm_token.get_secret_value())
         for module_id in ("m12", "llm"):
             runtime = read_runtime_token(self.module_token_dir, module_id)
             if runtime:
@@ -637,6 +648,9 @@ class Settings(BaseModel):
             "use_module_m12": _value(
                 source, "USE_MODULE_M12", _value(source, "SKYLAR_USE_MODULE_M12", "0")
             ),
+            "use_module_llm": _value(
+                source, "USE_MODULE_LLM", _value(source, "SKYLAR_USE_MODULE_LLM", "0")
+            ),
             "network_allowed": _value(source, "SKYLAR_NETWORK_ALLOWED", "0"),
             "m12_base_url": _value(
                 source,
@@ -644,7 +658,7 @@ class Settings(BaseModel):
                 _value(
                     source,
                     "MODULE_SOFTWARE_ENGINEERING_URL",
-                    _value(source, "M12_BASE_URL", ""),
+                    _value(source, "M12_BASE_URL", DEFAULT_M12_BASE_URL),
                 ),
             ),
             "m12_token": _value(
@@ -666,6 +680,8 @@ class Settings(BaseModel):
                 ),
             ),
             "m12_max_retries": _value(source, "SKYLAR_MODULE_M12_MAX_RETRIES", "2"),
+            "llm_base_url": _value(source, "SKYLAR_MODULE_LLM_URL", DEFAULT_LLM_BASE_URL),
+            "llm_token": _value(source, "SKYLAR_MODULE_LLM_TOKEN", ""),
             "module_token_dir": _value(
                 source, "SKYLAR_MODULE_TOKEN_DIR", str(_default_module_token_dir())
             ),

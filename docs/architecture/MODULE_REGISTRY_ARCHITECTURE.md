@@ -1,6 +1,6 @@
 # Module registry architecture
 
-Status: **partly implemented**. `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`, and `skylar_api/modules/runtime.py` starts enabled records with a `start` block at app startup and stops them on shutdown. The on-demand resource scheduler, health polling, capability routing and registry API remain proposed. This document defines the target central orchestration layer.
+Status: **partly implemented** (updated 2026-12-27). `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`, `skylar_api/modules/runtime.py` starts enabled records with a `start` block at app startup and stops them on shutdown, and `modules/authorization.py` checks required `auth.scopes` at the gateway for enabled registry records used by the M12/E03 adapter routes. The on-demand resource scheduler, health polling, capability routing and registry API remain proposed. This document defines the target central orchestration layer.
 
 ## 1. Registry responsibilities
 
@@ -132,6 +132,7 @@ Based on the Part 1 hardware baseline (i3-7100U, 16 GB RAM, no CUDA, Windows 11)
 - Module-to-module calls need an explicit registry route and separate token; modules cannot call arbitrary SKYLAR routes.
 - Permission denial returns `403 forbidden` and records an audit event.
 - Side-effecting/external/destructive calls go through the existing approval model. A module cannot self-approve.
+- **Implemented (27 December 2026):** the M12/E03 adapter routes call `authorize_module_scope` before a module request. An enabled registry record must list the required capability scope in `auth.scopes`; missing scopes or a disabled record return `403 forbidden` and write a `module.<id>.authorization` denied audit event. Modules without a registry record stay on the legacy feature-flag path until they are registered. No generic capability router exists yet.
 
 ## 9. Audit and data contracts
 

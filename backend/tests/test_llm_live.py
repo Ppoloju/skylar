@@ -71,10 +71,12 @@ async def test_llm_health_route_against_live_module(
                 time.sleep(0.2)
         assert ready, "LLM module did not become ready"
 
-        monkeypatch.setenv("USE_MODULE_LLM", "1")
-        monkeypatch.setenv("SKYLAR_MODULE_LLM_URL", base_url)
-        monkeypatch.setenv("SKYLAR_MODULE_LLM_TOKEN", token)
-        settings = settings_factory(network_allowed=True)
+        settings = settings_factory(
+            network_allowed=True,
+            use_module_llm=True,
+            llm_base_url=base_url,
+            llm_token=token,
+        )
         await prepare_database(settings.db_url)
         client = TestClient(create_app(settings), headers=AUTH)
         response = client.get("/api/modules/llm/health")

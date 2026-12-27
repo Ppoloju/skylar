@@ -1,6 +1,6 @@
 # SKYLAR modular ecosystem architecture (Part 2)
 
-Status: **target architecture with partial implementation** (updated 2026-12-26). D1–D10 and Q1–Q17 were resolved on 17–18 December 2026, and contract v1.0.0 was frozen on 19 December 2026. Two independent module repositories now exist locally: `modules/skylar-module-software-engineering/` (M12) and `modules/skylar-module-llm/` (E03). They are untracked nested Git repositories, not registered Git submodules; the central repository has no `.gitmodules`. The remaining 26 module repositories are proposed. Core runtime behaviour stays in the central monolith, with partial central registry, module token and adapter support. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
+Status: **target architecture with partial implementation** (updated 2026-12-27). D1–D10 and Q1–Q17 were resolved on 17–18 December 2026, and contract v1.0.0 was frozen on 19 December 2026. Two independent module repositories now exist locally: `modules/skylar-module-software-engineering/` (M12) and `modules/skylar-module-llm/` (E03). They are untracked nested Git repositories, not registered Git submodules; the central repository has no `.gitmodules`, and an exact registration proposal awaits approval in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11. The remaining 26 module repositories are proposed. Core runtime behaviour stays in the central monolith, with partial central registry, module token, gateway scope-check and adapter support. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
 
 This folder holds the Part 2 design for splitting existing SKYLAR capabilities and adding 17 specialised modules. The existing specification in [`idea/`](../../idea/README.md) remains authoritative. [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) remains the only implementation ledger.
 
@@ -24,9 +24,9 @@ This folder holds the Part 2 design for splitting existing SKYLAR capabilities a
 | [MODULE_TOKEN_DESIGN.md](MODULE_TOKEN_DESIGN.md) | Scoped per-module token shape, rotation, revocation and storage (Wave 0 design) |
 | [WAVE_0_FOUNDATION.md](WAVE_0_FOUNDATION.md) | Wave 0 record: frozen contract v1 location, the 20 deliverables, evidence and what stays open |
 
-## Part 5 engineering standards (proposed)
+## Part 5 engineering standards
 
-Added by Part 5. Each records the proposed target and its pending decision dependencies (D1–D10); none approves a decision.
+Added by Part 5. The status line in each document records what is built and what remains proposed.
 
 | Document | Purpose |
 |---|---|

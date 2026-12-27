@@ -8,7 +8,7 @@ from support import AUTH, prepare_database
 
 from core.config import Settings
 from research.devpilot_adapter import ModuleDisabled, ModuleUnavailable
-from research.llm_adapter import LLMAdapter
+from skylar_api.adapters.llm import LLMAdapter
 from skylar_api.main import create_app
 
 
@@ -39,6 +39,7 @@ class FakeClient:
 @pytest.mark.asyncio
 async def test_llm_adapter_is_off_without_network_or_flag() -> None:
     assert LLMAdapter(settings=Settings(network_allowed=False)).enabled is False
+    assert LLMAdapter(settings=Settings(network_allowed=True)).enabled is False
     assert LLMAdapter(env={"USE_MODULE_LLM": "1", "SKYLAR_NETWORK_ALLOWED": "0"}).enabled is False
     adapter = LLMAdapter(
         env={"USE_MODULE_LLM": "1", "SKYLAR_NETWORK_ALLOWED": "1"},
@@ -48,6 +49,21 @@ async def test_llm_adapter_is_off_without_network_or_flag() -> None:
     assert (await adapter.health())["status"] == "ok"
     with pytest.raises(ModuleDisabled):
         await LLMAdapter(settings=Settings(network_allowed=False)).health()
+
+
+@pytest.mark.asyncio
+async def test_llm_adapter_reads_settings_configuration(tmp_path) -> None:
+    settings = Settings(
+        use_module_llm=True,
+        network_allowed=True,
+        llm_base_url="http://127.0.0.1:8899/",
+        llm_token="llm-legacy-token-0123456789",
+        module_token_dir=tmp_path / "tokens",
+    )
+    adapter = LLMAdapter(settings=settings)
+    assert adapter.enabled is True
+    assert adapter.base_url == "http://127.0.0.1:8899"
+    assert adapter.token == "llm-legacy-token-0123456789"
 
 
 @pytest.mark.asyncio
@@ -73,6 +89,10 @@ async def test_llm_health_route_is_disabled_by_default(settings_factory) -> None
     response = client.get("/api/modules/llm/health")
     assert response.status_code == 200
     assert response.json() == {"enabled": False, "status": "disabled"}
+    events = client.get("/api/audit").json()["events"]
+    assert any(
+        event["tool"] == "module.llm.health" and event["state"] == "disabled" for event in events
+    )
 
 
 @pytest.mark.asyncio
@@ -98,6 +118,8 @@ async def test_llm_health_route_returns_capabilities(
     response = client.get("/api/modules/llm/health")
     assert response.status_code == 200
     assert response.json()["capabilities"] == ["llm.catalog", "llm.complete"]
+    events = client.get("/api/audit").json()["events"]
+    assert any(event["tool"] == "module.llm.health" and event["state"] == "ok" for event in events)
 
 
 @pytest.mark.asyncio
@@ -190,3 +212,9 @@ async def test_llm_complete_stream_route_forwards_events(
     events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
     assert [event["type"] for event in events] == ["started", "delta", "done"]
     assert events[-1]["output"]["text"] == "hi"
+    audit = client.get("/api/audit").json()["events"]
+    stream_event = next(
+        event for event in audit if event["tool"] == "module.llm.stream" and event["state"] == "ok"
+    )
+    assert stream_event["inputs_summary"] == "default"
+    assert "hi" not in stream_event["inputs_summary"]

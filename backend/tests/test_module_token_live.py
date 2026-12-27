@@ -130,9 +130,13 @@ async def test_central_rotation_and_revocation_against_live_module(
                 }
             )
         else:
-            monkeypatch.setenv("USE_MODULE_LLM", "1")
-            monkeypatch.setenv("SKYLAR_MODULE_LLM_URL", base_url)
-            monkeypatch.setenv("SKYLAR_MODULE_LLM_TOKEN", legacy_token)
+            overrides.update(
+                {
+                    "use_module_llm": True,
+                    "llm_base_url": base_url,
+                    "llm_token": legacy_token,
+                }
+            )
         settings = settings_factory(**overrides)
         await prepare_database(settings.db_url)
         database = Database(settings.db_url)

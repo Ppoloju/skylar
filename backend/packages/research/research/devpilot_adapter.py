@@ -142,8 +142,8 @@ class M12Adapter:
         if token is None and runtime_token is not None:
             token = runtime_token
         if token is None:
-            if resolved is not None and resolved.m12_token:
-                token = str(resolved.m12_token)
+            if resolved is not None and resolved.m12_token.get_secret_value():
+                token = resolved.m12_token.get_secret_value()
             else:
                 token = _env_str(
                     env,

@@ -25,7 +25,7 @@ from core.module_tokens import (
     verify_module_token,
 )
 from research.devpilot_adapter import M12Adapter
-from research.llm_adapter import LLMAdapter
+from skylar_api.adapters.llm import LLMAdapter
 from skylar_api.db import Database
 from skylar_api.main import create_app
 from skylar_api.models import ModuleTokenRow

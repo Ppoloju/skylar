@@ -263,3 +263,53 @@ def test_a_bad_allow_list_entry_is_refused(project: Path) -> None:
         Settings.from_env(env={"SKYLAR_REMOTE_ALLOWLIST": "not-an-address"})
 
     assert "SKYLAR_REMOTE_ALLOWLIST" in str(caught.value)
+
+
+def test_module_settings_use_one_environment_contract(project: Path) -> None:
+    default = Settings.from_env(env={})
+    assert default.use_module_m12 is False
+    assert default.use_module_llm is False
+    assert default.m12_base_url == "http://127.0.0.1:8823"
+    assert default.llm_base_url == "http://127.0.0.1:8801"
+    assert default.m12_token.get_secret_value() == ""
+    assert default.llm_token.get_secret_value() == ""
+
+    m12_token = "m12-bootstrap-token-0123456789abcdef"
+    llm_token = "llm-bootstrap-token-0123456789abcdef"
+    tuned = Settings.from_env(
+        env={
+            "USE_MODULE_M12": "1",
+            "SKYLAR_MODULE_M12_URL": "http://127.0.0.1:8833/",
+            "SKYLAR_MODULE_M12_TOKEN": m12_token,
+            "USE_MODULE_LLM": "1",
+            "SKYLAR_MODULE_LLM_URL": "http://127.0.0.1:8802/",
+            "SKYLAR_MODULE_LLM_TOKEN": llm_token,
+            "SKYLAR_MODULE_TOKEN_DIR": str(project / "tokens"),
+            "SKYLAR_TLS_CERT": "",
+            "SKYLAR_TLS_KEY": "",
+            "SKYLAR_ALLOW_REMOTE": "0",
+        }
+    )
+    assert tuned.use_module_m12 is True
+    assert tuned.use_module_llm is True
+    assert tuned.m12_base_url == "http://127.0.0.1:8833"
+    assert tuned.llm_base_url == "http://127.0.0.1:8802"
+    assert tuned.module_token_dir == project / "tokens"
+    assert {m12_token, llm_token} <= set(tuned.secret_values())
+    assert m12_token not in repr(tuned)
+    assert llm_token not in repr(tuned)
+
+
+def test_a_bad_llm_module_url_names_the_variable(project: Path) -> None:
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env(env={"SKYLAR_MODULE_LLM_URL": "127.0.0.1:8801"})
+
+    assert "SKYLAR_MODULE_LLM_URL" in str(caught.value)
+
+
+def test_env_example_lists_module_settings() -> None:
+    example = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8")
+    names = ("USE_MODULE_M12", "SKYLAR_MODULE_M12_URL", "USE_MODULE_LLM")
+    assert all(f"\n{name}=" in example for name in names)
+    assert "\nSKYLAR_MODULE_LLM_TOKEN=\n" in example
+    assert "\nSKYLAR_MODULE_LLM_URL=" in example

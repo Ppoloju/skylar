@@ -25,6 +25,7 @@ section 8.
   that the capability's declared `permissions` are inside the token's scopes.
 - A valid token without the capability scope returns `403 forbidden`.
 - A missing, wrong, revoked or rotated-out token returns `401 unauthorized`.
+- **Central gateway implementation (27 December 2026):** `skylar_api/modules/authorization.py` checks the required capability scope from `auth.scopes` for the M12 and E03 adapter routes when `config/modules.yaml` has an enabled record. Missing scopes and disabled records return `403 forbidden` and write a denied central audit event. A module with no registry record keeps the legacy feature-flag path and has no central scope list yet.
 - Capability `risk` is separate from scopes: a token can hold `write` scope, and a write
   call can still need human approval in central `skylar`. A module never approves its own
   action.
@@ -81,3 +82,10 @@ section 8.
 - `GET /api/modules/tokens/audit`: list central `module.token.rotate` and `module.token.revoke` audit events, newest first, without raw tokens or full hashes.
 - All four routes require the master token; a paired device token gets `403 forbidden`. Unknown labels return `404`, duplicate labels return `409`, and invalid labels or module ids return `400`.
 - The React `ModulesView` shows module health and a module token form, token table and token audit table. Rotate and revoke reload the list and audit trail; the page never displays a plain token.
+
+## 9. Central gateway scope enforcement (27 December 2026)
+
+- `backend/api/skylar_api/modules/authorization.py` implements `authorize_module_scope` and `ModuleScopeDenied`. The central gateway calls it before M12 scans, reports, comparisons, task checks and cancellation, and before E03 streamed completion.
+- Registry records in `auth.scopes` are an allow-list: a missing scope or a disabled record denies the call at the gateway before any module request is sent. Tests cover allowed calls, missing scopes, disabled records, denied audit events and no prompt or token leakage in audit data.
+- The E03 adapter moved to `backend/api/skylar_api/adapters/llm.py`, beside the M12 adapter wrapper, and reads `USE_MODULE_LLM`, `SKYLAR_MODULE_LLM_URL` and `SKYLAR_MODULE_LLM_TOKEN` through typed `Settings` and `backend/.env.example`.
+- Remaining gap: modules called through the legacy environment-flag path without a registry record have no central scope list yet. Registering them in `config/modules.yaml` enables the gateway check; no live registry file exists by default.

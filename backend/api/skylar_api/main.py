@@ -65,7 +65,6 @@ from research import (
     SQLiteResearchCache,
     build_search_provider,
 )
-from research.llm_adapter import LLMAdapter
 from skylar_agents import runs as run_log
 from skylar_agents import tasks as task_board
 from skylar_agents.budgets import ConcurrencyLimit, ConcurrencyLimiter, DailyBudget, day_key
@@ -74,6 +73,7 @@ from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
 from skylar_api.adapters.devpilot import M12Adapter, ModuleUnavailable
+from skylar_api.adapters.llm import LLMAdapter
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
@@ -82,6 +82,7 @@ from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.models import DeviceTokenRow
+from skylar_api.modules.authorization import ModuleScopeDenied, authorize_module_scope
 from skylar_api.modules.registry import ModuleRegistryError, load_registry
 from skylar_api.modules.runtime import ModuleProcesses
 from skylar_api.modules.tokens import ModuleTokenService
@@ -726,6 +727,20 @@ def create_app(
         """Only the master token may pair, list or revoke a device."""
         if getattr(request.state, "device_id", None) is not None:
             raise APIError(403, "forbidden", "only the master token can manage devices")
+
+    async def require_module_scope(request: Request, module_id: str, scope: str) -> None:
+        """Check central registry scopes before the gateway calls a module."""
+        try:
+            authorize_module_scope(request.app.state.module_registry, module_id, scope)
+        except ModuleScopeDenied as error:
+            with suppress(Exception):
+                await request.app.state.db.add_audit_event(
+                    tool=f"module.{module_id}.authorization",
+                    state="denied",
+                    inputs_summary=scope[:120],
+                    decided_by="central",
+                )
+            raise APIError(403, "forbidden", str(error)) from error
 
     app.state.settings = settings
     app.state.db = db
@@ -1845,6 +1860,9 @@ def create_app(
         """Status of the optional LLM module behind the network gate."""
         adapter = LLMAdapter(settings=request.app.state.settings)
         if not adapter.enabled:
+            await request.app.state.db.add_audit_event(
+                tool="module.llm.health", state="disabled", decided_by="central"
+            )
             return {"enabled": False, "status": "disabled"}
         try:
             health = await adapter.health()
@@ -1857,6 +1875,9 @@ def create_app(
                         for item in caps.get("capabilities", [])
                         if isinstance(item, dict) and item.get("name")
                     ]
+            await request.app.state.db.add_audit_event(
+                tool="module.llm.health", state="ok", decided_by="central"
+            )
             return {
                 "enabled": True,
                 "health": health,
@@ -1864,6 +1885,9 @@ def create_app(
                 "capabilities": names,
             }
         except ModuleUnavailable as exc:
+            await request.app.state.db.add_audit_event(
+                tool="module.llm.health", state="failed", decided_by="central"
+            )
             return {"enabled": True, "status": "unavailable", "detail": str(exc.detail)}
 
     @api.post(
@@ -1876,20 +1900,43 @@ def create_app(
         """Pass one streamed model reply through from the optional LLM module."""
         adapter = LLMAdapter(settings=request.app.state.settings)
         if not adapter.enabled:
+            await request.app.state.db.add_audit_event(
+                tool="module.llm.stream", state="disabled", decided_by="central"
+            )
             raise APIError(503, "unavailable", "LLM adapter is disabled by feature flag")
+        await require_module_scope(request, "llm", "llm.complete")
         request_key = str(uuid4())
+        model_summary = body.model or "default"
 
         async def cancel_task(task_id: str) -> Any:
             return await adapter.cancel_task(task_id)
+
+        async def remember(event: dict[str, Any]) -> None:
+            if event.get("type") == "done":
+                with suppress(Exception):
+                    await request.app.state.db.add_audit_event(
+                        tool="module.llm.stream",
+                        state="ok",
+                        inputs_summary=model_summary,
+                        decided_by="central",
+                    )
 
         async def events() -> AsyncIterator[str]:
             try:
                 async for chunk in _relay_stream(
                     adapter.stream_complete(body.prompt, model=body.model, request_id=request_key),
+                    on_event=remember,
                     on_cancel=cancel_task,
                 ):
                     yield chunk
             except ModuleUnavailable as exc:
+                with suppress(Exception):
+                    await request.app.state.db.add_audit_event(
+                        tool="module.llm.stream",
+                        state="failed",
+                        inputs_summary=model_summary,
+                        decided_by="central",
+                    )
                 error = {
                     "type": "error",
                     "task_id": None,
@@ -1901,6 +1948,13 @@ def create_app(
                 }
                 yield f"data: {json.dumps(error)}\n\n"
             except Exception:
+                with suppress(Exception):
+                    await request.app.state.db.add_audit_event(
+                        tool="module.llm.stream",
+                        state="failed",
+                        inputs_summary=model_summary,
+                        decided_by="central",
+                    )
                 error = {
                     "type": "error",
                     "task_id": None,
@@ -1941,6 +1995,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.report")
         try:
             return await adapter.report(body.run_id, format=body.format)
         except ModuleUnavailable as exc:
@@ -1957,6 +2012,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.compare")
         try:
             return await adapter.compare(body.base_run_id, body.head_run_id)
         except ModuleUnavailable as exc:
@@ -2019,6 +2075,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.scan")
         key = idempotency_key or str(uuid4())
         try:
             return await adapter.start_scan(
@@ -2047,6 +2104,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.scan")
         try:
             body = await adapter.task_status(task_id)
         except ModuleUnavailable as exc:
@@ -2068,6 +2126,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.scan")
         try:
             return await adapter.cancel_task(task_id)
         except ModuleUnavailable as exc:
@@ -2091,6 +2150,7 @@ def create_app(
                 tool="module.m12.scan", state="disabled", decided_by="central"
             )
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.scan")
         key = idempotency_key or str(uuid4())
         try:
             result = await adapter.scan(
@@ -2133,6 +2193,7 @@ def create_app(
         )
         if not adapter.enabled:
             raise APIError(503, "unavailable", "M12 adapter is disabled by feature flag")
+        await require_module_scope(request, "m12", "repo.scan")
         key = idempotency_key or str(uuid4())
         payload: dict[str, Any] = {"repo": body.repo}
         if body.label is not None:

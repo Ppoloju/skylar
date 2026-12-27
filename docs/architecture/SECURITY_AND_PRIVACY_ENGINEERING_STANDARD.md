@@ -21,7 +21,7 @@ Moving enforcement into independently deployed modules without a reviewed ADR is
 
 | Control | Requirement |
 |---|---|
-| Module tokens | Per-module scoped bearer tokens, stored hashed centrally, injected only into adapter env (D6 resolved 18 December 2026; hashed central store and rotation/revocation implemented; central registry scope fields not yet enforced) |
+| Module tokens | Per-module scoped bearer tokens, stored hashed centrally, injected only into adapter env (D6 resolved 18 December 2026; hashed central store and rotation/revocation implemented; gateway checks `auth.scopes` for enabled registry records; modules without a record stay on the legacy feature-flag path) |
 | Comparison | Constant-time token comparison |
 | Scope check | Module validates token scope AND capability permission on every request |
 | Module-to-module | Separate scoped tokens per route; never the user's master token |
