@@ -1,6 +1,6 @@
 # Existing module catalog (E01–E11)
 
-Status: **proposed extraction boundaries**, based on the Part 1 audit. These modules exist today as parts of one monorepo. They are not yet independent repositories.
+Status: **extraction boundaries, partly implemented** (updated 2026-12-26). Most capabilities still live in the central monorepo. E03 now has an independent repository (`modules/skylar-module-llm/`, contract v1.0.0, 6 capabilities, tests and docs). E11's central research route and Research mode were wired on 18 December 2026, but `skylar-module-research` is not created. E01–E02 and E04–E11 remain central code.
 
 For every module: the central React UI stays in `skylar`; the module owns its domain API and logic. A module may ship a small demo page for standalone use.
 
@@ -10,7 +10,7 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 |---|---|---|---|---|
 | E01 | Chat and Conversation Intelligence | `skylar-module-chat` | Medium | No; needs API + persistence split |
 | E02 | AI Agent Orchestration and Routing | `skylar-module-agent-orchestration` | Medium–High | No; depends on tools, memory, LLM |
-| E03 | Local LLM and Model Management | `skylar-module-llm` | Medium | Partly; provider package is separable |
+| E03 | Local LLM and Model Management | `skylar-module-llm` | Medium | Yes: independent repository `modules/skylar-module-llm/`, v0.1.0, with thin central health/stream adapter |
 | E04 | Memory and Knowledge Intelligence | `skylar-module-memory` | Medium | No; tied to central DB routes |
 | E05 | Document Intelligence and RAG | `skylar-module-rag` | Medium–High | No; shares memory package and DB |
 | E06 | Voice Intelligence | `skylar-module-voice` | Low–Medium | Partly; voice package is separable |
@@ -18,7 +18,7 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 | E08 | AI Evaluation and Observability | `skylar-module-evaluation` | Low–Medium | Partly; scripts are separable |
 | E09 | Security, Privacy and Audit Intelligence | `skylar-module-security` | High | No; cross-cutting middleware and policy |
 | E10 | Data Management and Persistence | `skylar-module-data` | High | No; central DB layer |
-| E11 | Web Research and Verification | `skylar-module-research` | Medium | Partly; pipeline exists but is not API/UI wired |
+| E11 | Web Research and Verification | `skylar-module-research` | Medium | Partly: package, `/api/research` route and Research UI work in the central repo; independent module repository not created |
 
 ---
 
@@ -480,7 +480,7 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 ## E11 — Web Research and Verification (proposed split from E05)
 
 **Why this is a separate module**
-The Part 1 audit found a complete `research` package with search providers, bounded page fetch, research pipeline, claim verification and a cache. It is separate from PDF/DOCX ingestion and is not owned by E01–E10. Folding it into E05 would mix web acquisition and document RAG. The part also has a known gap: the package exists, but no research API route or UI is wired.
+The Part 1 audit found a complete `research` package with search providers, bounded page fetch, research pipeline, claim verification and a cache. It is separate from PDF/DOCX ingestion and is not owned by E01–E10. Folding it into E05 would mix web acquisition and document RAG. D1 approved E11 on 18 December 2026, and the central `/api/research` route and Research mode in Chat were wired the same day. The independent repository `skylar-module-research` is still proposed.
 
 **Existing functionality**
 - SearXNG default search and DuckDuckGo fallback.
@@ -492,13 +492,14 @@ The Part 1 audit found a complete `research` package with search providers, boun
 - `backend/packages/research/research/` (`search`, `fetch`, `pipeline`, `verify`, `cache`)
 - `backend/tests/test_research*.py`, `test_fetch.py`, `test_search.py`, `test_searxng_script.py`
 - `backend/scripts/searxng.py`
-- `PageFetcher` is imported by `backend/api/skylar_api/main.py` for the `open_url` tool, but no research route exists.
+- `backend/api/skylar_api/main.py` imports `PageFetcher` for the `open_url` tool and wires `ResearchPipeline`, SQLite cache, `/api/research` and the page's Research mode.
+- `frontend/src/components/ChatView.tsx` (Research mode) and research API/model types.
 
 **Extract**
 - Search providers, URL safety rules, fetcher, pipeline, claim verifier and cache.
 
 **Keep in central SKYLAR**
-- Research UI when built, user query limits and final source display. The `open_url` tool stays in E07 and calls E11 via contract.
+- The central Research UI, user query limits and final source display implemented on 18 December 2026; the `open_url` tool stays in E07 and calls E11 via contract.
 
 **Independent execution requirements**
 - Fake search provider and fixture pages; optional local SearXNG; no live network needed for tests.

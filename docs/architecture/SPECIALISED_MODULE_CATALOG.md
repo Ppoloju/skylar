@@ -1,6 +1,6 @@
 # Specialised module catalog (M01–M17)
 
-Status: **proposed**. None of these modules exists yet. Each gets an independent GitHub repository and must run without the central SKYLAR repository.
+Status: **partly implemented** (updated 2026-12-26). M12 exists as an independent repository (`modules/skylar-module-software-engineering/`, v0.1.0) and hosts the implemented read-only DevPilot MVP. M01–M11 and M13–M17 are proposed; none of those 16 exists yet. Each module gets an independent GitHub repository and must run without the central SKYLAR repository.
 
 Technology default: Python 3.12 + FastAPI + Pydantic + `uv`, unless a module has a clear reason for another stack. All use the common HTTP contract. Demo data is synthetic or small and public. Model weights and large datasets stay out of Git.
 
@@ -144,16 +144,17 @@ SentinelMind is **not** a separate module. It is a mock-only research subproject
 - **Complexity:** Medium.
 
 ## M12 — Software Engineering Intelligence
-- **Repository:** `skylar-module-software-engineering`
-- **Purpose:** Assist repository understanding, review and maintenance.
-- **Features:** Code/repository analysis; quality checks; review suggestions; test generation proposals; bug detection; documentation analysis; maintenance reports.
-- **Technology:** Python; tree-sitter or language parsers; optional local LLM via E03; CLI-first with HTTP wrapper.
-- **API boundary:** `repo.analyse`, `code.review`, `tests.propose`, `docs.analyse`.
-- **Dependencies:** E03 optional for LLM assistance; E11 optional for external docs (off by default).
-- **Hardware:** Lightweight CPU for analysis; moderate CPU with local LLM.
-- **Standalone:** Bundled tiny sample repository; works without an LLM in static-analysis mode.
-- **Tests:** Parser fixtures, path-traversal guard, secret redaction, deterministic rule findings, patch proposal safety.
-- **Complexity:** Medium–High.
+- **Repository:** `skylar-module-software-engineering` — **exists** (`Ppoloju/skylar-module-software-engineering`, local clone `modules/skylar-module-software-engineering/`, v0.1.0, contract v1.0.0).
+- **Purpose:** Assist repository understanding, review and maintenance. The implemented read-only subsystem is named **DevPilot**.
+- **Features implemented (DevPilot MVP):** static repository scans (Python AST; token-based JavaScript/TypeScript; basic symbols for Go, Rust, Java, C#, Ruby and PHP), Git facts, dependency and config checks, shell/container checks, offline dependency advisories, high-entropy secret redaction, `.devpilotignore` and baseline suppressions; JSON, Markdown and SARIF reports; scan compare; `repo.next` task suggestions; session analysis; static `contract.check` readiness checklist; optional adapters for installed ruff, mypy, gitleaks, semgrep, trivy and opt-in pytest.
+- **Technology:** Python 3.12, FastAPI, Pydantic, uv; static mode needs no LLM and makes no outbound calls.
+- **API boundary implemented:** `repo.scan` (async/stream, idempotency), `repo.report`, `repo.compare`, `session.analyse`, `repo.next`, `contract.check`.
+- **Dependencies:** E03 optional for LLM assistance (not required by the MVP); E11 optional for external docs (off by default).
+- **Hardware:** Lightweight CPU for static analysis.
+- **Standalone:** Works without central SKYLAR in static mode; demo and CI scan scripts exist.
+- **Tests:** Module suite covers scanner rules, report formats, safety, auth/egress, state encryption, hardening, contract kit and follow-ups. Central adapter and stream tests cover the integrated route.
+- **Limits:** Read-only by default; no repository code execution unless optional pytest adapter is explicitly enabled; no full JS/TS AST; Go/Rust/Java/C#/Ruby/PHP get basic symbol extraction only; `contract.check` is a file checklist, not a live handshake.
+- **Status:** **IMPLEMENTED** as an independent module with thin central adapter. It is not registered in a live `config/modules.yaml` and is not a Git submodule.
 
 ## M13 — Cloud and DevOps Intelligence
 - **Repository:** `skylar-module-cloud-devops`

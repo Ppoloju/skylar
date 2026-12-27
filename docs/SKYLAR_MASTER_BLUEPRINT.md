@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | **Title** | SKYLAR Master Blueprint — consolidated project reference |
-| **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state for the remaining Master Development parts (7–10). |
-| **Version** | 1.2 |
-| **Date** | 2026-12-18 |
-| **Status** | **Consolidated planning blueprint updated by Part 10 and the final project audit — final planning complete, implementation not authorised.** This is *not* final implementation authorisation, *not* an implementation ledger, and *not* a replacement for `idea/`. |
-| **Baseline** | `Ppoloju/skylar`, branch `main` @ `899e97b` ("docs(skylar): rename scope subsections to meaningful headings"), inspected 2026-12-17; original Part 6 baseline was `72edc70` (2026-12-16) |
-| **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/sentinelmind/`, all of `docs/` (architecture, research, roadmap, reports), and live `git status`/`git log` output |
-| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. This blueprint summarises and links; detailed specifications stay in their canonical documents. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; nothing here starts implementation. No module repository exists; no module is implemented, verified or integrated. |
-| **Related documents** | [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
-| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed |
+| **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state. |
+| **Version** | 1.5 |
+| **Date** | 2026-12-26 |
+| **Status** | **Consolidated reference, refreshed by the complete repository audit.** Planning is complete. M12 (DevPilot) and E03 (LLM) exist as independent module repositories with partial central integration. This is *not* an implementation ledger and *not* a replacement for `idea/`. |
+| **Baseline** | `Ppoloju/skylar`, branch `main` @ `1b9c319`, inspected 2026-12-26; original Part 6 baseline was `72edc70` (2026-12-16) |
+| **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/`, `docs/`, and live Git state |
+| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; contract v1.0.0 was frozen on 19 December 2026. Two of the 28 target module repositories exist (E03 and M12); the other 26 are proposed. The central monolith still runs the core product. |
+| **Related documents** | [Complete audit 2026-12-26](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) · [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
+| **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed · v1.5 (2026-12-26) — complete repository audit: corrected module, contract, research and test status; linked the dated audit report |
 
 **Evidence labels used below:** `verified` = checked against the live repository in this session; `documentation_only` = supported by documents/reports but not re-executed; `agent_reported` = claimed by a tool/agent, not independently confirmed; `unverified` = no evidence; `partially_verified` = some evidence confirmed, gaps remain.
 
@@ -23,11 +23,11 @@ SKYLAR is a **free, local, private, always-listening personal AI platform** that
 
 The Master Development process (Parts 1–10) is evolving SKYLAR from a working prototype into a **modular AI ecosystem**: a central `skylar` platform orchestrating 11 proposed boundaries extracted from the existing monolith (E01–E11) plus 17 proposed specialised modules (M01–M17), each in its own repository, integrated through a versioned HTTP contract.
 
-**Where things stand (verified 2026-12-16):**
+**Where things stand (verified 2026-12-26):**
 
-- The monolith exists and works: FastAPI backend + React frontend, chat, local LLM routing, voice, memory, document Q&A, agents, approval-gated tools, security controls, backups, device tokens, TLS config. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress ([`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md) — `verified` for file/git state; test results are `agent_reported` from that report's own runs).
-- The modular ecosystem is **entirely proposed**: 28 module repositories + central `skylar` = 29 repositories; **none created**. D1–D10 were approved on 18 December 2026, so the architecture, research, roadmap and standards documents describe an approved long-term target that is created just-in-time in staged waves.
-- All Master Development parts 1–10 are complete as planning/documentation stages; the working tree is clean at `899e97b` (`verified` 2026-12-17). A post-Part-10 documentation cleanup and `idea/` scope reconciliation were committed in `e203f6d`–`899e97b`.
+- The central monolith exists and works: FastAPI backend + React frontend, chat, model routing, voice, scoped memory, document Q&A, web research, agents, approval-gated tools, security controls, backups, device tokens, TLS settings and module token management. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress. Read the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test results.
+- The modular ecosystem is **partly built**: 28 module repositories are targeted; **2 exist** — E03 (`skylar-module-llm`) and M12 (`skylar-module-software-engineering`, DevPilot). They are independent GitHub repositories cloned locally under `modules/`, not registered Git submodules. Contract v1.0.0 is frozen. The other 26 module repositories are proposed.
+- All Master Development parts 1–10 are complete as planning/documentation stages. The audit baseline is branch `main` @ `1b9c319`, with the two nested module folders untracked.
 
 ## 2. Project vision and objectives
 
@@ -42,35 +42,35 @@ The modular ecosystem extends this vision: each capability becomes an independen
 
 ## 3. Existing SKYLAR baseline
 
-Verified live state (final audit, 2026-12-17; HEAD has since advanced to `1a87f45` with the documentation-error resolution commits — tree clean, `verified` via `git status`/`git log`): branch `main`, all prior uncommitted work (docs tree, benchmark JSONs, eval scripts, ADR-019..026) committed across `e55c1e4`–`899e97b`, plus the Q1/Q13/Q14/Q16/Q17 resolutions and A5 tooling in `9b9c01c`–`1a87f45`.
+Verified live state (complete audit, 2026-12-26): branch `main`, HEAD `1b9c319` ("Move project rules to CONTRIBUTING.md and remove AI-tool rule files"). The tracked working tree was clean at audit start. Two untracked nested Git repositories exist under `modules/`: `skylar-module-llm` and `skylar-module-software-engineering`. There is no `.gitmodules` file. Recent commits added module streams, scan history/cancel, the registry startup wiring and the documentation-rule cleanup.
 
-Existing monolith (per Part 1 audit, `agent_reported` test evidence):
+Existing monolith (code and tests inspected in this audit):
 
 | Layer | State |
 |---|---|
 | Backend | FastAPI app (`backend/api/skylar_api`), uv workspace packages: `core`, `llm`, `tools`, `memory`, `voice`, `research`, `skylar_agents`, `presence`; SQLite default / PostgreSQL via `DATABASE_URL`; Alembic migrations |
 | Frontend | React + TypeScript + Vite, served from API origin; SSE streaming; Vitest + Playwright |
 | Capabilities | Streaming chat with saved history; Ollama + cloud-provider routing with budget/retry/fallback; model selection; Whisper STT + Piper TTS; code-drawn `SkylarAvatar` (6 poses); scoped memory + hybrid retrieval; PDF/DOCX ingestion with citations; five agents + task board + coordinator + budgets; approval-gated tools with workspace confinement and command allow-list; export/delete; AES-256-GCM encrypted backup; kill switch; per-device SHA-256 tokens; TLS config; responsive phone layout |
-| Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open |
+| Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open; GraphRAG and the remaining 26 module repositories are not built; the central module scheduler/router and some integration wiring are incomplete |
 
-Full audit: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md); baseline detail: [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
+Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md); earlier baseline: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md) and [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
 
 ## 4. Current implementation status
 
-- Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; hardening tasks 1–24 done; Phase 12.1–12.6 and 12.8 done, 12.7 and Gate 12 open; 6B Figma tasks open as optional later polish. **Ledger untouched by Parts 1–6.**
+- Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; Phase 12.1–12.6 and 12.8 are recorded done; 12.7 (Android companion) and Gate 12's real-phone check are open; 6B Figma tasks stay optional later polish. The audit read the ledger and did not edit it.
 - Prototype tag: `v0.1-prototype`.
-- Test baseline (`verified` 2026-12-17 by direct run): `tasks.py check` **passes** — ruff clean, `ruff format` 183 files clean, mypy clean on 63 files, pytest **726 passed / 1 skipped** (~157s; 725 before the HSTS test was added on 17 Dec). Earlier reports of a ruff failure on the eval scripts are stale: the scripts were committed in `8b8920c` and are lint-clean. Frontend: 51 Vitest + 14 Playwright per Part 1/4 reports (`agent_reported`, not re-run). Roadmap A task A1's original premise no longer holds — the roadmap document itself is unchanged (historical).
-- Stale docs noted by Part 1: `idea/README.md` status line and `part-05` §15.7 lag actual phase/test state (historical staleness; owned by Roadmap A A4).
+- Current verified check results: see §10 of the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md). The audit ran the backend task check, both module checks, frontend component tests and the frontend build on 2026-12-26.
+- Module status: E03 and M12 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management and thin adapters are partly built. GraphRAG, SentinelMind code and 26 other module repositories are not built.
 
 ## 5. Scope and requirements
 
 - Scope authority: `idea/` only. The ten-part spec covers vision (P1), machine/tokens (P2), voice/models/brain/tutor (P3), apps/agents/security/avatar (P4), repo/modules/setup (P5), implementation plan/ledger (P6), costs/data/tooling/risks (P7), time/profile/token-track (P8), appendices A–F (P9), appendices G–M (P10).
-- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — it is a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, and approved in principle on 18 December 2026 (D1–D10 resolved); no repository is created and no module is implemented.
+- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, approved in principle on 18 December 2026 (D1–D10 resolved). Two repositories are created (E03 and M12); M12's DevPilot and E03's module capabilities are implemented; the rest is proposed.
 - Out of scope for the prototype per spec: Docker/Kubernetes, paid APIs, cloud AI, deployment, Android build (deferred), wake word (optional/unbuilt).
 
 ## 6. System architecture
 
-Canonical: [`docs/architecture/SKYLAR_MASTER_ARCHITECTURE.md`](architecture/SKYLAR_MASTER_ARCHITECTURE.md) — **proposed**.
+Canonical: [`docs/architecture/SKYLAR_MASTER_ARCHITECTURE.md`](architecture/SKYLAR_MASTER_ARCHITECTURE.md) — **partly implemented** (updated 2026-12-26).
 
 ```text
                  +-----------------------------+
@@ -89,7 +89,7 @@ Canonical: [`docs/architecture/SKYLAR_MASTER_ARCHITECTURE.md`](architecture/SKYL
 
 - Central platform is the only holder of the user token, central vault and platform audit log.
 - Modules never read the vault, core database, master/device tokens or another module's data.
-- Contract: versioned HTTP — `GET /health`, `GET /capabilities`, `POST /v1/execute`, `GET /v1/status/{task_id}`, cancel — **draft pending D5/D6**; MCP optional/off by default (D9 pending). Detail: [`MODULE_API_STANDARD.md`](architecture/MODULE_API_STANDARD.md), [`API_AND_CONTRACT_ENGINEERING_STANDARD.md`](architecture/API_AND_CONTRACT_ENGINEERING_STANDARD.md).
+- Contract: versioned HTTP — `GET /health`, `GET /capabilities`, `POST /v1/execute`, `GET /v1/status/{task_id}`, cancel — **v1.0.0 frozen 19 December 2026** in [`contracts/modules/v1/`](../contracts/modules/v1/CONTRACT.md); MCP is optional and off by default (D9 resolved). Detail: [`MODULE_API_STANDARD.md`](architecture/MODULE_API_STANDARD.md), [`API_AND_CONTRACT_ENGINEERING_STANDARD.md`](architecture/API_AND_CONTRACT_ENGINEERING_STANDARD.md).
 - Development stages A–E (architecture → independent dev → verification → integration → ecosystem); Part 4 adds Stage F (release) — see §19.
 
 ## 7. Central platform (`skylar`)
@@ -99,21 +99,21 @@ Canonical detail: [`docs/roadmap/part-04/CENTRAL_SKYLAR_PLATFORM_ROADMAP.md`](ro
 | Capability | Exists today? | Planned increment |
 |---|---|---|
 | UI, user auth, device tokens, kill switch, policy/permission gate, audit sink, vault | **Yes** (monolith) | Retained centrally |
-| Module registry, discovery, capability index, version-compat check | **No** | C1 (Wave 1A) |
-| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **No** | C1 (Wave 1A) |
-| Lifecycle manager (on-demand start/idle stop), resource scheduler (single-heavy-workload mutex), module status UI, export/delete across modules, multi-module routing, contract dual-major support | **No** | C2 (Wave 1B/2), C3 (Wave 3/4) |
+| Module registry, discovery, capability index, version-compat check | **Partly**: hash-only `config/modules.yaml` loader/validation, startup process start/stop (`modules/registry.py`, `process.py`, `runtime.py`); no live `config/modules.yaml`, periodic health polling, capability index or registry API | Remaining C1/C2 work |
+| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **Partly**: M12 and E03 thin adapters, SSE proxy, cancel forwarding, hashed token store, rotation/revocation/audit, `USE_MODULE_M12` and `USE_MODULE_LLM`; central scope enforcement, generic task map and circuit breaker not built | Remaining C1 work |
+| Lifecycle manager (on-demand start/idle stop), resource scheduler (single-heavy-workload mutex), module status UI, export/delete across modules, multi-module routing, contract dual-major support | **Partly/No**: process start/stop at app startup, Modules/DevPilot/Model views; on-demand/idle stop, scheduler, cross-module export/delete and generic routing not built | C2/C3 |
 
 Central evolves in three lean increments (C1 ~6–10 fd, C2 ~6–9 fd, C3 ~5–8 fd) — `documentation_only` estimate. Boundary rule: **E02 orchestrates agent turns/tasks/budgets; the central registry orchestrates module processes/routing/health. Modules never call the registry control plane.**
 
 ## 8. Existing module boundaries E01–E11
 
-Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CATALOG.md) (boundary design) + [`module-research/EXISTING_MODULE_RESEARCH.md`](research/module-research/EXISTING_MODULE_RESEARCH.md) (21-field profiles) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md) (32-field execution profiles). **All proposed; none extracted.** E11 pending D1.
+Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CATALOG.md) (boundary design) + [`module-research/EXISTING_MODULE_RESEARCH.md`](research/module-research/EXISTING_MODULE_RESEARCH.md) (21-field profiles) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md) (32-field execution profiles). **E03 is implemented in an independent repository; E11 is wired in the central app but not extracted; E01–E02 and E04–E10 remain central monolith code.** E11 was approved under D1 on 18 December 2026.
 
 | ID | Repo (proposed) | Purpose | Current code location | Extraction status | Wave | Key deps | Acceptance (summary) |
 |---|---|---|---|---|---|---|---|
 | E01 | `skylar-module-chat` | Conversations, messages, streaming, context/summaries | `skylar_api` chat routes, `context.py` | Not extracted | 2 | E03; opt E04/E05/E02 | Standalone fake chat, stream/stop, history parity |
 | E02 | `skylar-module-agent-orchestration` | Agent loop, registry, skills, coordinator, task board, runs, budgets | `skylar_agents` package, `main.py` routes | Not extracted | 2 | E03, E07; opt E04/E09 | Fake run, budgets, locks, approvals, idempotent resume |
-| E03 | `skylar-module-llm` | Providers, router, fallback, retry, budget, model selection | `packages/llm` | Not extracted | 1A | None core | Fake complete/stream/embed, timeout/retry/fallback, no key leak |
+| E03 | `skylar-module-llm` | Providers, router, fallback, retry, budget, model selection; module also exposes catalog, embed, batch, reset and stream | `packages/llm` (core) + `modules/skylar-module-llm/` (module) | **Implemented in independent repo** v0.1.0, contract v1.0.0; central health/stream adapter | 1A | None core | Fake complete/stream/embed, timeout/retry/fallback, no key leak |
 | E04 | `skylar-module-memory` | Scoped memory, hybrid retrieval, review, expiry, export | `packages/memory` | Not extracted | 2 | E03 embed; opt E10/M03 | Scopes, review, recall, edit/delete/export |
 | E05 | `skylar-module-rag` | PDF/DOCX ingest, chunks, embeddings, retrieval, citations | `packages/memory/documents.py` | Not extracted | 2 | E03 embed; opt E04/E10/M04 | Ingest, bad-file checks, retrieval/citations, delete cascade |
 | E06 | `skylar-module-voice` | Whisper STT, Piper TTS, resident worker, audio interfaces | `packages/voice` | Not extracted | 1B | None core | Fake STT/TTS, worker shutdown, corrupt audio, licence notice |
@@ -121,13 +121,13 @@ Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CA
 | E08 | `skylar-module-evaluation` | Eval scripts: agents, memory, retrieval, voice, prompts, tokens | `backend/scripts/` eval + tests | Not extracted; eval scripts committed and lint-clean (A1 premise resolved) | 1A | Opt all module adapters | Fake eval, metric/report/threshold tests, lint clean |
 | E09 | `skylar-module-security` | Security policy, audit schema, redaction, untrusted wrapper, backup helpers | `headers.py`, `limits.py`, audit, `core.untrusted` | **Stays central longer** — helpers/ports only in Wave 3 | 3 | None core | Helpers pass; central enforcement unchanged |
 | E10 | `skylar-module-data` | DB engine, migrations, persistence adapters, backup/export | `db.py`, `models.py`, Alembic | **Stays central longer** — storage ports only in Wave 3 (needs A8 Postgres) | 3 | None core | Per-domain adapters, migration parity, namespace isolation |
-| E11 | `skylar-module-research` | Web search, page fetch, research pipeline, claim verification, cache | `packages/research` (only `PageFetcher` wired) | Not extracted; **pending D1** | 1A (if approved) | E09 egress policy; opt E03/E07 | Fake pipeline, blocked hosts, verification, untrusted marking |
+| E11 | `skylar-module-research` | Web search, page fetch, research pipeline, claim verification, cache | `packages/research` + `/api/research` + Research UI | **Wired in central app; repo not extracted** (D1 approved) | 1A | E09 egress policy; opt E03/E07 | Fake pipeline, blocked hosts, verification, untrusted marking |
 
-Non-goals common to all: no central vault/DB/secret access; no module-to-module DB reads; standalone operation without central repo. E11 remains **pending** while D1 is unapproved.
+Non-goals common to all: no central vault/DB/secret access; no module-to-module DB reads; standalone operation without central repo. E11 is approved under D1; its independent repository is still to be created.
 
 ## 9. Specialised modules M01–M17
 
-Canonical detail: [`SPECIALISED_MODULE_CATALOG.md`](architecture/SPECIALISED_MODULE_CATALOG.md) + [`module-research/SPECIALISED_MODULE_RESEARCH.md`](research/module-research/SPECIALISED_MODULE_RESEARCH.md) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md). **All proposed; 0/17 implemented, verified or integrated.** Tech stacks are proposals pending D7.
+Canonical detail: [`SPECIALISED_MODULE_CATALOG.md`](architecture/SPECIALISED_MODULE_CATALOG.md) + [`module-research/SPECIALISED_MODULE_RESEARCH.md`](research/module-research/SPECIALISED_MODULE_RESEARCH.md) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md). **M12 is implemented in an independent repository (DevPilot MVP); 0 of the other 16 specialised modules is implemented. M14 SentinelMind remains spec-only.** Tech stack defaults were approved under D7.
 
 | ID | Repo (proposed) | Purpose | Deps | HW class | Wave | Status |
 |---|---|---|---|---|---|---|
@@ -142,9 +142,9 @@ Canonical detail: [`SPECIALISED_MODULE_CATALOG.md`](architecture/SPECIALISED_MOD
 | M09 | `skylar-module-explainable-ai` | Attribution, interpretability, fairness, uncertainty, explanation quality, review reports | Opt M06/M17/E09 | Lightweight–Moderate CPU | 3 | Proposed |
 | M10 | `skylar-module-rl-decision` | RL algorithms, toy environments, reward design, policy evaluation, safe exploration | Opt M08/M09 | Lightweight CPU toy; cloud GPU | 4 | Proposed |
 | M11 | `skylar-module-llm-benchmarking` | Prompt eval, zero/few-shot, role/structured prompts, model comparison, versioned datasets | E03 or adapter; opt E08 | Lightweight CPU | 1B | Proposed |
-| M12 | `skylar-module-software-engineering` | Repo analysis, code review, quality checks, test proposals, docs analysis, maintenance reports — **hosts DevPilot** (pending D4) | Opt E03/E11/M14 | Lightweight CPU static | 1A (MVP) | Proposed |
+| M12 | `skylar-module-software-engineering` | Repo analysis, code review, quality checks, test proposals, docs analysis, maintenance reports — **hosts DevPilot** (D4 resolved) | Opt E03/E11/M14 | Lightweight CPU static | 1A (MVP) | **Implemented (independent repo + thin central adapter)** |
 | M13 | `skylar-module-cloud-devops` | IaC/config/CI analysis, container checks, deployment plans, monitoring, cost suggestions | Opt M14 | Lightweight CPU | 3 | Proposed |
-| M14 | `skylar-module-security-compliance` | Vulnerability assessment, SCA, dependency/config checks, compliance mapping, risk reports, defensive intelligence — **hosts SentinelMind** (pending D3) | Opt E09/E11/M13 | Lightweight CPU base; SentinelMind heavy | 3 base; SentinelMind Wave 4 | Proposed |
+| M14 | `skylar-module-security-compliance` | Vulnerability assessment, SCA, dependency/config checks, compliance mapping, risk reports, defensive intelligence — **hosts SentinelMind** (D3 resolved; host repo proposed, SentinelMind spec-only) | Opt E09/E11/M13 | Lightweight CPU base; SentinelMind heavy | 3 base; SentinelMind Wave 4 | Proposed |
 | M15 | `skylar-module-agent-security` | Prompt-injection tests, threat models, tool-abuse/permission-boundary tests, controlled exfil sims, policy validation — mock environments only | E07 contract; opt E02/M02/E09 | Lightweight CPU | 1B | Proposed |
 | M16 | `skylar-module-video-intelligence` | Object/event detection, temporal analysis, multi-camera correlation, video retrieval, summaries | Opt M04/M08 | Heavy CPU; opt/cloud GPU | 4 | Proposed |
 | M17 | `skylar-module-recommendation-rl` | Preference models, conversational recommendations, feedback ranking, explanations, offline policy eval | Opt M10/M09/E03 | Lightweight–Moderate CPU; cloud GPU | 4 | Proposed |
@@ -179,10 +179,10 @@ Core chains: E03 unblocks E01/E02/E04/E05 and M01/M07/M11/M17; E04→E05; E05→
 
 ## 12. API and contract architecture
 
-- Proposed common contract v1: `GET /health`, `GET /capabilities`, `POST /v1/execute`, `GET /v1/status/{task_id}`, task cancel; long work async; uniform error envelope; contract-test kit ([`MODULE_API_STANDARD.md`](architecture/MODULE_API_STANDARD.md)).
-- Part 3 additions pending D5: SSE stream event schema, `Idempotency-Key`/`409`, `UntrustedText`/provenance/evidence fields, data classification, task TTL ≥3600s, `X-SKYLAR-Trace-ID`, scoped-token requirements, rate-limit headers, retry rules.
-- **Contract v1 is a draft — not frozen.** Wave 0 freezes `contracts/modules/v1/` schemas + fixtures ([`ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md`](roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md)). Until D5/D6 approval, label implementations `contract: "1.0-draft"`.
-- MCP: optional, off by default (D9 pending).
+- Frozen common contract v1.0.0: `GET /health`, `GET /capabilities`, `POST /v1/execute`, `GET /v1/status/{task_id}`, task cancel; sync, async and SSE stream modes; uniform error envelope; shared contract-test kit ([`contracts/modules/v1/CONTRACT.md`](../contracts/modules/v1/CONTRACT.md), [`MODULE_API_STANDARD.md`](architecture/MODULE_API_STANDARD.md)).
+- Included in the 19 December 2026 freeze: SSE stream event schema, `Idempotency-Key` and `409 idempotency_conflict`, `UntrustedText`/provenance/evidence fields, data classification, task TTL ≥3600s, rate-limit headers and retry rules.
+- **Contract v1.0.0 is frozen.** The normative schemas, fixtures and kit live in `contracts/modules/v1/`; M12 and E03 pin copies and pass the contract kit. Changes follow the compatibility rules in `CONTRACT.md` §3.
+- MCP: optional, off by default (D9 resolved 18 December 2026).
 
 ## 13. Data ownership and persistence
 
@@ -218,7 +218,7 @@ Canonical index: [`BENCHMARK_INVENTORY.md`](research/BENCHMARK_INVENTORY.md) →
 
 ## 17. Engineering standards
 
-`docs/architecture/` Part 5 set (all proposed): `ENGINEERING_STANDARDS.md` (Python 3.12/FastAPI/Pydantic/uv/SQLite-first, pending D7), `REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md`, `API_AND_CONTRACT_ENGINEERING_STANDARD.md` (Contract v1 draft), `SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`, `INTEGRATION_AND_RELEASE_STANDARD.md`. Workflow docs in [`docs/roadmap/part-05/`](roadmap/part-05/README.md).
+`docs/architecture/` Part 5 set: `ENGINEERING_STANDARDS.md` (Python 3.12/FastAPI/Pydantic/uv/SQLite-first default approved under D7), `REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md`, `API_AND_CONTRACT_ENGINEERING_STANDARD.md` (contract v1.0.0 frozen 19 December 2026), `SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`, `INTEGRATION_AND_RELEASE_STANDARD.md`. Workflow docs in [`docs/roadmap/part-05/`](roadmap/part-05/README.md).
 
 ## 18. Testing and verification strategy
 
@@ -250,11 +250,11 @@ Summary rules: no shared state between tools; one implementation owner per task 
 
 ## 24. DevPilot
 
-Proposed **read-only engineering-intelligence subsystem inside M12** `skylar-module-software-engineering` (Option B, pending D4). 18 capability areas; five evidence levels (`verified`, `partially_verified`, `documentation_only`, `agent_reported`, `unverified`); no edits/commits/pushes/deploys; no arbitrary repo script execution; no central vault/secrets; supports all six tools by producing verified evidence. Detail: [`docs/research/devpilot/`](research/devpilot/README.md) + [`DEVPILOT_ENGINEERING_INTELLIGENCE_ROADMAP.md`](roadmap/part-04/DEVPILOT_ENGINEERING_INTELLIGENCE_ROADMAP.md). **Not implemented.**
+**Implemented MVP** as the read-only engineering-intelligence subsystem inside M12 `skylar-module-software-engineering` (Option B, D4 resolved). The independent repository is `Ppoloju/skylar-module-software-engineering` (`modules/skylar-module-software-engineering/`, v0.1.0, contract v1.0.0). Implemented capabilities: `repo.scan` (async/stream, idempotency, changed-only and commit range), `repo.report` (JSON/Markdown/SARIF), `repo.compare`, `session.analyse`, `repo.next`, `contract.check`; static language/dependency/config/shell/container/secret checks; baseline and rule suppressions; optional ruff/mypy/gitleaks/semgrep/trivy and opt-in pytest adapters. It makes no edits, commits, pushes or deploys by default and has no central vault access. Detail: [`docs/research/devpilot/`](research/devpilot/README.md). Known limits: no full JS/TS AST, basic symbol extraction for several languages, and `contract.check` is a static checklist. This fulfils the M12 part of the Wave 1A slice, not all 18 planned capability areas.
 
 ## 25. SentinelMind
 
-Cybersecurity research subproject **inside M14** `skylar-module-security-compliance` at `sentinelmind/` (pending D3). Current state: spec only — `module.yaml` (`mode: mock_only`, `allowed_hosts: []`, ports 8710 Python AI / 8711 Java Spring Boot, heavy workloads), README, `research.md` (S1–S6 plan). Rules: mock-only, public/synthetic data, own data folder, never vault/core DB, no network; S1 planning may run as a light slice; **S2–S6 gated behind Phase 12 (A7) + M14 base**. Spec: [`idea/part-09` Appendix A](../idea/part-09-appendices-a-f.md), [`modules/sentinelmind/`](../modules/sentinelmind/README.md). **Not implemented; do not start.**
+Cybersecurity research subproject **inside M14** `skylar-module-security-compliance` at `sentinelmind/` (D3 resolved 18 December 2026). Current state: spec only — `module.yaml` (`mode: mock_only`, `allowed_hosts: []`, ports 8710 Python AI / 8711 Java Spring Boot, heavy workloads), README, `research.md` (S1–S6 plan). Rules: mock-only, public/synthetic data, own data folder, never vault/core DB, no network; S1 planning may run as a light slice; **S2–S6 gated behind Phase 12 (A7) + M14 base**. Spec: [`idea/part-09` Appendix A](../idea/part-09-appendices-a-f.md), [`modules/sentinelmind/`](../modules/sentinelmind/README.md). **Not implemented; do not start.**
 
 ## 26. Cloud and DevOps
 
@@ -266,19 +266,19 @@ Baseline ([`setup/environment.md`](../setup/environment.md), measured 2026-12-02
 
 ## 28. Roadmap A — Existing SKYLAR stabilisation
 
-Canonical: [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](roadmap/part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md). Tasks A1–A9: A1 `tasks.py check` baseline (originally: untracked eval scripts failing lint — **premise resolved**: scripts committed in `8b8920c`, `tasks.py check` verified passing 2026-12-17; the roadmap document is unchanged as history); A2 HSTS doc/code + unused `ANTHROPIC_API_KEY`; A3 research route/UI vs README claim; A4 doc-drift pass; A5 missing `no-coauthor.yml`/`sync_agent_rules.py` (confirmed still absent 2026-12-17); A6 Phase 6B closure decision; A7 Phase 12 (12.5–12.8 + Gate 12); A8 PostgreSQL verification (CI/Codespaces); A9 clean security/E2E re-verification. **All proposed/open — none executed as roadmap tasks; code changes need separate authorisation.** Interaction rules: A1+A9 gate any E-module extraction; A2+A7 gate remote exposure/E09; A8 gates E10/Wave-2 DB changes; A7 gates SentinelMind runtime.
+Canonical: [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](roadmap/part-04/EXISTING_SKYLAR_STABILISATION_ROADMAP.md). Tasks A1–A9 as recorded: A1 `tasks.py check` baseline fixed (eval scripts committed lint-clean; check passes); A2 HSTS now emitted only with TLS and `ANTHROPIC_API_KEY` documented as reserved; A3 research route/UI now wired (`/api/research`, Research mode); A4 doc drift addressed in active docs and this audit; A5 `no-coauthor.yml` and the manual no-coauthor rule are in place (the old `sync_agent_rules.py` tool-file sync was later removed when AI-tool rule copies were deleted; root rules are in `CONTRIBUTING.md`); A6 Q15 accepts the code-drawn avatar; A7 Phase 12.5–12.8 done, 12.7 and Gate 12's real-phone check open; A8 PostgreSQL 16 parity and restore are covered by tests and CI config; A9 clean-clone check passed on 19 December 2026 (`WAVE_0_FOUNDATION.md`). Remaining open: Gate 12 real-phone check and Android companion; the planning roadmap files stay as historical records.
 
 ## 29. Roadmap B — Modular ecosystem
 
 Canonical: [`MASTER_IMPLEMENTATION_ROADMAP.md`](roadmap/part-04/MASTER_IMPLEMENTATION_ROADMAP.md) + [`DEVELOPMENT_WAVES_AND_MILESTONES.md`](roadmap/part-04/DEVELOPMENT_WAVES_AND_MILESTONES.md) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md).
 
-- **Wave 0** (~10–15 fd): contract v1 schemas + fixtures, repo/CI templates, Stage C template, registry/token design — blocked on D5/D6/D7/D8/D10 approvals.
-- **Wave 1A** (~30–46 fd): M12 DevPilot MVP, E03, E08, E11 (if D1), central adapter proof C1.
+- **Wave 0** (~10–15 fd): **established 19 December 2026** — contract v1.0.0, schemas, fixtures, kit, templates and registry/token design are in place (`WAVE_0_FOUNDATION.md`).
+- **Wave 1A** (~30–46 fd): **started in part** — M12 DevPilot MVP and E03 exist in independent repositories with thin central adapters; E08/E11 extraction and the remaining central adapter work wait for go-ahead.
 - **Wave 1B** (~35–55 fd): E06, M11, M02, M15, M12 1.1.
 - **Wave 2** (~62–91 fd + C2): E04 → E05 → E01 → E07 → E02 (after A8 Postgres parity).
 - **Wave 3** (~94–145 fd + C3): M01, M09, M03, E09 helpers, E10 ports, M13, M14 base.
 - **Wave 4** (~100–152 fd + SentinelMind 40–70 fd): M04, M06, M07, M08, M10, M17, M05, M16 + SentinelMind S1–S6 (post-A7).
-- Just-in-time repo creation: 0 repos before Wave 0; cohorts 1A (3–4) → 1B (7–8) → 2 (12–13) → 3 (19–20) → 4 (27–28 max).
+- Just-in-time repo creation: **2 of 28 repositories exist** (E03, M12); the rest follow cohorts 1A → 1B → 2 → 3 → 4 when approved.
 - Effort figures are `documentation_only` estimates (2–3 focused h/day, 5–6 d/wk); realistic full completion ~19–25 months without SentinelMind, ~22–30 with — see [`EFFORT_ESTIMATES_AND_TIMELINE.md`](roadmap/part-04/EFFORT_ESTIMATES_AND_TIMELINE.md). Part 3's coarser 16–26-month module-only estimate was evaluated and extended, not overwritten.
 
 ## 30. Development waves and milestones
@@ -294,7 +294,7 @@ Two registers: Part 3 [`RISK_REGISTER.md`](research/RISK_REGISTER.md) (R01–R22
 Canonical: [`APPROVAL_DECISION_REGISTER.md`](roadmap/part-04/APPROVAL_DECISION_REGISTER.md) — **resolved**:
 
 - **D1–D10 (18 December 2026):** approve E11 `skylar-module-research`; 28-module/29-repo target with just-in-time staged creation; SentinelMind inside M14 mock-only; DevPilot inside M12 (Option B, read-only); Contract v1 + Part 3 additions frozen at Wave 0; scoped per-module bearer tokens; technology matrix defaults; Waves 0–4 order with gates; MCP optional and off; canonical repo names and docs layout.
-- **Q1–Q17:** Q1, Q13, Q14, Q16 and Q17 resolved 17 December 2026 (lint fixed, research documented library-only, HSTS gated on TLS, no-coauthor/A5 implemented, uncommitted files committed); Q2–Q12 and Q15 resolved 18 December 2026 (MIT licence, private repos, loopback ports and data dirs, defer Phoenix, optional Semgrep/Trivy, Corsair and Hindsight identities, Wave 1A first, no Oracle VM, just-in-time repo profiles, M14 before SentinelMind, accept the code-drawn avatar for the prototype while the Figma artwork stays optional).
+- **Q1–Q17:** Q1, Q13, Q14, Q16 and Q17 resolved 17 December 2026 (lint fixed, HSTS gated on TLS, A5 implemented, uncommitted files committed; the central research route/UI was wired on 18 December 2026, replacing the earlier library-only note); Q2–Q12 and Q15 resolved 18 December 2026 (MIT licence, private repos, loopback ports and data dirs, defer Phoenix, optional Semgrep/Trivy, Corsair and Hindsight identities, Wave 1A first, no Oracle VM, just-in-time repo profiles, M14 before SentinelMind, accept the code-drawn avatar for the prototype while the Figma artwork stays optional).
 - Part 6 reconciliation: no status changes; new Part 6 findings registered separately in [`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md) — none promoted into Q-register without user approval.
 
 ## 33. Source-of-truth policy
@@ -304,13 +304,15 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 ## 34. Documentation navigation
 
 - Spec: [`idea/README.md`](../idea/README.md) → parts 1–10.
-- Architecture: [`docs/architecture/README.md`](architecture/README.md) (14 Part 2 docs + 5 Part 5 standards).
+- Architecture: [`docs/architecture/README.md`](architecture/README.md) (Part 2/Wave 0 docs + 5 Part 5 standards).
 - Research: [`docs/research/README.md`](research/README.md) (profiles, matrices, registers, benchmarks index).
 - Roadmap: [`docs/roadmap/part-04/README.md`](roadmap/part-04/README.md), [`docs/roadmap/part-05/README.md`](roadmap/part-05/README.md), [`docs/roadmap/part-06/README.md`](roadmap/part-06/README.md).
 - Reports: [`docs/reports/README.md`](reports/README.md).
 - Machine/setup: [`setup/`](../setup/environment.md); SentinelMind spec: [`modules/sentinelmind/`](../modules/sentinelmind/README.md).
 
-## 35. Remaining Parts 7–10
+## 35. Parts 7–10 (completed planning record)
+
+Parts 7–10 completed on 17 December 2026; the table records the inputs that fed them.
 
 | Part | Scope | Input from Part 6 |
 |---|---|---|
@@ -321,12 +323,14 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 
 ## 36. Limitations and unresolved issues
 
-- **Nothing modular is implemented.** All E/M modules, contract v1, registry, adapters, DevPilot, SentinelMind are proposals pending approvals.
-- D1–D10 and Q1–Q17 are resolved; Contract v1 is still draft and freezes at Wave 0; no module repo exists.
-- Remaining known drift: the research package is not wired to `/api/research` or the UI — documented as library-only used through `open_url`; wiring is a feature decision, not a doc error. HSTS now emits only when TLS is configured and `idea/README.md` carries the current status (both fixed 17 December 2026). (`tasks.py check` passes — verified 2026-12-17.)
-- Benchmark evidence remains single-machine small-n; all benchmark files are now committed.
+- **Only E03 and M12 are built as independent modules.** Contract v1.0.0, the central registry loader, process startup wiring, token rotation/revocation and thin M12/E03 adapters exist. The other 26 module repositories, a generic scheduler/router, central scope enforcement, and SentinelMind code do not exist. GraphRAG is planned under M03.
+- Two module repositories are cloned locally under `modules/` without Git submodule registration (no `.gitmodules`). They match the naming convention but are not pinned by the central repository.
+- The E03 adapter reads `USE_MODULE_LLM` from the process environment; that switch is not listed in `backend/.env.example`. No live `config/modules.yaml` exists.
+- Phase 12.7 Android companion, Gate 12's real-phone check, and Cloud/live provider checks beyond the recorded loopback runs remain unverified.
+- Benchmark evidence remains single-machine small-n; all benchmark files are in `idea/benchmarks/`.
 - Effort estimates have wide error bars; free-tier quotas are point-in-time snapshots (access date 2026-12-16).
-- Part 6 found additional consistency items — see the contradiction/gap register in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) and related Part 6 docs.
+- Historical Part 6–10 planning files contain dated statements (for example "no module repository exists"); they are preserved as history. Active architecture docs and this blueprint carry the current state.
+- Part 6 found additional consistency items — see [`REQUIREMENT_TRACEABILITY_AUDIT.md`](roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) and related Part 6 docs.
 
 ## 37. Change history
 
@@ -335,7 +339,9 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 | 1.0 | 2026-12-16 | Created by Part 6: consolidated Parts 1–5 outputs into single navigable reference; no spec/ledger/code changes; report locations standardised to `docs/reports/part-NN/` |
 | 1.1 | 2026-12-17 | Updated by Part 10 final planning: Part 10 status section and reference-repository governance section added |
 | 1.2 | 2026-12-17 | Final project audit: refreshed stale git state (tree now clean @ `899e97b`), `tasks.py check` result (now passing: 725 tests), benchmark commit state, A1/Q17 factual notes; no scope or decision changes |
-| 1.3 | 2026-12-17 | Documentation-error resolution pass: Q1/Q13/Q14/Q16/Q17 resolved in the register; HSTS emitted only under TLS; A5 implemented (`no-coauthor.yml`, `sync_agent_rules.py`, `.githooks`, CI drift check); `idea/` ledgers and Appendix J refreshed to current state; test baseline now 726 |
+| 1.3 | 2026-12-17 | Documentation-error resolution pass: Q1/Q13/Q14/Q16/Q17 resolved in the register; HSTS emitted only under TLS; A5 implemented (`no-coauthor.yml`, `.githooks`, CI drift check); `idea/` ledgers and Appendix J refreshed to current state; test baseline now 726 |
+| 1.4 | 2026-12-18 | D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed |
+| 1.5 | 2026-12-26 | Complete repository audit: Wave 0 and contract v1.0.0 frozen; E03 and M12 repositories and DevPilot MVP recorded as implemented; research API/UI wired; active docs refreshed; `part-11` removed as superseded; linked dated audit report |
 
 ---
 
@@ -345,7 +351,7 @@ Part 10 completed the final planning and governance stage. It produced `docs/roa
 
 Part 10 verdict: `READY_WITH_EXPLICIT_PRECONDITIONS`.
 
-Implementation is not authorised. D1–D10 and Q1–Q17 are resolved and ADR-019–026 align with the register, but the final master plan still waits for Wave 0, the frozen contract, live checks and explicit user approval for the modular work.
+**Update (2026-12-26):** Wave 0 was established and contract v1.0.0 froze on 19 December 2026. M12 DevPilot and E03 now exist in independent repositories with thin central adapters. The remaining modular work still needs explicit user go-ahead. Part 10's planning verdict stands as the historical record of 17 December 2026.
 
 Part 9 results remain unchanged: 25 `PASS`, 14 `DRY_RUN`, 4 `BLOCKED`, 1 `UNAVAILABLE`, 0 `FAIL`.
 

@@ -73,16 +73,27 @@ expected output).
   names another owner. The interface stays in the central gateway; no module may
   weaken it (`MODULE_SECURITY_STANDARD.md`).
 
-## 4. What this does not do
+## 4. What this did not do at freeze
 
-- No module repository was created; the 28-module target stays a plan.
-- No central registry loader, token issuer or adapter exists yet; those are
-  increment C1 of Wave 1A (`config/README.md`).
+- At the 19 December 2026 freeze, no module repository existed; the 28-module
+  target stayed a plan.
+- At that date no central registry loader, token issuer or adapter existed yet.
 - The real-phone check under Gate 12 is still open and needs a real phone.
 - No Part 6 phase box changed; the implementation gate note points here.
 
+**Status update (2026-12-26):** two independent repositories now exist:
+`modules/skylar-module-software-engineering/` (M12) and
+`modules/skylar-module-llm/` (E03). They are untracked nested Git repositories,
+not registered Git submodules. The central repository now has a hash-only
+registry loader, child process helper, startup/shutdown process wiring, token
+rotation/revocation with audit, and thin M12 and E03 adapters. No live
+`config/modules.yaml` exists yet. On-demand scheduling, health polling and
+generic capability routing remain not built. See the
+[complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
+
 ## 5. Next step after this record
 
-Ask the user to authorise the Wave 1A first slice (Q9: M12 DevPilot MVP, E03, E08,
-E11 and one or two central adapters, starting with E03). Until then, only
-SentinelMind S1 reading and planning is allowed, as a light document slice.
+Wave 1A started in part: the M12 DevPilot MVP and the E03 LLM module exist in
+independent repositories, with thin central adapters. The remaining Wave 1A
+items (E08 and E11 extraction, full central adapter slice) wait for the user's
+go-ahead. Gate 12's real-phone check stays open.

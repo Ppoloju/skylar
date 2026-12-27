@@ -1,6 +1,6 @@
 # Module repository plan
 
-Status: **proposed**. Do not create these GitHub repositories automatically. Approval of this plan comes first.
+Status: **partly created** (updated 2026-12-26). D2 and D10 were resolved on 18 December 2026. Two repositories exist: `Ppoloju/skylar-module-llm` (E03) and `Ppoloju/skylar-module-software-engineering` (M12). Their local clones are `modules/skylar-module-llm/` and `modules/skylar-module-software-engineering/`. They match the naming convention, but they are untracked nested Git repositories, not registered Git submodules; central `skylar` has no `.gitmodules`. The other 26 module repositories remain proposed. Do not create them automatically.
 
 ## 1. Repository count
 

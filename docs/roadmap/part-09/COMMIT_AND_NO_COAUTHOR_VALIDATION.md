@@ -3,7 +3,7 @@
 **Status:** Part 9 synthetic validation. **A5 enforcement is not implemented. SIM-25 is `BLOCKED`. No workflow, hook, script, tool setting or repository configuration was created or changed in the real project.**
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70f`
-**Related:** [`GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md`](../part-08/GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md), [`PART_09_SIMULATION_MASTER_REGISTER.md`](PART_09_SIMULATION_MASTER_REGISTER.md), [`AGENTS.md`](../../../AGENTS.md)
+**Related:** [`GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md`](../part-08/GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md), [`PART_09_SIMULATION_MASTER_REGISTER.md`](PART_09_SIMULATION_MASTER_REGISTER.md), [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)
 
 ---
 

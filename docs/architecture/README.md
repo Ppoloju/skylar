@@ -1,6 +1,6 @@
 # SKYLAR modular ecosystem architecture (Part 2)
 
-Status: **proposed architecture**. No module repository has been created, no source code has been moved, and no existing runtime behaviour has been changed.
+Status: **target architecture with partial implementation** (updated 2026-12-26). D1–D10 and Q1–Q17 were resolved on 17–18 December 2026, and contract v1.0.0 was frozen on 19 December 2026. Two independent module repositories now exist locally: `modules/skylar-module-software-engineering/` (M12) and `modules/skylar-module-llm/` (E03). They are untracked nested Git repositories, not registered Git submodules; the central repository has no `.gitmodules`. The remaining 26 module repositories are proposed. Core runtime behaviour stays in the central monolith, with partial central registry, module token and adapter support. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
 
 This folder holds the Part 2 design for splitting existing SKYLAR capabilities and adding 17 specialised modules. The existing specification in [`idea/`](../../idea/README.md) remains authoritative. [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) remains the only implementation ledger.
 
@@ -32,7 +32,7 @@ Added by Part 5. Each records the proposed target and its pending decision depen
 |---|---|
 | [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md) | Language, tooling, coding, config and dependency conventions |
 | [REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md](REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md) | Normative module repository layout; mandatory vs conditional items |
-| [API_AND_CONTRACT_ENGINEERING_STANDARD.md](API_AND_CONTRACT_ENGINEERING_STANDARD.md) | Contract engineering rules; Contract v1 marked draft pending D5/D6 |
+| [API_AND_CONTRACT_ENGINEERING_STANDARD.md](API_AND_CONTRACT_ENGINEERING_STANDARD.md) | Contract engineering rules; contract v1.0.0 frozen 19 December 2026 |
 | [SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md](SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md) | Implementation-level security/privacy rules extending MODULE_SECURITY_STANDARD |
 | [INTEGRATION_AND_RELEASE_STANDARD.md](INTEGRATION_AND_RELEASE_STANDARD.md) | Stage E integration components, gates and release/rollback rules |
 
@@ -48,4 +48,4 @@ Architecture decisions ADR-019 to ADR-026 are added to the existing ADR log in [
 
 ## Reading rule
 
-Statements marked **existing** describe code present at the Part 1 audit baseline. Statements marked **proposed** describe a target design that still needs approval and implementation. Nothing in this folder proves a module is already independent.
+Statements marked **existing** describe code present at the Part 1 audit baseline. Statements marked **proposed** describe target design that still needs implementation. Statements in [WAVE_0_FOUNDATION.md](WAVE_0_FOUNDATION.md), [MODULE_REGISTRY_ARCHITECTURE.md](MODULE_REGISTRY_ARCHITECTURE.md) and [MODULE_TOKEN_DESIGN.md](MODULE_TOKEN_DESIGN.md) record which parts are now built.

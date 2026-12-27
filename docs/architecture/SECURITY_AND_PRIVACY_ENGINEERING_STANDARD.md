@@ -8,12 +8,12 @@
 
 ## 1. Relationship to existing security model
 
-This document translates the proposed module security architecture into engineering requirements. It does not replace:
+This document translates the approved module security architecture into engineering requirements. It does not replace:
 
 - The central gateway's enforcement point (auth, headers, kill switch, permission gate, audit sink) — these stay in `skylar`.
 - The existing SKYLAR runtime rules: deny-by-default tools, single-use 5-minute approvals bound to argument digests, `UntrustedText` fence rendering, scoped memory, workspace confinement, command allow-list, Stop contract (Appendix D/F).
 - SentinelMind's mock-only isolation and `allowed_hosts: []`.
-- DevPilot's read-only role inside M12 (pending D4).
+- DevPilot's read-only role inside M12 (D4 resolved 18 December 2026; implemented in `modules/skylar-module-software-engineering/`).
 
 Moving enforcement into independently deployed modules without a reviewed ADR is prohibited.
 
@@ -21,7 +21,7 @@ Moving enforcement into independently deployed modules without a reviewed ADR is
 
 | Control | Requirement |
 |---|---|
-| Module tokens | Per-module scoped bearer tokens, stored hashed centrally, injected only into adapter env (pending D6) |
+| Module tokens | Per-module scoped bearer tokens, stored hashed centrally, injected only into adapter env (D6 resolved 18 December 2026; hashed central store and rotation/revocation implemented; central registry scope fields not yet enforced) |
 | Comparison | Constant-time token comparison |
 | Scope check | Module validates token scope AND capability permission on every request |
 | Module-to-module | Separate scoped tokens per route; never the user's master token |
@@ -52,7 +52,7 @@ Moving enforcement into independently deployed modules without a reviewed ADR is
 
 - Web pages, uploaded documents, transcripts, video events, tool output and model output are data, not instructions.
 - Preserve the `UntrustedText` boundary: untrusted text is never concatenated into privileged instruction channels.
-- Modules that consume untrusted content mark outputs with provenance fields (pending D5 contract additions).
+- Modules that consume untrusted content mark outputs with provenance fields (contract v1.0.0 frozen 19 December 2026; M12 and E03 use the provenance/findings fields).
 - M15 agent-security tests run only against mock agents/tools in controlled environments with synthetic secrets — never real credentials or unauthorised targets.
 - Lethal-trio rule preserved: private data + untrusted text blocks outbound tools (E07 gate remains authoritative).
 

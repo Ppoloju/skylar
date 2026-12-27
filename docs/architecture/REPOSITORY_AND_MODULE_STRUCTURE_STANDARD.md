@@ -1,9 +1,9 @@
 # Repository and module structure standard
 
-**Status:** Proposed standard. Normative layout for every independent module repository and clarifications for the central `skylar` repository.
+**Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2026-12-26 with the current partial build state.
 **Source documents:** [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) (repository count, names, ownership), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md) (standalone requirements), [`docs/research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`](../research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md) (naming research baseline), [`idea/part-05-repository-and-setup.md`](../../idea/part-05-repository-and-setup.md) and [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) (current monorepo layout).
-**Decision dependency:** D2 (28+1 repository count), D10 (canonical names and docs layout) are **pending approval**. This document describes the proposed target; nothing here authorises repository creation.
-**Date:** 2026-12-16
+**Decision dependency:** D2 (28+1 repository count) and D10 (canonical names and docs layout) were resolved on 18 December 2026. Two module repositories exist; this document does not authorise more repository creation.
+**Date:** 2026-12-16, updated 2026-12-26
 
 ---
 
@@ -16,9 +16,9 @@ Define one repeatable repository structure so every module is independently inst
 | Repository | Role | Status |
 |---|---|---|
 | `skylar` | Central platform: FastAPI gateway, React UI, registry, orchestration, policy/audit enforcement, adapters, `idea/` spec copy | Exists (this repository) |
-| `skylar-module-<name>` × 28 | Independent modules E01–E11, M01–M17 | Proposed — none created |
+| `skylar-module-<name>` × 28 | Independent modules E01–E11, M01–M17 | 2 exist (`skylar-module-llm`, `skylar-module-software-engineering`); 26 proposed |
 
-Full name mapping: [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §3. SentinelMind is a subproject inside `M14` (`skylar-module-security-compliance/sentinelmind/`), not a separate repository (pending D3).
+Full name mapping: [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §3. SentinelMind is a subproject inside `M14` (`skylar-module-security-compliance/sentinelmind/`), not a separate repository (D3 resolved 18 December 2026).
 
 ## 3. Standard module repository layout
 
@@ -96,16 +96,20 @@ skylar-module-<name>/
 
 The central repository keeps its current monorepo layout documented in `idea/part-05-repository-and-setup.md` and `idea/part-06-implementation-plan.md`: `backend/` (uv workspace: `api/`, `packages/`, `tests/`, `scripts/`, `prompts/`, `agents/`, `skills/`), `frontend/`, `idea/`, `setup/`, `modules/` (SentinelMind spec home), `docs/` (this documentation system), `reference/` (read-only, git-ignored).
 
-Central-only additions as integration proceeds (proposed, not yet created):
+Central-only additions as built by 2026-12-26 (actual paths differ from the original plan):
 
 ```text
-backend/packages/registry/       module registry records + loader
-backend/packages/adapters/       per-module HTTP adapters (thin clients)
-backend/config/modules.yaml      module registry configuration
-backend/contracts/modules/v1/    canonical contract schemas + fixtures
+backend/api/skylar_api/modules/registry.py   registry loader and validation
+backend/api/skylar_api/modules/process.py    child process start with token injection
+backend/api/skylar_api/modules/runtime.py    startup/shutdown process wiring
+backend/api/skylar_api/modules/tokens.py     hashed token store rotation/revocation
+backend/api/skylar_api/adapters/devpilot.py  thin M12 adapter
+backend/packages/research/research/llm_adapter.py  thin E03 adapter
+contracts/modules/v1/                       frozen contract schemas + fixtures + kit
+config/modules.yaml.example                 registry configuration example (no live config/modules.yaml)
 ```
 
-These are **proposed** Wave 0/Stage E items from `docs/roadmap/part-04/ENGINEERING_FOUNDATION_AND_CONTRACT_PLAN.md`; none exist yet and none may be created without approval.
+A periodic health poller, generic capability routing, on-demand scheduler and registry API remain not built. The old proposed paths (`backend/packages/registry/`, `backend/packages/adapters/`, `backend/config/`, `backend/contracts/`) do not exist; use the actual paths above.
 
 ## 5. Independence rules (normative)
 
@@ -114,12 +118,12 @@ Restating `STANDALONE_EXECUTION_STANDARD.md` §5–6 as binding rules:
 1. No module imports from `skylar`, `skylar_api`, `core`, `llm`, `memory`, `tools`, `voice`, `research`, `skylar_agents`, `presence`, or another module repository.
 2. No module reads `SKYLAR_HOME` paths, `backend/.env`, `backend/data/skylar.db`, backups, voices or workspace directly.
 3. No module assumes the central backend is running.
-4. Cross-module communication is HTTP contract only, with scoped per-module tokens (pending D6).
+4. Cross-module communication is HTTP contract only, with scoped per-module tokens (D6 resolved 18 December 2026).
 5. Module source code is canonical in the module repository; the central repo keeps only adapters, registry entries and config.
 
 ## 6. Naming rules
 
-- Repositories: `skylar-module-<short-name>`, lowercase ASCII, digits, hyphens (pending D10).
+- Repositories: `skylar-module-<short-name>`, lowercase ASCII, digits, hyphens (D10 resolved 18 December 2026).
 - Python packages inside a module: `<short_name>` with underscores (e.g. `skylar-module-llm-optimisation` → package `llm_optimisation`), avoiding the `skylar_` prefix reserved for central packages (`skylar_agents` convention).
 - Branch naming, commit style and PR rules: `docs/roadmap/part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md`.
 - Documentation file names: `SCREAMING_SNAKE_CASE.md` for canonical documents, matching the existing `docs/` convention.
@@ -127,5 +131,5 @@ Restating `STANDALONE_EXECUTION_STANDARD.md` §5–6 as binding rules:
 ## 7. What this standard does not do
 
 - It does not create repositories, move code, or change the monorepo.
-- It does not approve D1–D10 or Q1–Q17.
-- It does not require every module to use every listed technology — per-module stacks follow `docs/research/MODULE_TECHNOLOGY_DECISION_MATRIX.md` subject to D7.
+- It records the layout used after D1–D10 and Q1–Q17 were resolved on 17–18 December 2026.
+- It does not require every module to use every listed technology — per-module stacks follow `docs/research/MODULE_TECHNOLOGY_DECISION_MATRIX.md` (D7 resolved 18 December 2026).

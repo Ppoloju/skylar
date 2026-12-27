@@ -14,7 +14,7 @@ Python service (`backend/`), nor the specification (`idea/`).
 | [`agentic-ai.md`](agentic-ai.md) | Can SKYLAR be an agentic model that links all your apps? What is impossible, why, and the path that works |
 | [`searxng.md`](searxng.md) | Can SearXNG, the Phase 8 search backend, run without Docker on this machine? Tested answer, the three Windows blockers and the working recipe |
 
-Start with `environment.md`; the other two assume its numbers.
+Start with `environment.md`; the other notes assume its numbers.
 
 ## What stays at the repository root, and why
 

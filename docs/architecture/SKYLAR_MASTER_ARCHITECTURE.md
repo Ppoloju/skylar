@@ -1,6 +1,6 @@
 # SKYLAR master architecture
 
-Status: **proposed**. This document builds on the Part 1 audit. It does not replace the existing specification or the Phase ledger.
+Status: **partly implemented** (updated 2026-12-26). The modular target stays as designed; the central monolith still runs the core product, and M12 and E03 exist as independent module repositories with thin central adapters. This document builds on the Part 1 audit. It does not replace the existing specification or the Phase ledger.
 
 ## 1. Goal
 
@@ -78,7 +78,7 @@ The existing module code is migrated behind contracts over time. Existing securi
 The ten candidates in the brief were checked against the source.
 
 - E01 to E10 are all kept.
-- One new existing boundary is proposed: **E11 Web Research and Verification**. The repository has a separate `research` package with search, fetch, pipeline, verify and cache. It is not covered by E05 document RAG. It needs an explicit owner and later an API/UI, because the Part 1 audit found the package exists but is not wired into the API or UI.
+- **E11 Web Research and Verification** is an approved boundary (D1, 18 December 2026). The separate `research` package holds search, fetch, pipeline, verification and cache. On 18 December 2026 the central `/api/research` route and the page's Research mode were wired to it; the independent `skylar-module-research` repository is not created yet.
 - The avatar/presence code stays in the central UI layer. It is small and has no independent backend service need.
 
 Proposed count: **11 existing modules + 17 new modules = 28 module repositories**, plus the central `skylar` repository. This is a change from the brief's initial 27-module target and needs approval (see ADR-022).
@@ -116,13 +116,14 @@ Part 2 stops at Stage A. It does not create repositories or modify runtime code.
 7. SentinelMind stays mock-only, public/synthetic-data-only and inside M14.
 8. The official implementation ledger is not edited by Part 2.
 
-## 9. Current implementation status
+## 9. Current implementation status (verified 2026-12-26)
 
-This architecture is not implemented.
+The architecture is partly implemented.
 
-- No separate module repositories exist.
-- No module API contract is enforced in code yet.
-- The current backend is still a modular monolith with workspace packages.
-- The current API has no module registry and no generic `/capabilities` or `/execute` endpoints.
-- The current `modules/sentinelmind` folder is specification only and holds no runnable code.
-- Existing checks: `tasks.py check` passes end to end (ruff, format, mypy, pytest — 726 tests, verified 2026-12-17); frontend tests, build, Playwright and the security task also pass.
+- The backend is still a modular monolith with uv workspace packages. The core product runs without any module repository.
+- Contract v1.0.0 is frozen in [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md), with 9 schemas, 24 fixtures, a shared test kit and a reference app.
+- Two independent module repositories exist locally: `modules/skylar-module-software-engineering/` (M12, DevPilot) and `modules/skylar-module-llm/` (E03). Both declare contract v1.0.0 and have their own tests, docs and lock files. Both are untracked nested Git repositories, not registered Git submodules.
+- Central partial integration exists: `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`; `modules/process.py` starts module processes with token injection; `modules/runtime.py` starts enabled records at app startup and stops them on shutdown; `modules/tokens.py` stores only token hashes and syncs module token stores; M12 and E03 have central adapters and routes. No live `config/modules.yaml` exists yet.
+- Not built yet: on-demand start and idle stop, periodic health polling, generic capability routing, resource scheduling, a registry API, cross-module export/delete, and a generic module execution proxy. Central registry scope fields are not enforced by the central gateway.
+- `modules/sentinelmind` is still specification only and holds no runnable code.
+- The remaining 26 module repositories are proposed. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test counts and full feature inventory.

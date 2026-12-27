@@ -1,6 +1,6 @@
-# SKYLAR Master Development — Reports Index
+# SKYLAR development reports index
 
-Canonical location for all Master Development part reports. One final report per part, in its numbered subfolder. Historical reports are preserved as written; only link-path corrections are permitted.
+This folder holds the Part 1–10 reports and the later audit records. Part reports are historical evidence and stay as written, except for corrected paths or links. They describe the repository at the date shown in each report. For current implementation status, use the root [README](../../README.md) and the latest complete audit below.
 
 | Part | Report | Status |
 |---|---|---|
@@ -10,11 +10,23 @@ Canonical location for all Master Development part reports. One final report per
 | 4 — Implementation Roadmap, Dependencies & Feasibility | [`part-04/PART_04_FINAL_REPORT.md`](part-04/PART_04_FINAL_REPORT.md) | Complete |
 | 5 — Engineering Standards & Development Workflow | [`part-05/PART_05_FINAL_REPORT.md`](part-05/PART_05_FINAL_REPORT.md) | Complete |
 | 6 — Master Blueprint Consolidation & Consistency Audit | [`part-06/PART_06_FINAL_REPORT.md`](part-06/PART_06_FINAL_REPORT.md) | Complete |
-| 7 — Implementation Readiness & Final Approval Audit | [`part-07/PART_07_FINAL_REPORT.md`](part-07/PART_07_FINAL_REPORT.md) | Complete |
+| 7 — Implementation Readiness & Final Approval Audit | [`part-07/PART_07_FINAL_REPORT.md`](part-07/PART_07_FINAL_REPORT.md) | Complete with findings |
 | 8 — AI Development Tool Orchestration & Governance | [`part-08/PART_08_FINAL_REPORT.md`](part-08/PART_08_FINAL_REPORT.md) | Complete with findings |
 | 9 — End-to-End Workflow Simulation & Validation | [`part-09/PART_09_FINAL_REPORT.md`](part-09/PART_09_FINAL_REPORT.md) | Complete with findings |
 | 10 — Final Master Plan & Implementation Authorisation | [`part-10/PART_10_FINAL_REPORT.md`](part-10/PART_10_FINAL_REPORT.md) | Complete with findings |
 
-Post-ten-part audit packages (not numbered development parts): [`part-11/`](part-11/README.md) (prior final audit) · [`post-part-10/`](post-part-10/README.md) (documentation cleanup, reference catalogue, idea scope reconciliation).
+## Audit and cleanup records
 
-Related entry points: [`docs/SKYLAR_MASTER_BLUEPRINT.md`](../SKYLAR_MASTER_BLUEPRINT.md) (consolidated overview) · [`docs/roadmap/part-06/`](../roadmap/part-06/README.md) (Part 6 package) · [`docs/roadmap/part-07/`](../roadmap/part-07/README.md) (Part 7 audit package) · [`docs/roadmap/part-08/`](../roadmap/part-08/README.md) (Part 8 orchestration package) · [`docs/roadmap/part-09/`](../roadmap/part-09/README.md) (Part 9 validation package) · [`docs/roadmap/part-10/`](../roadmap/part-10/README.md) (Part 10 final planning package) · [`docs/reports/final-project-audit/`](final-project-audit/README.md) (final project audit).
+| Record | Date | Type | Use |
+|---|---|---|---|
+| [`2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) | 2026-12-26 to 2026-12-27 (IST) | Canonical current audit | Full repository, implementation, module, documentation, cleanup and verification record |
+| [`final-project-audit/`](final-project-audit/README.md) | 2026-12-17 | Historical audit package | Independent audit after Parts 1–10; snapshot at baseline `899e97b` |
+| [`post-part-10/`](post-part-10/README.md) | 2026-12-17 | Supporting historical record | Documentation cleanup, reference catalogue and scope reconciliation evidence |
+
+The earlier `part-11/` audit package repeated the same scope as `final-project-audit/`. It was removed on 2026-12-27 (IST). Its unique facts are kept in the new dated audit report, and the removed files remain in Git history (last present at commit `1b9c319`).
+
+## Entry points
+
+- [Documentation index](../README.md)
+- [Master blueprint](../SKYLAR_MASTER_BLUEPRINT.md)
+- [Archive of Part 6–10 planning packages](../roadmap/part-06/README.md)

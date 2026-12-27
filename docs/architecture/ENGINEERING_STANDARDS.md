@@ -1,27 +1,27 @@
 # Engineering standards
 
-**Status:** Proposed engineering standard for all SKYLAR module repositories and the central `skylar` repository.
-**Scope:** Language, tooling, coding, configuration and dependency conventions. Normative companion to the proposed architecture in this folder.
+**Status:** Engineering standard for all SKYLAR module repositories and the central `skylar` repository (updated 2026-12-26).
+**Scope:** Language, tooling, coding, configuration and dependency conventions. Normative companion to the architecture in this folder.
 **Source documents:** [`idea/`](../../idea/README.md) (authoritative specification), [`MODULE_API_STANDARD.md`](MODULE_API_STANDARD.md), [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md), [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md), [`docs/research/MODULE_TECHNOLOGY_DECISION_MATRIX.md`](../research/MODULE_TECHNOLOGY_DECISION_MATRIX.md), [`setup/environment.md`](../../setup/environment.md).
-**Decision dependency:** D7 (per-module technology stack) is **pending approval**. This document records the proposed default; it is not an approval.
-**Date:** 2026-12-16
+**Decision dependency:** D2 and D7 (repository count and per-module technology stack) were resolved on 18 December 2026.
+**Date:** 2026-12-16, updated 2026-12-26
 
 ---
 
 ## 1. Purpose and authority
 
-This document defines the engineering baseline every SKYLAR module and the central platform must follow so that 29 repositories (28 modules + central `skylar`, pending D2) can be developed by different people and coding agents without guessing.
+This document defines the engineering baseline every SKYLAR module and the central platform must follow so that 29 repositories (28 modules + central `skylar`; target approved under D2) can be developed by different people and coding agents without guessing.
 
 Rules of authority:
 
 1. `idea/` is the authoritative specification. Where this document and `idea/` disagree, `idea/` wins and the discrepancy is recorded in the documentation discrepancy register (`docs/roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md`).
 2. Approved architecture decision records (ADR-001 to ADR-026 in `idea/part-10-appendices-g-m.md`, plus any added later) outrank this document.
 3. This document outranks individual module convenience choices. A module that needs a deviation must record it in its own `docs/architecture.md` and, if it changes a shared contract, raise it as a contract change (see [API_AND_CONTRACT_ENGINEERING_STANDARD.md](API_AND_CONTRACT_ENGINEERING_STANDARD.md)).
-4. Nothing here approves D1–D10, Q1–Q17, module creation or implementation. See `docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md`.
+4. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026. This standard does not itself create repositories or approve new modules; see `docs/roadmap/part-04/APPROVAL_DECISION_REGISTER.md`.
 
 ## 2. Language and runtime standards
 
-### 2.1 Default stack (proposed, pending D7)
+### 2.1 Default stack (approved under D7; built stack for M12/E03)
 
 | Concern | Standard | Notes |
 |---|---|---|
@@ -43,7 +43,7 @@ Rules of authority:
 
 Mandatory for every module repository: Python 3.12 or an approved alternative, a lock file, `pyproject.toml` (or the stack's equivalent manifest), and the test tooling in Section 5.
 
-Optional and must be off by default: GPU runtimes, cloud SDKs, vector databases (Neo4j, FalkorDB, Qdrant), message brokers, observability stacks, MCP servers (D9 pending — MCP stays optional/off by default).
+Optional and must be off by default: GPU runtimes, cloud SDKs, vector databases (Neo4j, FalkorDB, Qdrant), message brokers, observability stacks, MCP servers (D9 resolved 18 December 2026 — MCP stays optional/off by default).
 
 ## 3. Coding standards
 
@@ -93,7 +93,7 @@ The existing central gate is `ruff check`, `ruff format --check`, `mypy`, `pytes
 
 The normative repository layout is defined in [REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md](REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md). Summary of the non-negotiables:
 
-- Each module is its own repository named `skylar-module-<short-name>` (pending D10).
+- Each module is its own repository named `skylar-module-<short-name>` (D10 resolved 18 December 2026).
 - Mandatory contents: `README.md` with the identity statement, `LICENSE`, `SECURITY.md`, `CHANGELOG.md`, `VERSION`, `docs/`, source, tests, `.env.example`, lock file, CI workflow.
 - `docs/` inside each module covers: purpose, scope, non-goals, architecture, dependencies, installation, configuration, standalone execution, API, examples, testing, security, limitations, versioning, integration notes, and honest implementation status.
 - A module must be independently installable, runnable, testable and understandable from a clean clone.
