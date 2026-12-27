@@ -19,6 +19,7 @@ This folder holds the Part 1–10 reports and the later audit records. Part repo
 
 | Record | Date | Type | Use |
 |---|---|---|---|
+| [`2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md`](2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md) | 2026-12-27 | Current restructuring report | Complete knowledge centralization, inventory, module catalogue, implemented and to-be-implemented report |
 | [`2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) | 2026-12-26 to 2026-12-27 (IST) | Canonical current audit | Full repository, implementation, module, documentation, cleanup and verification record |
 | [`final-project-audit/`](final-project-audit/README.md) | 2026-12-17 | Historical audit package | Independent audit after Parts 1–10; snapshot at baseline `899e97b` |
 | [`post-part-10/`](post-part-10/README.md) | 2026-12-17 | Supporting historical record | Documentation cleanup, reference catalogue and scope reconciliation evidence |
@@ -27,6 +28,8 @@ The earlier `part-11/` audit package repeated the same scope as `final-project-a
 
 ## Entry points
 
+- [Project knowledge map](../PROJECT_KNOWLEDGE.md)
 - [Documentation index](../README.md)
 - [Master blueprint](../SKYLAR_MASTER_BLUEPRINT.md)
-- [Archive of Part 6–10 planning packages](../roadmap/part-06/README.md)
+- [Migration register](../MIGRATION_REGISTER.md)
+- [Archive guide](../archive/README.md)

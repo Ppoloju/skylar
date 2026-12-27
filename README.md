@@ -241,13 +241,16 @@ The 4 backend skips are 3 PostgreSQL tests and 1 Windows symlink test. The 2 Pla
 
 ## 17. Documentation and roadmap
 
-- [Complete repository audit](docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md): baseline findings, evidence and recommendations.
-- [Documentation index](docs/README.md) and [Master Blueprint](docs/SKYLAR_MASTER_BLUEPRINT.md).
-- [Architecture overview](docs/architecture/README.md), [master architecture](docs/architecture/SKYLAR_MASTER_ARCHITECTURE.md), [module registry](docs/architecture/MODULE_REGISTRY_ARCHITECTURE.md) and [module token design](docs/architecture/MODULE_TOKEN_DESIGN.md).
-- [Module contract v1.0.0](contracts/modules/v1/CONTRACT.md), [module repository plan](docs/architecture/MODULE_REPOSITORY_PLAN.md) and [module README](modules/README.md).
-- [Research and benchmark index](docs/research/README.md) and [reports index](docs/reports/README.md).
-- [Roadmap and planning records](docs/roadmap/part-10/README.md).
+All project knowledge is connected through one documentation system:
+
+- **[Project Knowledge Map](docs/PROJECT_KNOWLEDGE.md)** — the central narrative from original idea to current state and roadmap.
+- **[Documentation Index](docs/README.md)** — the lifecycle stages (01–12), ownership table and how to find any subject.
+- **[Module specifications](docs/08-modules-and-integration/README.md)** — one file per planned repository for E01–E11, M01–M17 and central `skylar`.
+- **[Complete repository audit](docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md)** and **[knowledge centralization report](docs/reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md)**.
+- **[Documentation standard](docs/DOCUMENTATION_STANDARD.md)** and **[migration register](docs/MIGRATION_REGISTER.md)**.
 - [Authoritative specification](idea/README.md) and [implementation ledger](idea/part-06-implementation-plan.md) (read-only).
+- [Module contract v1.0.0](contracts/modules/v1/CONTRACT.md), [module repository plan](docs/architecture/MODULE_REPOSITORY_PLAN.md) and [module README](modules/README.md).
+- [Master Blueprint](docs/SKYLAR_MASTER_BLUEPRINT.md), [reports index](docs/reports/README.md) and [roadmap and planning records](docs/roadmap/part-10/README.md).
 - [Contributing and repository rules](CONTRIBUTING.md) and [backend environment example](backend/.env.example).
 
 ## Licence
