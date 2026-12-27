@@ -1,0 +1,54 @@
+# Stage 11 — Releases and Current State
+
+This stage owns release history and the current verified state. Current status must reflect verified implementation, not plans.
+
+## Current state (2026-12-27)
+
+| Area | Status |
+|---|---|
+| Central chat, memory, document Q&A, research, voice, agents, tools, audit, backups, safety controls | **Implemented** and tested; live external services need local setup and opt-in |
+| E03 `skylar-module-llm` | **Implemented** standalone repository v0.1.0, contract v1.0.0, with thin optional central adapter |
+| M12 `skylar-module-software-engineering` (DevPilot MVP) | **Implemented** standalone repository v0.1.0, contract v1.0.0, with thin optional central adapter |
+| Contract v1.0.0, token rotation/revocation, registry loader, process startup, gateway scope checks for enabled registry records | **Implemented** |
+| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router, registry API | **Not built** |
+| GraphRAG, SentinelMind code, other 26 module repositories | **Planned** (SentinelMind is specification only) |
+| Android companion and Gate 12 real-phone check | **Open** |
+| Submodule registration for E03 and M12 | **Proposed; needs approval** |
+
+Authoritative current status: root [`README.md` §15](../../README.md#15-current-development-status), [complete audit 2026-12-26](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md), and the [2026-12-27 centralization report](../reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md).
+
+## Release history
+
+| Release / tag | Scope | Date |
+|---|---|---|
+| `v0.1-prototype` | Central SKYLAR monorepo prototype | Prototype tag |
+| `skylar-module-llm` v0.1.0 | E03 module, contract v1.0.0 | Independent repo |
+| `skylar-module-software-engineering` v0.1.0 | M12 module with DevPilot MVP, contract v1.0.0 | Independent repo |
+| Contract v1.0.0 | Frozen module HTTP contract | 19 December 2026 |
+
+## Recent central commits (baseline)
+
+- `9db8d86` Rewrite root README for general readers
+- `f368f49` Add repository governance checks and policy
+- `9459f61` Add gateway scope checks and consistent module settings
+- `e627633` Record complete repository audit and refresh project docs
+- `1b9c319` Move project rules to CONTRIBUTING.md and remove AI-tool rule files
+
+## Release documentation
+
+- Module versioning and release policy: [`architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`](../architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md)
+- Integration and release standard: [`architecture/INTEGRATION_AND_RELEASE_STANDARD.md`](../architecture/INTEGRATION_AND_RELEASE_STANDARD.md)
+- Final repository and submodule governance: [`roadmap/part-10/FINAL_REPOSITORY_AND_SUBMODULE_GOVERNANCE.md`](../roadmap/part-10/FINAL_REPOSITORY_AND_SUBMODULE_GOVERNANCE.md)
+- Final commit and no-coauthor governance: [`roadmap/part-10/FINAL_COMMIT_AND_NO_COAUTHOR_GOVERNANCE.md`](../roadmap/part-10/FINAL_COMMIT_AND_NO_COAUTHOR_GOVERNANCE.md)
+
+## Release rules
+
+- A module release is accepted into SKYLAR only after Stage C verification (clean clone, install, start, `/health`, `/capabilities`, one capability, full test suite, local data folder, stop).
+- Central pins a tested module version and compatible contract major.
+- No release claims unverified functionality; skipped checks are stated as skipped.
+- No co-author or AI-attribution trailers in commit messages.
+
+## Links
+
+- **Upstream:** [Testing and Evaluation](../09-testing-and-evaluation/README.md), [Security and Reliability](../10-security-and-reliability/README.md)
+- **Downstream:** [Roadmap and Future Evolution](../12-roadmap-and-evolution/README.md)
