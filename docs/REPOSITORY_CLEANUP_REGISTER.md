@@ -83,3 +83,9 @@ Result: no tracked files were removed in this audit. The repository already had 
 - Frontend: all components referenced; only `schema.d.ts` appeared unreferenced by name, but it is a committed generated OpenAPI type file verified by CI and tests; retained.
 - Empty directories: none.
 - Conclusion: no additional files removed. Repository remains clean.
+
+### Deeper dead-code audit (2026-12-28)
+
+- Frontend: `tsconfig.json` has `noUnusedLocals` and `noUnusedParameters` enabled; `npm run build` (tsc --noEmit) passed, so no unused locals/params. No file-level unused exports found by component reference check.
+- Backend: ruff selects `F` (pyflakes), covering F401 (unused imports) and F841 (unused locals); `tasks.py check` passed. Import-reference heuristic found no unused source files (only test entry points, which are not imported).
+- Conclusion: no dead code or unused imports remain under the enforced rules. No files removed.
