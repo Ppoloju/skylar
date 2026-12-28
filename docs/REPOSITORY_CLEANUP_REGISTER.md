@@ -60,3 +60,19 @@ All internal links were rewritten; link check remains clean (only pre-existing f
 - [`MIGRATION_REGISTER.md`](MIGRATION_REGISTER.md) — full source-to-destination map.
 - [`docs/PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md) — central knowledge map.
 - [`docs/archive/README.md`](archive/README.md) — historical record guide.
+
+## Codebase audit (2026-12-28)
+
+Audit of backend, frontend and supporting directories for unused files, dead code, stale env examples, empty directories and generated artifacts.
+
+Categories checked:
+- Empty directories: none found (all tracked dirs contain files).
+- Tracked build/dist/cache/test-results/playwright-report artifacts: none.
+- Files with stale/backup-like names: none (only `backend/scripts/backup.py`, a legitimate tool).
+- Stale environment examples: `backend/.env.example` reviewed; all variables are read or explicitly reserved (ANTHROPIC_API_KEY is documented as reserved for a future provider). No removal.
+- Templates: `templates/stage-c-report.md` and `templates/module-repo/` are referenced by docs and used as scaffolds; retained.
+- Scripts: all files under `backend/scripts/` and `scripts/` are referenced by docs, tasks or CI; retained.
+- Duplicate config: none found; single `config/modules.yaml.example`.
+- Frontend: no obviously unused tracked source files; full dead-code detection requires a bundler/typecheck, which was not run in this pass.
+
+Result: no tracked files were removed in this audit. The repository already had no committed generated artifacts, and all source/config files appear active. CRLF line endings across tracked text files were normalized to LF in the working tree (`.ps1`/`.bat`/`.cmd` keep CRLF per `.gitattributes`); no content change resulted because the index already stored LF.
