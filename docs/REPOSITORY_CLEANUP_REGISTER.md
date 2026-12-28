@@ -76,3 +76,10 @@ Categories checked:
 - Frontend: no obviously unused tracked source files; full dead-code detection requires a bundler/typecheck, which was not run in this pass.
 
 Result: no tracked files were removed in this audit. The repository already had no committed generated artifacts, and all source/config files appear active. CRLF line endings across tracked text files were normalized to LF in the working tree (`.ps1`/`.bat`/`.cmd` keep CRLF per `.gitattributes`); no content change resulted because the index already stored LF.
+
+### Deeper pass (2026-12-28)
+
+- Backend: every tracked `.py` under `backend/` is referenced or is a pytest entry point; no removal.
+- Frontend: all components referenced; only `schema.d.ts` appeared unreferenced by name, but it is a committed generated OpenAPI type file verified by CI and tests; retained.
+- Empty directories: none.
+- Conclusion: no additional files removed. Repository remains clean.
