@@ -6,10 +6,10 @@ This folder explains how SKYLAR preserves historical records. It is for historic
 
 | Record group | Location | Date / purpose |
 |---|---|---|
-| Original specification | [`idea/`](../../idea/README.md) | Project conception to specification; preserved read-only |
-| Part 1–10 final reports | [`reports/part-01/`](../reports/part-01/PART_01_FINAL_REPORT.md) … [`reports/part-10/`](../reports/part-10/PART_10_FINAL_REPORT.md) | Dated audit and planning evidence |
-| Final project audit package | [`reports/final-project-audit/`](../reports/final-project-audit/README.md) | 2026-12-17 snapshot |
-| Post-Part-10 records | [`reports/post-part-10/`](../reports/post-part-10/README.md) | 2026-12-17 cleanup, reference catalogue, scope reconciliation |
+| Original specification | [`docs/01-idea-and-vision/idea/`](../01-idea-and-vision/idea/README.md) | Project conception to specification; preserved read-only |
+| Part 1–10 final reports | [`archive/reports/part-01/`](../archive/reports/part-01/PART_01_FINAL_REPORT.md) … [`archive/reports/part-10/`](../archive/reports/part-10/PART_10_FINAL_REPORT.md) | Dated audit and planning evidence |
+| Final project audit package | [`archive/reports/final-project-audit/`](../archive/reports/final-project-audit/README.md) | 2026-12-17 snapshot |
+| Post-Part-10 records | [`archive/reports/post-part-10/`](../archive/reports/post-part-10/README.md) | 2026-12-17 cleanup, reference catalogue, scope reconciliation |
 | Complete repository audit | [`reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) | 2026-12-26 to 2026-12-27 current audit |
 | Knowledge centralization report | [`reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md`](../reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md) | 2026-12-27 restructuring record |
 | Part 4–10 roadmap packages | [`roadmap/part-04/`](../roadmap/part-04/README.md) … [`roadmap/part-10/`](../roadmap/part-10/README.md) | Planning and workflow records; Part 4 and Part 10 still hold active plans |

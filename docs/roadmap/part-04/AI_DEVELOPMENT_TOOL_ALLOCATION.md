@@ -41,7 +41,7 @@ To prevent duplicate implementations, conflicting edits, or silent scope drift a
 | 5. **Dependency Registry** | Machine-readable copy of the module & wave dependency DAG (`DEPENDENCY_AND_CRITICAL_PATH.md`). |
 | 6. **Active-Work Registry** | **Lock table:** `(repo, branch/worktree, file_globs) -> active_task_id + single_owner_tool`. Prevents concurrent edits to the same files. |
 | 7. **Approval Registry** | Records explicit user approvals for D1–D10, repo creation, Stage D/E merges, and write/external workflows. |
-| 8. **Existing Implementation Ledger Reference** | Read-only pointer to [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) — **zero competing implementation ledger** is created. |
+| 8. **Existing Implementation Ledger Reference** | Read-only pointer to [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) — **zero competing implementation ledger** is created. |
 | 9. **Evidence & Completion Report Storage** | Immutable run logs, exit codes, git diff stats, Stage C reports, and DevPilot `verified`/`unverified` records. |
 
 ---

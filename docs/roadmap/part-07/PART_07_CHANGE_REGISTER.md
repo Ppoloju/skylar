@@ -3,7 +3,7 @@
 **Status:** Part 7 audit changes only. **No implementation, decision approval, ledger change, repository creation or Git commit occurred.**
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114`
-**Final report:** [`PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md)
+**Final report:** [`PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md)
 
 ---
 
@@ -42,7 +42,7 @@
 | 8 | [`docs/roadmap/part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`](FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md) | Candidate slice assessment and conditional recommendation | Created |
 | 9 | [`docs/roadmap/part-07/PART_08_09_10_HANDOVER.md`](PART_08_09_10_HANDOVER.md) | What Parts 8, 9 and 10 must define, simulate and verify | Created |
 | 10 | [`docs/roadmap/part-07/PART_07_CHANGE_REGISTER.md`](PART_07_CHANGE_REGISTER.md) | This change register | Created |
-| 11 | [`docs/reports/part-07/PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md) | Canonical 31-section Part 7 final report | Created |
+| 11 | [`docs/archive/reports/part-07/PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md) | Canonical 31-section Part 7 final report | Created |
 
 ## 3. Existing file updated by Part 7
 

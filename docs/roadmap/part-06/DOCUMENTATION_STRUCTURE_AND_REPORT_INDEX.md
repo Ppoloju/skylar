@@ -24,9 +24,9 @@ Parts 7–10 will follow the same pattern (`part-07/` … `part-10/`). **No plac
 
 | File | From | To | Reason |
 |---|---|---|---|
-| `PART_01_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/reports/part-01/` | Part 6 §14 standardisation; matches Part 4/5 convention and Part 3's own anticipated layout |
-| `PART_02_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/reports/part-02/` | Same |
-| `PART_03_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/reports/part-03/` | Same; Part 3's file table already referenced `docs/reports/part-03/` |
+| `PART_01_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/archive/reports/part-01/` | Part 6 §14 standardisation; matches Part 4/5 convention and Part 3's own anticipated layout |
+| `PART_02_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/archive/reports/part-02/` | Same |
+| `PART_03_FINAL_REPORT.md` | `docs/reports/` (flat) | `docs/archive/reports/part-03/` | Same; Part 3's file table already referenced `docs/archive/reports/part-03/` |
 
 Content preserved byte-for-byte (move only, no rewrites of conclusions). Part 4 and Part 5 reports were already correctly located — verified, not moved.
 
@@ -36,7 +36,7 @@ Incoming links to the three moved reports were updated in:
 
 - `docs/research/README.md` (2 references)
 - `docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md` (3 references)
-- `docs/reports/part-04/PART_04_FINAL_REPORT.md` (1 reference)
+- `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` (1 reference)
 - `docs/roadmap/part-04/README.md` (1 reference)
 - `docs/roadmap/part-05/README.md` (1 reference)
 - `docs/roadmap/part-05/DOCUMENTATION_GOVERNANCE.md` (1 reference)

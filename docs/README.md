@@ -8,7 +8,7 @@ Welcome to the SKYLAR documentation system. Every document belongs to one develo
 
 | # | Stage | Folder | Purpose |
 |---|---|---|---|
-| 1 | Idea and vision | [`01-idea-and-vision/`](01-idea-and-vision/README.md) | Original specification, vision, requirements, ledger (protected records in [`idea/`](../idea/README.md)) |
+| 1 | Idea and vision | [`01-idea-and-vision/`](01-idea-and-vision/README.md) | Original specification, vision, requirements, ledger (protected records in [`idea/`](01-idea-and-vision/idea/README.md)) |
 | 2 | Research and discovery | [`02-research-and-discovery/`](02-research-and-discovery/README.md) | Research branches, reference repositories, research profiles |
 | 3 | Requirements and scope | [`03-requirements-and-scope/`](03-requirements-and-scope/README.md) | Requirements, scope classes, module boundaries |
 | 4 | Planning and feasibility | [`04-planning-and-feasibility/`](04-planning-and-feasibility/README.md) | Waves, effort, resources, readiness, risks |
@@ -53,7 +53,7 @@ Welcome to the SKYLAR documentation system. Every document belongs to one develo
 
 ## Where to find things
 
-- **Original ideas and research:** [`idea/`](../idea/README.md) and [`02-research-and-discovery/`](02-research-and-discovery/README.md).
+- **Original ideas and research:** [`idea/`](01-idea-and-vision/idea/README.md) and [`02-research-and-discovery/`](02-research-and-discovery/README.md).
 - **Detailed architecture and standards:** [`architecture/`](architecture/README.md) (indexed from stage 5 and 6).
 - **Planning and workflow history:** [`roadmap/`](roadmap/part-10/README.md) (indexed from stage 4 and 12).
 - **Module details:** [`08-modules-and-integration/modules/`](08-modules-and-integration/modules/).

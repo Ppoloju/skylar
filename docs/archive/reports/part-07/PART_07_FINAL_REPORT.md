@@ -4,9 +4,9 @@
 **Report status:** Complete — Part 7 audit only. **No implementation is authorised.**
 **Date:** 2026-12-17
 **Repository baseline:** `Ppoloju/skylar`, branch `main`, commit `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
-**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
-**Audit package:** [`docs/roadmap/part-07/README.md`](../../roadmap/part-07/README.md)
+**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
+**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
+**Audit package:** [`docs/roadmap/part-07/README.md`](../../../roadmap/part-07/README.md)
 
 ---
 
@@ -72,7 +72,7 @@ However, the first controlled implementation cannot start because:
 - Modified tracked files: exactly the two pre-existing `idea/` files; diff stat `+83/-34` (benchmark `+35/-34`; ADR appendix file `+48/-0`). These predate Part 7 and were not changed by it.
 - `git diff -- idea/part-06-implementation-plan.md`: empty (exit 0); ledger untouched.
 - Untracked work preserved: `backend/logs/`, `backend/scripts/eval/memories.json`, `backend/scripts/eval_memory.py`, `backend/scripts/model_compare.py`, `idea/benchmarks/model_compare.json`, `docs/`.
-- `docs/` contained **91 files** before Part 7; Part 7 added **11 Markdown files** (10 audit package files under `docs/roadmap/part-07/` + this report under `docs/reports/part-07/`) and updated existing `docs/reports/README.md`; total after is **102 files** (verified).
+- `docs/` contained **91 files** before Part 7; Part 7 added **11 Markdown files** (10 audit package files under `docs/roadmap/part-07/` + this report under `docs/archive/reports/part-07/`) and updated existing `docs/reports/README.md`; total after is **102 files** (verified).
 - No tracked source/test/config/dependency file changed; no deleted or renamed tracked file.
 - Origin: pre-existing uncommitted benchmark/ADR/eval files were recorded in Parts 1–6 and preserved. Part 7 did not attribute them to a specific agent or user; the ADR additions were previously recorded as Part 2 output and the benchmark/eval work as pre-existing user/agent work. `docs/` remains untracked.
 
@@ -93,11 +93,11 @@ However, the first controlled implementation cannot start because:
 
 **Mandatory inputs and authority:**
 
-- [`idea/README.md`](../../../idea/README.md), `idea/part-01` through `idea/part-10` (including appendices and ADR-001–026), `idea/part-06-implementation-plan.md`, `idea/benchmarks/`.
-- [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md), [`PART_07_INPUT_AND_READINESS_GAPS.md`](../../roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md).
-- [`SKYLAR_MASTER_BLUEPRINT.md`](../../SKYLAR_MASTER_BLUEPRINT.md) and all Part 6 package files (`MASTER_BLUEPRINT_COVERAGE_MATRIX`, `ARCHITECTURE_CONSISTENCY_AUDIT`, `REQUIREMENT_TRACEABILITY_AUDIT`, `MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION`, `RESEARCH_AND_BENCHMARK_RECONCILIATION`, `ROADMAP_AND_DEPENDENCY_RECONCILIATION`, `ENGINEERING_STANDARD_CONSISTENCY_AUDIT`, `DECISION_AND_OPEN_QUESTION_RECONCILIATION`, `DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX`, `PART_06_CHANGE_REGISTER`).
-- Parts 1–6 final reports under `docs/reports/part-01/` … `part-06/`.
-- Registers: [`APPROVAL_DECISION_REGISTER.md`](../../roadmap/part-04/APPROVAL_DECISION_REGISTER.md), [`RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md), Part 5 registers and workflows.
+- [`idea/README.md`](../../../01-idea-and-vision/idea/README.md), `idea/part-01` through `idea/part-10` (including appendices and ADR-001–026), `idea/part-06-implementation-plan.md`, `idea/benchmarks/`.
+- [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md), [`PART_07_INPUT_AND_READINESS_GAPS.md`](../../../roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md).
+- [`SKYLAR_MASTER_BLUEPRINT.md`](../../../SKYLAR_MASTER_BLUEPRINT.md) and all Part 6 package files (`MASTER_BLUEPRINT_COVERAGE_MATRIX`, `ARCHITECTURE_CONSISTENCY_AUDIT`, `REQUIREMENT_TRACEABILITY_AUDIT`, `MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION`, `RESEARCH_AND_BENCHMARK_RECONCILIATION`, `ROADMAP_AND_DEPENDENCY_RECONCILIATION`, `ENGINEERING_STANDARD_CONSISTENCY_AUDIT`, `DECISION_AND_OPEN_QUESTION_RECONCILIATION`, `DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX`, `PART_06_CHANGE_REGISTER`).
+- Parts 1–6 final reports under `docs/archive/reports/part-01/` … `part-06/`.
+- Registers: [`APPROVAL_DECISION_REGISTER.md`](../../../roadmap/part-04/APPROVAL_DECISION_REGISTER.md), [`RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md`](../../../research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md), Part 5 registers and workflows.
 
 **Architecture, roadmap, research and standards:**
 
@@ -128,7 +128,7 @@ However, the first controlled implementation cannot start because:
 
 ## 6. Verification of V1–V9
 
-**Discrepancy recorded:** the Part 6 handover uses `V1–V9` for nine audit inputs (`PART_07_INPUT_AND_READINESS_GAPS.md` §1), while the Part 7 brief §7 uses the same labels for nine readiness domains. Part 7 preserves both sets without inventing or collapsing either. Detailed requirement/evidence/missing-evidence/owner tables are in [`IMPLEMENTATION_READINESS_MATRIX.md`](../../roadmap/part-07/IMPLEMENTATION_READINESS_MATRIX.md) §§2–3.
+**Discrepancy recorded:** the Part 6 handover uses `V1–V9` for nine audit inputs (`PART_07_INPUT_AND_READINESS_GAPS.md` §1), while the Part 7 brief §7 uses the same labels for nine readiness domains. Part 7 preserves both sets without inventing or collapsing either. Detailed requirement/evidence/missing-evidence/owner tables are in [`IMPLEMENTATION_READINESS_MATRIX.md`](../../../roadmap/part-07/IMPLEMENTATION_READINESS_MATRIX.md) §§2–3.
 
 ### 6.1 Handover V1–V9
 
@@ -166,7 +166,7 @@ However, the first controlled implementation cannot start because:
 
 **Verdict: `CONDITIONALLY_READY`.**
 
-Ready evidence: blueprint (37 sections), coverage/traceability audits, 28 module profiles, architecture/research standards, Part 5 workflow/lifecycle, source-authority matrix, complete Part 1–6 reports under `docs/reports/part-01`…`part-06`, and a navigable index with Part 7 added.
+Ready evidence: blueprint (37 sections), coverage/traceability audits, 28 module profiles, architecture/research standards, Part 5 workflow/lifecycle, source-authority matrix, complete Part 1–6 reports under `docs/archive/reports/part-01`…`part-06`, and a navigable index with Part 7 added.
 
 Defects to record, not hide:
 
@@ -213,7 +213,7 @@ All items are fixable under explicit approval; none is implemented by Part 7.
 
 ## 10. E01–E11 readiness (summary)
 
-All are proposed boundaries of existing monorepo functionality; **0/11 standalone module repos or module packages exist**. Full 15-criterion matrix is in [`MODULE_READINESS_MATRIX.md`](../../roadmap/part-07/MODULE_READINESS_MATRIX.md).
+All are proposed boundaries of existing monorepo functionality; **0/11 standalone module repos or module packages exist**. Full 15-criterion matrix is in [`MODULE_READINESS_MATRIX.md`](../../../roadmap/part-07/MODULE_READINESS_MATRIX.md).
 
 | Module | Isolated status | Integration | Module-specific notes / blockers |
 |---|---|---|---|
@@ -233,7 +233,7 @@ All are proposed boundaries of existing monorepo functionality; **0/11 standalon
 
 ## 11. M01–M17 readiness (summary)
 
-All 17 are proposed new modules; **0/17 implemented or standalone-verified**. Full matrix in [`MODULE_READINESS_MATRIX.md`](../../roadmap/part-07/MODULE_READINESS_MATRIX.md).
+All 17 are proposed new modules; **0/17 implemented or standalone-verified**. Full matrix in [`MODULE_READINESS_MATRIX.md`](../../../roadmap/part-07/MODULE_READINESS_MATRIX.md).
 
 | Module | Isolated status | Integration | Notes / blockers |
 |---|---|---|---|
@@ -352,7 +352,7 @@ Do not confuse documented strategy with executed evidence. Skipped, unrun and li
 
 **DevPilot:** proposed read-only inside M12; D4 pending; no code. Five evidence levels, 12 executable acceptance criteria; no write/commit/merge/push/deploy, no repo scripts/installs, no secrets/vault, offline default, redaction, bounded parsing, determinism, standalone clean-clone proof. Not implemented.
 
-Full 21-control testability table and 10-layer detail are in [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../../roadmap/part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md).
+Full 21-control testability table and 10-layer detail are in [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../../../roadmap/part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md).
 
 ---
 
@@ -443,7 +443,7 @@ Required controls exist as documentation: single owner/task, one writer per file
 
 ## 22. Decision and open-question audit
 
-Canonical register: [`APPROVAL_DECISION_REGISTER.md`](../../roadmap/part-04/APPROVAL_DECISION_REGISTER.md). Detailed per-item evidence and dependencies are in [`DECISION_AND_APPROVAL_BLOCKERS.md`](../../roadmap/part-07/DECISION_AND_APPROVAL_BLOCKERS.md).
+Canonical register: [`APPROVAL_DECISION_REGISTER.md`](../../../roadmap/part-04/APPROVAL_DECISION_REGISTER.md). Detailed per-item evidence and dependencies are in [`DECISION_AND_APPROVAL_BLOCKERS.md`](../../../roadmap/part-07/DECISION_AND_APPROVAL_BLOCKERS.md).
 
 ### 22.1 D1–D10 — all pending
 
@@ -537,7 +537,7 @@ Central integration is blocked for **all 28 modules** until Stage C/D/E evidence
 
 ## 25. First implementation slice assessment
 
-The proposed Wave 1A sequence (M12 DevPilot MVP, E03, E11 if approved, E08, adapter proofs) is directionally sensible but **cannot start now** and is too broad for a first slice. Detailed assessment is in [`FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`](../../roadmap/part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md).
+The proposed Wave 1A sequence (M12 DevPilot MVP, E03, E11 if approved, E08, adapter proofs) is directionally sensible but **cannot start now** and is too broad for a first slice. Detailed assessment is in [`FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`](../../../roadmap/part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md).
 
 | Candidate | Current status | Main blocker |
 |---|---|---|
@@ -615,7 +615,7 @@ No item above was executed by Part 7.
 
 ## 28. Part 8, Part 9 and Part 10 handover
 
-Detailed handover: [`PART_08_09_10_HANDOVER.md`](../../roadmap/part-07/PART_08_09_10_HANDOVER.md).
+Detailed handover: [`PART_08_09_10_HANDOVER.md`](../../../roadmap/part-07/PART_08_09_10_HANDOVER.md).
 
 | Stage | Owns (in addition to fixed six-tool set) | Must define / simulate / verify | Exit gate |
 |---|---|---|---|
@@ -641,11 +641,11 @@ Detailed handover: [`PART_08_09_10_HANDOVER.md`](../../roadmap/part-07/PART_08_0
 - `docs/roadmap/part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`
 - `docs/roadmap/part-07/PART_08_09_10_HANDOVER.md`
 - `docs/roadmap/part-07/PART_07_CHANGE_REGISTER.md`
-- `docs/reports/part-07/PART_07_FINAL_REPORT.md`
+- `docs/archive/reports/part-07/PART_07_FINAL_REPORT.md`
 
 **Updated by Part 7:** `docs/reports/README.md` — Part 7 report link and status only.
 
-**Not modified:** application source, tests, dependencies, configuration, database/migrations, `idea/` (including ADR and benchmark files), official ledger, decision/question statuses, `AGENTS.md`, setup, module specs, existing historical reports, existing canonical Part 1–6 documents (including the Part 6 Q-index issue, recorded not edited). No commit, push, merge, rebase, stash, reset, clean, branch/repo creation or delete. Detailed validation and preservation evidence is in [`PART_07_CHANGE_REGISTER.md`](../../roadmap/part-07/PART_07_CHANGE_REGISTER.md).
+**Not modified:** application source, tests, dependencies, configuration, database/migrations, `idea/` (including ADR and benchmark files), official ledger, decision/question statuses, `AGENTS.md`, setup, module specs, existing historical reports, existing canonical Part 1–6 documents (including the Part 6 Q-index issue, recorded not edited). No commit, push, merge, rebase, stash, reset, clean, branch/repo creation or delete. Detailed validation and preservation evidence is in [`PART_07_CHANGE_REGISTER.md`](../../../roadmap/part-07/PART_07_CHANGE_REGISTER.md).
 
 ---
 

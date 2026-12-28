@@ -53,7 +53,7 @@ Part 7 did not change `headers.py`, tests or documentation of the implementation
 
 ## 3. Research-route mismatch (P6-04 / A3 / Q13) — summary
 
-The user-facing mismatch remains: `README.md:11,33` states web research works, but `backend/api/skylar_api/main.py:61` imports only `PageFetcher`; no `/api/research` route, Research UI or `ResearchPipeline` use exists in `backend/api` or `frontend/src` (grep exit 1). `packages/research` and its tests exist and pass. Full analysis is in [`PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md) §21. It is **HIGH** for product honesty and E11 integration, not a blocker for unrelated modules. Part 7 did not fix it.
+The user-facing mismatch remains: `README.md:11,33` states web research works, but `backend/api/skylar_api/main.py:61` imports only `PageFetcher`; no `/api/research` route, Research UI or `ResearchPipeline` use exists in `backend/api` or `frontend/src` (grep exit 1). `packages/research` and its tests exist and pass. Full analysis is in [`PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md) §21. It is **HIGH** for product honesty and E11 integration, not a blocker for unrelated modules. Part 7 did not fix it.
 
 ---
 

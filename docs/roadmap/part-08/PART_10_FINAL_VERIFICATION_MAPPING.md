@@ -3,7 +3,7 @@
 **Status:** Part 8 proposed verification contract. **Part 10 has not started. Part 10 verification has not been performed. Only the user can authorise the development programme.**
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70`
-**Related:** [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md), [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md), [`PART_08_FINAL_REPORT.md`](../../reports/part-08/PART_08_FINAL_REPORT.md)
+**Related:** [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md), [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md), [`PART_08_FINAL_REPORT.md`](../../archive/reports/part-08/PART_08_FINAL_REPORT.md)
 
 ---
 

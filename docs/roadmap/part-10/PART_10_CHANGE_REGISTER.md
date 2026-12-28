@@ -28,7 +28,7 @@ Part 10 created the final planning package, updated the master blueprint and rep
 
 ### 2.2 Final report
 
-- `docs/reports/part-10/PART_10_FINAL_REPORT.md`
+- `docs/archive/reports/part-10/PART_10_FINAL_REPORT.md`
 
 ## 3. Files updated
 

@@ -30,7 +30,7 @@ Each document is classified as:
 | `docs/architecture/` | `CANONICAL` | Preserve and index |
 | `docs/research/` | `CANONICAL` or `SUPPORTING` | Preserve and index |
 | `docs/roadmap/part-04/` to `part-09/` | `CANONICAL` or `HISTORICAL` | Preserve |
-| `docs/reports/part-01/` to `part-09/` | `HISTORICAL` | Preserve as written |
+| `docs/archive/reports/part-01/` to `part-09/` | `HISTORICAL` | Preserve as written |
 | `docs/SKYLAR_MASTER_BLUEPRINT.md` | `SUPPORTING` | Update as consolidated entry point |
 | `docs/roadmap/part-10/` | `CANONICAL` | New Part 10 package |
 | Pre-existing benchmark files and logs | `SUPPORTING` or `HISTORICAL` | Preserve untouched |

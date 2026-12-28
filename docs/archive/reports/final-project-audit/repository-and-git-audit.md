@@ -21,8 +21,8 @@ This audit's own changes — all `FINAL_AUDIT_CHANGE`, all documentation:
 |---|---|
 | `docs/SKYLAR_MASTER_BLUEPRINT.md` | v1.2 in-place corrections (stale git/test/benchmark claims) |
 | `docs/reports/README.md` | Removed stale duplicate row; added audit-package index links |
-| `docs/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Removed heredoc artifact lines |
-| `docs/reports/final-project-audit/` (new) | This audit package — 7 files |
+| `docs/archive/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Removed heredoc artifact lines |
+| `docs/archive/reports/final-project-audit/` (new) | This audit package — 7 files |
 
 ## Staging and commit rules applied
 

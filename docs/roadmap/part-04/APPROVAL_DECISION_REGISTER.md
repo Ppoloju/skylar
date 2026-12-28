@@ -127,7 +127,7 @@
 ### D10 — Repository naming and documentation structure
 - **Original Question:** Approve canonical names (`skylar`, `skylar-module-<name>`), future per-repo profiles at `docs/architecture/repositories/<exact-name>.md`, separated `architecture/`/`research/`/`roadmap/`/`reports/`, keeping ADR log in `idea/part-10-appendices-g-m.md`, and creating profiles only when repos are approved?
 - **Evidence (Parts 1–4):** Part 3 `REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`; prevents name drift across 29 repos and keeps `idea/part-06` as the sole ledger.
-- **Engineering Recommendation:** **Approve D10**, plus reconcile `docs/reports/` placement (`PART_01..03` directly in `docs/reports/` vs `docs/reports/part-04/`).
+- **Engineering Recommendation:** **Approve D10**, plus reconcile `docs/reports/` placement (`PART_01..03` directly in `docs/reports/` vs `docs/archive/reports/part-04/`).
 - **Alternatives:** Shorter aliases; docs-only separate repo; flat ungrouped docs.
 - **Advantages:** Zero naming ambiguity for 6 AI tools and DevPilot cross-repo tracking.
 - **Disadvantages:** Long repository names (`skylar-module-security-compliance`).

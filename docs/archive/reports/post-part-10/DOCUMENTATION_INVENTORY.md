@@ -34,16 +34,16 @@ Audited Markdown files: **165** (excluding the post-Part-10 report folder).
 | `architecture/SKYLAR_MASTER_ARCHITECTURE.md` | CANONICAL | 128 | # SKYLAR master architecture |
 | `architecture/SPECIALISED_MODULE_CATALOG.md` | CANONICAL | 235 | # Specialised module catalog (M01–M17) |
 | `architecture/STANDALONE_EXECUTION_STANDARD.md` | CANONICAL | 134 | # Standalone execution standard |
-| `reports/part-01/PART_01_FINAL_REPORT.md` | HISTORICAL | 229 | # SKYLAR Part 1 Audit Report |
-| `reports/part-02/PART_02_FINAL_REPORT.md` | HISTORICAL | 299 | ## A. Architecture condition |
-| `reports/part-03/PART_03_FINAL_REPORT.md` | HISTORICAL | 329 | # SKYLAR MASTER DEVELOPMENT — PART 3 FINAL REPORT |
-| `reports/part-04/PART_04_FINAL_REPORT.md` | HISTORICAL | 272 | # SKYLAR MASTER DEVELOPMENT — PART 4 FINAL REPORT |
-| `reports/part-05/PART_05_FINAL_REPORT.md` | HISTORICAL | 137 | # SKYLAR Master Development — Part 5 Final Report |
-| `reports/part-06/PART_06_FINAL_REPORT.md` | HISTORICAL | 165 | # PART 6 FINAL REPORT — Master Blueprint Consolidation and Consistency Audit |
-| `reports/part-07/PART_07_FINAL_REPORT.md` | HISTORICAL | 691 | # SKYLAR Master Development — Part 7 Final Report |
-| `reports/part-08/PART_08_FINAL_REPORT.md` | HISTORICAL | 256 | # SKYLAR Master Development — Part 8 Final Report |
-| `reports/part-09/PART_09_FINAL_REPORT.md` | HISTORICAL | 192 | # SKYLAR Master Development — Part 9 Final Report |
-| `reports/part-10/PART_10_FINAL_REPORT.md` | HISTORICAL | 200 | # SKYLAR Master Development — Part 10 Final Report |
+| `archive/reports/part-01/PART_01_FINAL_REPORT.md` | HISTORICAL | 229 | # SKYLAR Part 1 Audit Report |
+| `archive/reports/part-02/PART_02_FINAL_REPORT.md` | HISTORICAL | 299 | ## A. Architecture condition |
+| `archive/reports/part-03/PART_03_FINAL_REPORT.md` | HISTORICAL | 329 | # SKYLAR MASTER DEVELOPMENT — PART 3 FINAL REPORT |
+| `archive/reports/part-04/PART_04_FINAL_REPORT.md` | HISTORICAL | 272 | # SKYLAR MASTER DEVELOPMENT — PART 4 FINAL REPORT |
+| `archive/reports/part-05/PART_05_FINAL_REPORT.md` | HISTORICAL | 137 | # SKYLAR Master Development — Part 5 Final Report |
+| `archive/reports/part-06/PART_06_FINAL_REPORT.md` | HISTORICAL | 165 | # PART 6 FINAL REPORT — Master Blueprint Consolidation and Consistency Audit |
+| `archive/reports/part-07/PART_07_FINAL_REPORT.md` | HISTORICAL | 691 | # SKYLAR Master Development — Part 7 Final Report |
+| `archive/reports/part-08/PART_08_FINAL_REPORT.md` | HISTORICAL | 256 | # SKYLAR Master Development — Part 8 Final Report |
+| `archive/reports/part-09/PART_09_FINAL_REPORT.md` | HISTORICAL | 192 | # SKYLAR Master Development — Part 9 Final Report |
+| `archive/reports/part-10/PART_10_FINAL_REPORT.md` | HISTORICAL | 200 | # SKYLAR Master Development — Part 10 Final Report |
 | `reports/README.md` | CANONICAL | 19 | # SKYLAR Master Development — Reports Index |
 | `research/ai-agents/README.md` | SUPPORTING | 195 | # AI agent architecture and orchestration (Branch D) |
 | `research/BENCHMARK_INVENTORY.md` | SUPPORTING | 47 | # Benchmark inventory and index |

@@ -5,7 +5,7 @@
 **Baseline verified live:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
 **Fixed tool set:** Freebuff, Devin, GitHub Copilot, GitHub Codespaces (environment, not agent), Antigravity, Google Jules (unavailable)
 **Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged, diff empty)
+**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged, diff empty)
 **Part 9 verdict:** **`VALIDATED_WITH_FINDINGS`**
 **Part 10 status:** not started; handover only.
 
@@ -36,7 +36,7 @@ This is a validation exercise, not an implementation phase. Work used synthetic 
 | 13 | [PART_10_VERIFICATION_EVIDENCE_MAPPING.md](PART_10_VERIFICATION_EVIDENCE_MAPPING.md) | V-01–V-13 mapping, scenarios, evidence, remaining gaps |
 | 14 | [PART_09_DECISION_AND_REQUIREMENT_TRACEABILITY.md](PART_09_DECISION_AND_REQUIREMENT_TRACEABILITY.md) | Traceability across Part 7 findings, P8-F01–F08, D/Q, ADR, SIM, V items and repository/submodule requirement |
 | 15 | [PART_09_CHANGE_REGISTER.md](PART_09_CHANGE_REGISTER.md) | Files created/updated, commands, fixtures, results, limitations, baseline preservation |
-| 16 | [PART_09_FINAL_REPORT.md](../../reports/part-09/PART_09_FINAL_REPORT.md) | Canonical Part 9 final report |
+| 16 | [PART_09_FINAL_REPORT.md](../../archive/reports/part-09/PART_09_FINAL_REPORT.md) | Canonical Part 9 final report |
 
 ## 3. Result summary
 
@@ -76,4 +76,4 @@ Part 7 blockers **P7-B01–P7-B12** remain open as recorded in [PART_07_FINDINGS
 
 ## 6. Navigation for Part 10
 
-Start with the [final report](../../reports/part-09/PART_09_FINAL_REPORT.md), then [PART_09_SIMULATION_MASTER_REGISTER.md](PART_09_SIMULATION_MASTER_REGISTER.md), [PART_10_VERIFICATION_EVIDENCE_MAPPING.md](PART_10_VERIFICATION_EVIDENCE_MAPPING.md), and [PART_09_CHANGE_REGISTER.md](PART_09_CHANGE_REGISTER.md). Part 10 remains a separate final review and user-authorisation stage. Part 9 stops here.
+Start with the [final report](../../archive/reports/part-09/PART_09_FINAL_REPORT.md), then [PART_09_SIMULATION_MASTER_REGISTER.md](PART_09_SIMULATION_MASTER_REGISTER.md), [PART_10_VERIFICATION_EVIDENCE_MAPPING.md](PART_10_VERIFICATION_EVIDENCE_MAPPING.md), and [PART_09_CHANGE_REGISTER.md](PART_09_CHANGE_REGISTER.md). Part 10 remains a separate final review and user-authorisation stage. Part 9 stops here.

@@ -75,4 +75,4 @@ All module work remains: create repository only after explicit owner approval, i
 No code or repository exists. Catalog and research profiles are the only evidence.
 
 ## Notes
-Wave: Wave 3 base; SentinelMind Wave 4. Research basis: Branch G — `docs/research/cybersecurity/README.md`; SentinelMind notes in `docs/reports/post-part-10/...` and `modules/sentinelmind/`.
+Wave: Wave 3 base; SentinelMind Wave 4. Research basis: Branch G — `docs/research/cybersecurity/README.md`; SentinelMind notes in `docs/archive/reports/post-part-10/...` and `modules/sentinelmind/`.

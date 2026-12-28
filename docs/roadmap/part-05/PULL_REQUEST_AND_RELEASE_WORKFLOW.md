@@ -1,7 +1,7 @@
 # Pull request and release workflow
 
 **Status:** Proposed PR/release standard for all SKYLAR repositories (central `skylar` + module repos).
-**Source documents:** [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) (commit rules), [`docs/architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`](../../architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`docs/architecture/INTEGRATION_AND_RELEASE_STANDARD.md`](../../architecture/INTEGRATION_AND_RELEASE_STANDARD.md), [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md).
+**Source documents:** [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) (commit rules), [`docs/architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md`](../../architecture/MODULE_VERSIONING_AND_RELEASE_POLICY.md), [`docs/architecture/INTEGRATION_AND_RELEASE_STANDARD.md`](../../architecture/INTEGRATION_AND_RELEASE_STANDARD.md), [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md).
 **Date:** 2026-12-16
 
 ---

@@ -3,7 +3,7 @@
 ## Files changed
 
 - `idea/README.md` — updated scope authority, scope classifications and scope maintenance rules.
-- `docs/reports/post-part-10/idea-scope-reconciliation/*` — added reconciliation package.
+- `docs/archive/reports/post-part-10/idea-scope-reconciliation/*` — added reconciliation package.
 
 ## Files intentionally not changed
 

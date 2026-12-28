@@ -2,7 +2,7 @@
 
 Status: **target architecture with partial implementation** (updated 2026-12-27). D1–D10 and Q1–Q17 were resolved on 17–18 December 2026, and contract v1.0.0 was frozen on 19 December 2026. Two independent module repositories now exist locally: `modules/skylar-module-software-engineering/` (M12) and `modules/skylar-module-llm/` (E03). They are untracked nested Git repositories, not registered Git submodules; the central repository has no `.gitmodules`, and an exact registration proposal awaits approval in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11. The remaining 26 module repositories are proposed. Core runtime behaviour stays in the central monolith, with partial central registry, module token, gateway scope-check and adapter support. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
 
-This folder holds the Part 2 design for splitting existing SKYLAR capabilities and adding 17 specialised modules. The existing specification in [`idea/`](../../idea/README.md) remains authoritative. [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) remains the only implementation ledger.
+This folder holds the Part 2 design for splitting existing SKYLAR capabilities and adding 17 specialised modules. The existing specification in [`idea/`](../01-idea-and-vision/idea/README.md) remains authoritative. [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) remains the only implementation ledger.
 
 ## Documents
 
@@ -38,7 +38,7 @@ Added by Part 5. The status line in each document records what is built and what
 
 Part 5 workflow documents live in [`docs/roadmap/part-05/`](../roadmap/part-05/README.md); consolidation registers in [`DOCUMENTATION_CONSOLIDATION_PLAN.md`](../roadmap/part-05/DOCUMENTATION_CONSOLIDATION_PLAN.md).
 
-Architecture decisions ADR-019 to ADR-026 are added to the existing ADR log in [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md), because that is the existing authoritative ADR location.
+Architecture decisions ADR-019 to ADR-026 are added to the existing ADR log in [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md), because that is the existing authoritative ADR location.
 
 ## Wave 0 artefacts outside this folder
 

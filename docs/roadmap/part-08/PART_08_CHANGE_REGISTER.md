@@ -3,7 +3,7 @@
 **Status:** Part 8 record of files created/updated, preservation and validation evidence.
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114`
-**Related:** [`README.md`](README.md), [`PART_08_FINAL_REPORT.md`](../../reports/part-08/PART_08_FINAL_REPORT.md)
+**Related:** [`README.md`](README.md), [`PART_08_FINAL_REPORT.md`](../../archive/reports/part-08/PART_08_FINAL_REPORT.md)
 
 ---
 
@@ -36,11 +36,11 @@ Part 8 created a planning/governance documentation package and indexed its final
 | 15 | [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) | Mapping to P7-B01–B12, D1–D10, Q1–Q17 (canonical), proposed Q18–Q20 separate, ADR-019–026 conflict and escalation, standards mapping, brief-section traceability | Traceability only; no decision changed |
 | 16 | [`PART_08_CHANGE_REGISTER.md`](PART_08_CHANGE_REGISTER.md) | This change, preservation and validation record | Record |
 
-### 2.2 Final report — `docs/reports/part-08/` (1)
+### 2.2 Final report — `docs/archive/reports/part-08/` (1)
 
 | # | File | Rationale / content | Scope |
 |---:|---|---|---|
-| 17 | [`PART_08_FINAL_REPORT.md`](../../reports/part-08/PART_08_FINAL_REPORT.md) | Canonical Part 8 final report: research, design, verified sources, unverified capabilities, pending decisions, continuity, repository governance, no-coauthor enforcement, Part 9/Part 10 scope, risks, files, validation, verdict | Report only |
+| 17 | [`PART_08_FINAL_REPORT.md`](../../archive/reports/part-08/PART_08_FINAL_REPORT.md) | Canonical Part 8 final report: research, design, verified sources, unverified capabilities, pending decisions, continuity, repository governance, no-coauthor enforcement, Part 9/Part 10 scope, risks, files, validation, verdict | Report only |
 
 ---
 
@@ -80,7 +80,7 @@ Validated **2026-12-17** with a temporary read-only Python validation script in 
 
 | Check | Result | Evidence / exit status |
 |---|---|---|
-| 17 required deliverables exist | PASS | 16 Markdown files in `docs/roadmap/part-08/` + `docs/reports/part-08/PART_08_FINAL_REPORT.md`; script check `CHECK deliverables: PASS` |
+| 17 required deliverables exist | PASS | 16 Markdown files in `docs/roadmap/part-08/` + `docs/archive/reports/part-08/PART_08_FINAL_REPORT.md`; script check `CHECK deliverables: PASS` |
 | Relative Markdown links | PASS | 0 broken links across the 17 new files, `docs/reports/README.md`, and all documentation files (`CHECK links part-08+reports-index: PASS`; `CHECK links all-docs: PASS`) |
 | Documentation count | PASS | 119 Markdown files under `docs/` (102 before Part 8 + 17 added); `CHECK docs count: 119 (expected 119)` |
 | Reports index | PASS | Part 8 row links to `part-08/PART_08_FINAL_REPORT.md` with `Complete with findings`; Part 8 package linked in related entry points; Part 9/10 rows remain `Not started` |

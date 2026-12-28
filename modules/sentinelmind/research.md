@@ -2,7 +2,7 @@
 
 The research half of the project, kept in one place: what is being asked, why, how it is
 measured, and what the outside literature already answers. It is derived from
-[the specification](../../idea/README.md) — Section 15.10 (the sub-module rules) and Appendix A (the SentinelMind
+[the specification](../../docs/01-idea-and-vision/idea/README.md) — Section 15.10 (the sub-module rules) and Appendix A (the SentinelMind
 blueprint) — plus independent internet research carried out on **30 November 2026**.
 
 **the specification is not modified by this file.** It stays the single source of truth for scope, and

@@ -24,15 +24,15 @@
 | `docs/roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md` | Part 7 handover |
 | `docs/roadmap/part-06/PART_06_CHANGE_REGISTER.md` | This file |
 | `docs/reports/README.md` | Report index |
-| `docs/reports/part-06/PART_06_FINAL_REPORT.md` | Final report (30 sections) |
+| `docs/archive/reports/part-06/PART_06_FINAL_REPORT.md` | Final report (30 sections) |
 
 ## 2. Files moved (3)
 
 | File | From | To | Content change |
 |---|---|---|---|
-| `PART_01_FINAL_REPORT.md` | `docs/reports/` | `docs/reports/part-01/` | None (move only) |
-| `PART_02_FINAL_REPORT.md` | `docs/reports/` | `docs/reports/part-02/` | None |
-| `PART_03_FINAL_REPORT.md` | `docs/reports/` | `docs/reports/part-03/` | None |
+| `PART_01_FINAL_REPORT.md` | `docs/reports/` | `docs/archive/reports/part-01/` | None (move only) |
+| `PART_02_FINAL_REPORT.md` | `docs/reports/` | `docs/archive/reports/part-02/` | None |
+| `PART_03_FINAL_REPORT.md` | `docs/reports/` | `docs/archive/reports/part-03/` | None |
 
 ## 3. Files updated — link/reference fixes only (8)
 
@@ -40,7 +40,7 @@
 |---|---|
 | `docs/research/README.md` | 2 report-path references updated to `part-0N/` subfolders |
 | `docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md` | 3 report-path references updated |
-| `docs/reports/part-04/PART_04_FINAL_REPORT.md` | 1 report-path reference updated |
+| `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` | 1 report-path reference updated |
 | `docs/roadmap/part-04/README.md` | 1 report-path reference updated |
 | `docs/roadmap/part-05/README.md` | 1 report-path reference updated |
 | `docs/roadmap/part-05/DOCUMENTATION_GOVERNANCE.md` | 1 report-path reference updated |

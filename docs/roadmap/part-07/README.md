@@ -3,10 +3,10 @@
 **Date:** 2026-12-17
 **Status:** Complete audit package. **No implementation is approved or authorised.** No application code, tests, dependencies, configuration, database schema, `idea/` file, implementation ledger, module repository or Git history was changed by Part 7.
 **Baseline verified:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
-**Scope source:** [`idea/README.md`](../../../idea/README.md)
-**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
+**Scope source:** [`idea/README.md`](../../01-idea-and-vision/idea/README.md)
+**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
 **Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Final report:** [`PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md)
+**Final report:** [`PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md)
 
 ---
 
@@ -35,7 +35,7 @@ The honest answer is:
 | 8 | [FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md](FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md) | Assessment of M12, E03, E11, E08 and adapter proofs; recommended smaller slice |
 | 9 | [PART_08_09_10_HANDOVER.md](PART_08_09_10_HANDOVER.md) | What Parts 8, 9 and 10 must define, simulate and verify |
 | 10 | [PART_07_CHANGE_REGISTER.md](PART_07_CHANGE_REGISTER.md) | Files created/updated by Part 7, preservation and validation evidence |
-| — | [PART_07_FINAL_REPORT.md](../../reports/part-07/PART_07_FINAL_REPORT.md) | Canonical Part 7 final report, 31 sections |
+| — | [PART_07_FINAL_REPORT.md](../../archive/reports/part-07/PART_07_FINAL_REPORT.md) | Canonical Part 7 final report, 31 sections |
 
 ## 3. Key verified findings
 

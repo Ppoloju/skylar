@@ -61,7 +61,7 @@ All changes are Markdown documentation. No code, tests, configuration, dependenc
 | `docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md` | 10 approval decisions and 12 additional open questions |
 | `docs/research/RISK_REGISTER.md` | 22 risks with mitigation and early warning signs |
 | `docs/research/SOURCE_REGISTER.md` | Source URLs, access dates, uses and limitations |
-| `docs/reports/part-03/PART_03_FINAL_REPORT.md` | This report |
+| `docs/archive/reports/part-03/PART_03_FINAL_REPORT.md` | This report |
 
 ### Modified, deleted, renamed
 
@@ -278,7 +278,7 @@ Project: Ppoloju/skylar. Preserve existing working SKYLAR, monorepo code, uncomm
 Completed:
 - Part 1 audit baseline.
 - Part 2 proposed modular architecture under docs/architecture/ (14 files) + ADR-019..026 in idea/part-10-appendices-g-m.md.
-- Part 3 research package under docs/research/ (23 files) and this report docs/reports/part-03/PART_03_FINAL_REPORT.md. Access date for web research: 2026-12-16. No code changed; no repo created; ledger unchanged.
+- Part 3 research package under docs/research/ (23 files) and this report docs/archive/reports/part-03/PART_03_FINAL_REPORT.md. Access date for web research: 2026-12-16. No code changed; no repo created; ledger unchanged.
 
 Proposed count (needs approval):
 - 11 existing module boundaries E01–E11 (E11 skylar-module-research is the additional boundary needing explicit approval; evidence: separate backend/packages/research with search/fetch/pipeline/verify/cache, only PageFetcher wired, no route/UI).
@@ -298,7 +298,7 @@ Key recommendations:
 - ₹0 workflow: local laptop primary; GitHub Actions CI; Codespaces for occasional Linux/Java/DB checks (~60 h/month 2-core); Kaggle optional GPU (~30 h/week) public/synthetic only; do not depend on AWS trial credits or always-on servers.
 
 Files to read first in next session:
-- docs/reports/part-03/PART_03_FINAL_REPORT.md
+- docs/archive/reports/part-03/PART_03_FINAL_REPORT.md
 - docs/research/RESEARCH_DECISIONS_AND_OPEN_QUESTIONS.md
 - docs/research/MODULE_DEVELOPMENT_ROADMAP.md
 - docs/research/devpilot/DEVPILOT_MODULE_DECISION.md

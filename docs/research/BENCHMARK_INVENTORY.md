@@ -1,7 +1,7 @@
 # Benchmark inventory and index
 
 **Status:** Inventory of all benchmark source files found in the repository. Raw data stays in `idea/benchmarks/`; this index describes, links and qualifies each file. No results were modified or promoted beyond their evidence.
-**Source documents:** [`idea/benchmarks/README.md`](../../idea/benchmarks/README.md) (methodology), [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md) Appendix L (published numbers), [`setup/environment.md`](../../setup/environment.md).
+**Source documents:** [`idea/benchmarks/README.md`](../01-idea-and-vision/idea/benchmarks/README.md) (methodology), [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) Appendix L (published numbers), [`setup/environment.md`](../../setup/environment.md).
 **Date:** 2026-12-16
 
 ---

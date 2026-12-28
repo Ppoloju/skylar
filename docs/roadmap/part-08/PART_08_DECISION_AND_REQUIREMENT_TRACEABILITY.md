@@ -3,7 +3,7 @@
 **Status:** Part 8 traceability record. **No decision or open question was approved, closed, renumbered, added or removed.** Canonical register: [`APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md).
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70`
-**Related:** [`PART_08_FINAL_REPORT.md`](../../reports/part-08/PART_08_FINAL_REPORT.md), [`TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md`](TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md), [`PART_10_FINAL_VERIFICATION_MAPPING.md`](PART_10_FINAL_VERIFICATION_MAPPING.md)
+**Related:** [`PART_08_FINAL_REPORT.md`](../../archive/reports/part-08/PART_08_FINAL_REPORT.md), [`TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md`](TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md), [`PART_10_FINAL_VERIFICATION_MAPPING.md`](PART_10_FINAL_VERIFICATION_MAPPING.md)
 
 ---
 
@@ -124,7 +124,7 @@ Part 8 did **not** add Q18–Q20 to the official register. If the user wants the
 | PR / release workflow | [`PULL_REQUEST_AND_RELEASE_WORKFLOW.md`](../part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md) | Branch protection, PR checklist, no agent push/merge/deploy, no AI trailers in branch/PR/merge |
 | Source of truth | [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) | Shared-state authority matrix and conflict handling reference it |
 | Decision register | [`APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md) | Canonical D/Q mapping; register unchanged |
-| Ledger | [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) | Only implementation-status ledger; coordination state never overrides; unchanged |
+| Ledger | [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) | Only implementation-status ledger; coordination state never overrides; unchanged |
 | Module/repository plan | [`MODULE_REPOSITORY_PLAN.md`](../../architecture/MODULE_REPOSITORY_PLAN.md), catalogs, blueprint | Registry uses canonical names/repos and flags Part 7 title drift (P8-F04) |
 | DevPilot | [`DEVPILOT_REQUIREMENTS.md`](../../research/devpilot/DEVPILOT_REQUIREMENTS.md) | Five evidence levels, 18 capabilities, 12 acceptance criteria and read-only scope preserved; D4 pending |
 | Security gates | Part 5/Part 7 security audits | Least-privilege model, data classes, no weakening, SentinelMind/DevPilot boundaries preserved |

@@ -4,10 +4,10 @@
 **Report status:** Complete — Part 8 planning/governance only. **No implementation, repository creation or tool integration was performed or authorised.**
 **Date:** 2026-12-17
 **Repository baseline:** `Ppoloju/skylar`, branch `main`, commit `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
-**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
-**Part 8 package:** [`docs/roadmap/part-08/README.md`](../../roadmap/part-08/README.md)
-**Change/validation record:** [`PART_08_CHANGE_REGISTER.md`](../../roadmap/part-08/PART_08_CHANGE_REGISTER.md)
+**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
+**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
+**Part 8 package:** [`docs/roadmap/part-08/README.md`](../../../roadmap/part-08/README.md)
+**Change/validation record:** [`PART_08_CHANGE_REGISTER.md`](../../../roadmap/part-08/PART_08_CHANGE_REGISTER.md)
 **Part 8 verdict:** **`COMPLETE_WITH_FINDINGS`**
 **Part 9 / Part 10 status:** not started.
 
@@ -21,7 +21,7 @@ The design is tool-independent: authoritative documents, the official implementa
 
 **Verdict: `COMPLETE_WITH_FINDINGS`.** The architecture, tool governance, task-packet/lifecycle, cross-agent handoff/recovery, repository registry, commit policy and no-coauthor enforcement **design** are specified sufficiently for Part 9 to simulate, with explicit findings and pending decisions that must be carried forward. This does **not** mean tools are integrated, handoffs are proven, enforcement is running or any module exists. No decision was approved; no repository, script, workflow or implementation was created.
 
-Key findings (details in §4 and [`README.md`](../../roadmap/part-08/README.md) §5):
+Key findings (details in §4 and [`README.md`](../../../roadmap/part-08/README.md) §5):
 
 - **Google Jules is unavailable** for new tasks (official changelog: read-only since 2026-11-11, wind-down 2026-12-31). The six-tool list is preserved; no replacement tool was added.
 - **Hosted-agent defaults conflict with the absolute no-coauthor rule**: GitHub Copilot cloud agent marks the human as co-author; Copilot CLI/agent-host may add `Co-authored-by: Copilot`; Devin adds `Generated with Devin` / `Co-Authored-By: Devin` unless `attribution: false`. The design restricts or configures these paths and relies on blocking checks.
@@ -46,7 +46,7 @@ Key findings (details in §4 and [`README.md`](../../roadmap/part-08/README.md) 
 
 ## 3. Research performed and verified sources
 
-All research was accessed on **2026-12-17** from official vendor documentation/changelogs; full source list is in [`AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md`](../../roadmap/part-08/AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md) §Sources. No source was treated as verified by hands-on use.
+All research was accessed on **2026-12-17** from official vendor documentation/changelogs; full source list is in [`AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md`](../../../roadmap/part-08/AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md) §Sources. No source was treated as verified by hands-on use.
 
 | Tool | Class | Key documented findings | Evidence level | Unverified / changing items |
 |---|---|---|---|---|
@@ -65,20 +65,20 @@ Claude Code is not part of the fixed six-tool set and was not introduced; no sev
 
 | Area | Design summary | Document |
 |---|---|---|
-| Capability/permission model | Six-tool comparison; roles/jobs (paired primary, bounded autonomous, in-editor assistance, environment, reviewer, unavailable); role and action permission matrices; default permission caps; selection rules and user override; data/privacy/quota trap table | [`AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md`](../../roadmap/part-08/AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md) |
-| Orchestration architecture | Canonical repos + version-controlled coordination state in Git; no orchestration platform/DB/queue; components (coordinator/user, task store, lock store, checkpoints/handoff, evidence, tool/repo registries, adapters, DevPilot); boundaries; isolation; workflow; Freebuff→Devin continuity; rejected alternatives | [`ORCHESTRATION_ARCHITECTURE.md`](../../roadmap/part-08/ORCHESTRATION_ARCHITECTURE.md) |
-| Shared state & source of truth | Authority hierarchy for scope, boundaries, decisions, status, ownership, repository identity, contracts, security, approvals, evidence; conflict rules; proposed `docs/coordination/` layout (not created); only official implementation ledger remains sole status ledger; Git visibility/bundle fallback | [`SHARED_PROJECT_STATE_AND_SOURCE_OF_TRUTH.md`](../../roadmap/part-08/SHARED_PROJECT_STATE_AND_SOURCE_OF_TRUTH.md) |
-| Task packet & lifecycle | Task ID format; 30+ required fields; completion rules; JSON example; lifecycle (`DRAFT`→`ASSIGNED`→`IN_PROGRESS`↔`CHECKPOINTED`→`HANDOFF_PENDING`→`HANDOFF_VERIFICATION`→`READY_TO_RESUME`→`IN_PROGRESS`→`REVIEW_REQUIRED`→`COMPLETED`; plus `BLOCKED`/`CANCELLED`); 11 pre-work checks; one owner/one writer; splitting rules; acceptance/evidence/completion report; unowned task types | [`TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md`](../../roadmap/part-08/TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md) |
-| Handoff & recovery | Handoff triggers; 34 mandatory field groups (machine JSON + human summary + example); checkpoint record; ownership transfer sequence; 13 receiving-agent verification checks; incomplete/inconsistent handoff table; six uncommitted-work preservation methods; Freebuff→Devin walkthrough; crash/corrupt-checkpoint recovery; acceptance criteria | [`CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md`](../../roadmap/part-08/CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md) |
-| Repository registry | Convention `skylar-module-<short-name>`; 29 unique entries (central `skylar` + E01–E11 + M01–M17) with module ID/name/proposed repo/description/scope/exclusions/deps/standalone/integration/status/naming/approval; E11/D1 alternative; SentinelMind inside M14; DevPilot inside M12; Part 7 drift note; incremental 13-step creation workflow (design only) | [`REPOSITORY_NAMING_AND_DESCRIPTION_REGISTRY.md`](../../roadmap/part-08/REPOSITORY_NAMING_AND_DESCRIPTION_REGISTRY.md) |
-| Commit/no-coauthor policy | `type(scope): short description`; 8 approved types; scope rules; ≤72-char subject; valid/invalid examples; absolute no-coauthor rule (no `Co-authored-by`, attribution/footer/trailer, no exceptions); truthful four-mode identity model; five enforcement layers; violation handling; A5 implementation acceptance criteria | [`GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md`](../../roadmap/part-08/GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md) |
-| Security/privacy | Principles; S0–S4 data classes vs local/cloud/public; role permission matrix; repository/branch/secret/network/log/backup/retention rules; tool-specific dispositions; preserved SentinelMind/DevPilot/E09 boundaries; security stop and incident table | [`SECURITY_PRIVACY_AND_ACCESS_GOVERNANCE.md`](../../roadmap/part-08/SECURITY_PRIVACY_AND_ACCESS_GOVERNANCE.md) |
-| Quota/resource fallback | ₹0/month target and recorded hardware baseline; date-stamped tool quota snapshot; 8-step quota-aware fallback protocol; same-day rule; selection order; task weight classes; CPU-first/fake-provider/Ollama-optional/one-heavy rule; quota monitoring record | [`QUOTA_AND_RESOURCE_FALLBACK_STRATEGY.md`](../../roadmap/part-08/QUOTA_AND_RESOURCE_FALLBACK_STRATEGY.md) |
-| DevPilot | Read-only inside M12, D4 pending, no separate repo, not implemented; five evidence levels + minimum evidence; 18 capability areas; coordination functions and approval boundary; guardrails; 12 unchecked acceptance criteria; interim manual verification; Part 9/10 hooks | [`DEVPILOT_ORCHESTRATION_AND_VERIFICATION.md`](../../roadmap/part-08/DEVPILOT_ORCHESTRATION_AND_VERIFICATION.md) |
-| Failure/escalation/rollback | 15 failure scenarios with detection, immediate stop, owner, recovery, required evidence, escalation, user-approval requirement, rollback; cross-cutting rollback order and incident record | [`FAILURE_ESCALATION_AND_ROLLBACK_GOVERNANCE.md`](../../roadmap/part-08/FAILURE_ESCALATION_AND_ROLLBACK_GOVERNANCE.md) |
-| Part 9 simulation | 44 scenarios (36 required + 8 Part 7-derived) with preconditions, actors, steps, expected result, failure conditions, evidence, pass/fail criteria, synthetic-data and safe-simulation notes; result vocabulary and honesty rules; S1–S14 mapping; exit criteria | [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](../../roadmap/part-08/PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md) |
-| Part 10 verification | V-01–V-13 matrix; extra gate checks; evidence bundle; recommendation rule; user-only authorisation boundary | [`PART_10_FINAL_VERIFICATION_MAPPING.md`](../../roadmap/part-08/PART_10_FINAL_VERIFICATION_MAPPING.md) |
-| Traceability | P7-B01–B12 mapping; D1–D10 and Q1–Q17 canonical mapping; proposed Q18–Q20 separate; ADR conflict; standards and brief-section traceability; escalation | [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../../roadmap/part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) |
+| Capability/permission model | Six-tool comparison; roles/jobs (paired primary, bounded autonomous, in-editor assistance, environment, reviewer, unavailable); role and action permission matrices; default permission caps; selection rules and user override; data/privacy/quota trap table | [`AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md`](../../../roadmap/part-08/AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md) |
+| Orchestration architecture | Canonical repos + version-controlled coordination state in Git; no orchestration platform/DB/queue; components (coordinator/user, task store, lock store, checkpoints/handoff, evidence, tool/repo registries, adapters, DevPilot); boundaries; isolation; workflow; Freebuff→Devin continuity; rejected alternatives | [`ORCHESTRATION_ARCHITECTURE.md`](../../../roadmap/part-08/ORCHESTRATION_ARCHITECTURE.md) |
+| Shared state & source of truth | Authority hierarchy for scope, boundaries, decisions, status, ownership, repository identity, contracts, security, approvals, evidence; conflict rules; proposed `docs/coordination/` layout (not created); only official implementation ledger remains sole status ledger; Git visibility/bundle fallback | [`SHARED_PROJECT_STATE_AND_SOURCE_OF_TRUTH.md`](../../../roadmap/part-08/SHARED_PROJECT_STATE_AND_SOURCE_OF_TRUTH.md) |
+| Task packet & lifecycle | Task ID format; 30+ required fields; completion rules; JSON example; lifecycle (`DRAFT`→`ASSIGNED`→`IN_PROGRESS`↔`CHECKPOINTED`→`HANDOFF_PENDING`→`HANDOFF_VERIFICATION`→`READY_TO_RESUME`→`IN_PROGRESS`→`REVIEW_REQUIRED`→`COMPLETED`; plus `BLOCKED`/`CANCELLED`); 11 pre-work checks; one owner/one writer; splitting rules; acceptance/evidence/completion report; unowned task types | [`TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md`](../../../roadmap/part-08/TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md) |
+| Handoff & recovery | Handoff triggers; 34 mandatory field groups (machine JSON + human summary + example); checkpoint record; ownership transfer sequence; 13 receiving-agent verification checks; incomplete/inconsistent handoff table; six uncommitted-work preservation methods; Freebuff→Devin walkthrough; crash/corrupt-checkpoint recovery; acceptance criteria | [`CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md`](../../../roadmap/part-08/CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md) |
+| Repository registry | Convention `skylar-module-<short-name>`; 29 unique entries (central `skylar` + E01–E11 + M01–M17) with module ID/name/proposed repo/description/scope/exclusions/deps/standalone/integration/status/naming/approval; E11/D1 alternative; SentinelMind inside M14; DevPilot inside M12; Part 7 drift note; incremental 13-step creation workflow (design only) | [`REPOSITORY_NAMING_AND_DESCRIPTION_REGISTRY.md`](../../../roadmap/part-08/REPOSITORY_NAMING_AND_DESCRIPTION_REGISTRY.md) |
+| Commit/no-coauthor policy | `type(scope): short description`; 8 approved types; scope rules; ≤72-char subject; valid/invalid examples; absolute no-coauthor rule (no `Co-authored-by`, attribution/footer/trailer, no exceptions); truthful four-mode identity model; five enforcement layers; violation handling; A5 implementation acceptance criteria | [`GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md`](../../../roadmap/part-08/GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md) |
+| Security/privacy | Principles; S0–S4 data classes vs local/cloud/public; role permission matrix; repository/branch/secret/network/log/backup/retention rules; tool-specific dispositions; preserved SentinelMind/DevPilot/E09 boundaries; security stop and incident table | [`SECURITY_PRIVACY_AND_ACCESS_GOVERNANCE.md`](../../../roadmap/part-08/SECURITY_PRIVACY_AND_ACCESS_GOVERNANCE.md) |
+| Quota/resource fallback | ₹0/month target and recorded hardware baseline; date-stamped tool quota snapshot; 8-step quota-aware fallback protocol; same-day rule; selection order; task weight classes; CPU-first/fake-provider/Ollama-optional/one-heavy rule; quota monitoring record | [`QUOTA_AND_RESOURCE_FALLBACK_STRATEGY.md`](../../../roadmap/part-08/QUOTA_AND_RESOURCE_FALLBACK_STRATEGY.md) |
+| DevPilot | Read-only inside M12, D4 pending, no separate repo, not implemented; five evidence levels + minimum evidence; 18 capability areas; coordination functions and approval boundary; guardrails; 12 unchecked acceptance criteria; interim manual verification; Part 9/10 hooks | [`DEVPILOT_ORCHESTRATION_AND_VERIFICATION.md`](../../../roadmap/part-08/DEVPILOT_ORCHESTRATION_AND_VERIFICATION.md) |
+| Failure/escalation/rollback | 15 failure scenarios with detection, immediate stop, owner, recovery, required evidence, escalation, user-approval requirement, rollback; cross-cutting rollback order and incident record | [`FAILURE_ESCALATION_AND_ROLLBACK_GOVERNANCE.md`](../../../roadmap/part-08/FAILURE_ESCALATION_AND_ROLLBACK_GOVERNANCE.md) |
+| Part 9 simulation | 44 scenarios (36 required + 8 Part 7-derived) with preconditions, actors, steps, expected result, failure conditions, evidence, pass/fail criteria, synthetic-data and safe-simulation notes; result vocabulary and honesty rules; S1–S14 mapping; exit criteria | [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](../../../roadmap/part-08/PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md) |
+| Part 10 verification | V-01–V-13 matrix; extra gate checks; evidence bundle; recommendation rule; user-only authorisation boundary | [`PART_10_FINAL_VERIFICATION_MAPPING.md`](../../../roadmap/part-08/PART_10_FINAL_VERIFICATION_MAPPING.md) |
+| Traceability | P7-B01–B12 mapping; D1–D10 and Q1–Q17 canonical mapping; proposed Q18–Q20 separate; ADR conflict; standards and brief-section traceability; escalation | [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../../../roadmap/part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) |
 
 ---
 
@@ -133,7 +133,7 @@ Claude Code is not part of the fixed six-tool set and was not introduced; no sev
 
 ## 10. Decisions, findings and governance issues
 
-- **D1–D10: pending. Q1–Q17: open** (canonical register numbering). Detailed effect on coordination, blocked tools/workflows, provisional-design allowance and exact approval needed are in [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../../roadmap/part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) §§3–4.
+- **D1–D10: pending. Q1–Q17: open** (canonical register numbering). Detailed effect on coordination, blocked tools/workflows, provisional-design allowance and exact approval needed are in [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../../../roadmap/part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) §§3–4.
 - **Proposed Q18–Q20** remain outside the official register and unapproved (docs commit, E11 fallback, blueprint re-baseline).
 - **ADR-019–026 status conflict** is preserved explicitly (HIGH): agents stop/escalate if a task depends on that architecture; Part 8 did not edit ADRs/register/ledger.
 - **Part 7 blockers P7-B01–B12** carried: decisions, contract draft, red baseline, ADR conflict, README/research mismatch, HSTS/unused key, E09 policy/audit/egress interface ownership, threshold gaps, Q-index mismatch, untracked docs, missing A5, open Roadmap A gates.
@@ -156,7 +156,7 @@ Claude Code is not part of the fixed six-tool set and was not introduced; no sev
 
 ## 12. What Part 9 must validate
 
-Part 9 must simulate all 44 scenarios in [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](../../roadmap/part-08/PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md) with synthetic data/local fixtures only and honest result labels (`PASS`/`FAIL`/`BLOCKED`/`DRY_RUN`/`UNAVAILABLE`):
+Part 9 must simulate all 44 scenarios in [`PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`](../../../roadmap/part-08/PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md) with synthetic data/local fixtures only and honest result labels (`PASS`/`FAIL`/`BLOCKED`/`DRY_RUN`/`UNAVAILABLE`):
 
 - **A Continuity (SIM-01–06):** Freebuff→Devin; Devin→Jules (Jules unavailable — dry-run); Jules→Antigravity (dry-run); Antigravity→Freebuff; Copilot assisting without second ownership (no co-author commits); Codespaces environment switch (same task state, Codespaces never owner).
 - **B Quota/interruption (SIM-07–11):** Freebuff limit mid-task; receiving agent resumes same day; crash before checkpoint; session ends with uncommitted changes; stale/inconsistent checkpoint detected.
@@ -172,7 +172,7 @@ Part 9 must simulate all 44 scenarios in [`PART_09_SIMULATION_AND_ACCEPTANCE_PLA
 
 ## 13. What Part 10 must verify
 
-Part 10 must verify V-01–V-13 in [`PART_10_FINAL_VERIFICATION_MAPPING.md`](../../roadmap/part-08/PART_10_FINAL_VERIFICATION_MAPPING.md): six-tool roles/permissions (Codespaces environment; Jules unavailability handled without replacement); tool-independent shared state and authority hierarchy; complete machine-readable task packets; unambiguous ownership/transfer; handoff preservation and receiver verification; practical same-day quota fallback; registry consistency/accuracy for 29 repos (E11/D1 alternative, SentinelMind M14, DevPilot M12); uniform short commits; absolute no-coauthor enforceability; adequate security/privacy; Part 9 results passed or formally accepted findings; resource feasibility within ₹0/month and recorded hardware; explicit pending decisions/approvals and ADR conflict.
+Part 10 must verify V-01–V-13 in [`PART_10_FINAL_VERIFICATION_MAPPING.md`](../../../roadmap/part-08/PART_10_FINAL_VERIFICATION_MAPPING.md): six-tool roles/permissions (Codespaces environment; Jules unavailability handled without replacement); tool-independent shared state and authority hierarchy; complete machine-readable task packets; unambiguous ownership/transfer; handoff preservation and receiver verification; practical same-day quota fallback; registry consistency/accuracy for 29 repos (E11/D1 alternative, SentinelMind M14, DevPilot M12); uniform short commits; absolute no-coauthor enforceability; adequate security/privacy; Part 9 results passed or formally accepted findings; resource feasibility within ₹0/month and recorded hardware; explicit pending decisions/approvals and ADR conflict.
 
 Additional checks: truthful status language; P7-B01–B12 dispositions; A5 evidence exists/templates include it (or commit authoring excluded); tool-setting evidence; Q17/Q18 coordination-state decision; decision/ADR alignment; bounded first-slice scope; contract/baseline/A1/A9/gate evidence; user-only authorisation boundary. **Part 10 cannot approve decisions or implementation automatically; only the user can authorise the development programme.** Part 10 must not mark enforcement/tool integration/handoffs proven without evidence.
 
@@ -200,21 +200,21 @@ Additional checks: truthful status language; P7-B01–B12 dispositions; A5 evide
 **Created (17 Markdown files):**
 
 - Under `docs/roadmap/part-08/` (16): `README.md`, `AI_TOOL_CAPABILITY_AND_PERMISSION_MATRIX.md`, `ORCHESTRATION_ARCHITECTURE.md`, `SHARED_PROJECT_STATE_AND_SOURCE_OF_TRUTH.md`, `TASK_PACKET_AND_LIFECYCLE_SPECIFICATION.md`, `CROSS_AGENT_HANDOFF_AND_RECOVERY_SPECIFICATION.md`, `REPOSITORY_NAMING_AND_DESCRIPTION_REGISTRY.md`, `GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md`, `SECURITY_PRIVACY_AND_ACCESS_GOVERNANCE.md`, `QUOTA_AND_RESOURCE_FALLBACK_STRATEGY.md`, `DEVPILOT_ORCHESTRATION_AND_VERIFICATION.md`, `FAILURE_ESCALATION_AND_ROLLBACK_GOVERNANCE.md`, `PART_09_SIMULATION_AND_ACCEPTANCE_PLAN.md`, `PART_10_FINAL_VERIFICATION_MAPPING.md`, `PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`, `PART_08_CHANGE_REGISTER.md`.
-- Under `docs/reports/part-08/` (1): `PART_08_FINAL_REPORT.md`.
+- Under `docs/archive/reports/part-08/` (1): `PART_08_FINAL_REPORT.md`.
 
 **Updated (1):** `docs/reports/README.md` — Part 8 report row indexed (`Complete with findings`); Part 8 roadmap package link added to related entry points. All other entries preserved.
 
-**Not modified:** all application source/tests/dependencies/configuration/migrations; `idea/` files; official ledger; ADRs; decision/question register; existing Part 1–7 documents. Detailed rationale/scope table is in [`PART_08_CHANGE_REGISTER.md`](../../roadmap/part-08/PART_08_CHANGE_REGISTER.md) §§2–4.
+**Not modified:** all application source/tests/dependencies/configuration/migrations; `idea/` files; official ledger; ADRs; decision/question register; existing Part 1–7 documents. Detailed rationale/scope table is in [`PART_08_CHANGE_REGISTER.md`](../../../roadmap/part-08/PART_08_CHANGE_REGISTER.md) §§2–4.
 
 ---
 
 ## 16. Validation results
 
-Validated **2026-12-17** with a temporary read-only Python validator in the system temp folder (removed after use) and live read-only Git commands. No source, test, dependency or configuration file changed, so no application tests or build were run. Full commands, exit codes and evidence are in [`PART_08_CHANGE_REGISTER.md`](../../roadmap/part-08/PART_08_CHANGE_REGISTER.md) §5.
+Validated **2026-12-17** with a temporary read-only Python validator in the system temp folder (removed after use) and live read-only Git commands. No source, test, dependency or configuration file changed, so no application tests or build were run. Full commands, exit codes and evidence are in [`PART_08_CHANGE_REGISTER.md`](../../../roadmap/part-08/PART_08_CHANGE_REGISTER.md) §5.
 
 | Validation | Result |
 |---|---|
-| 17 required deliverables present | **PASS** — 16 Markdown files under `docs/roadmap/part-08/` plus `docs/reports/part-08/PART_08_FINAL_REPORT.md` |
+| 17 required deliverables present | **PASS** — 16 Markdown files under `docs/roadmap/part-08/` plus `docs/archive/reports/part-08/PART_08_FINAL_REPORT.md` |
 | Relative Markdown links | **PASS** — 0 broken links across the new documents, `docs/reports/README.md` and all documentation files |
 | Documentation count | **PASS** — 119 Markdown files under `docs/` (102 before + 17 added) |
 | Reports index | **PASS** — Part 8 report row indexed (`Complete with findings`), Part 8 package linked; Part 9/10 rows remain `Not started` |

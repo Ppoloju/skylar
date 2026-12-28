@@ -4,11 +4,11 @@
 **Report status:** Complete — Part 9 validation only. **No implementation, repository creation, contract build, tool-account change or decision approval was performed or authorised.**
 **Date:** 2026-12-17
 **Repository baseline:** `Ppoloju/skylar`, branch `main`, commit `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
-**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged; diff empty)
-**Part 9 package:** [`docs/roadmap/part-09/README.md`](../../roadmap/part-09/README.md)
-**Master register:** [`PART_09_SIMULATION_MASTER_REGISTER.md`](../../roadmap/part-09/PART_09_SIMULATION_MASTER_REGISTER.md)
-**Change/validation record:** [`PART_09_CHANGE_REGISTER.md`](../../roadmap/part-09/PART_09_CHANGE_REGISTER.md)
+**Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
+**Official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged; diff empty)
+**Part 9 package:** [`docs/roadmap/part-09/README.md`](../../../roadmap/part-09/README.md)
+**Master register:** [`PART_09_SIMULATION_MASTER_REGISTER.md`](../../../roadmap/part-09/PART_09_SIMULATION_MASTER_REGISTER.md)
+**Change/validation record:** [`PART_09_CHANGE_REGISTER.md`](../../../roadmap/part-09/PART_09_CHANGE_REGISTER.md)
 **Part 9 verdict:** **`VALIDATED_WITH_FINDINGS`**
 **Part 10 status:** not started. Part 9 hands over to Part 10 and stops.
 

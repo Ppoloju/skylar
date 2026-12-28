@@ -2,7 +2,7 @@
 
 **Status:** Part 6 reconciliation of Part 3 research outputs and the Part 5 benchmark inventory against `idea/` and each other.
 **Date:** 2026-12-16
-**Canonical docs:** [`docs/research/`](../../research/README.md) — profiles, matrices, registers; raw data [`idea/benchmarks/`](../../../idea/benchmarks/README.md).
+**Canonical docs:** [`docs/research/`](../../research/README.md) — profiles, matrices, registers; raw data [`idea/benchmarks/`](../../01-idea-and-vision/idea/benchmarks/README.md).
 
 ---
 

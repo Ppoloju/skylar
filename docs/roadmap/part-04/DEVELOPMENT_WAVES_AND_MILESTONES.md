@@ -1,7 +1,7 @@
 # Development Waves and Milestones
 
 **Status:** Proposed execution waves and Stage A–F gates (Part 4).  
-**Ledger Rule:** Wave gates and Stage A–F gates track modularisation engineering readiness; [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) remains the **only** official implementation-status ledger for SKYLAR phases and is never replaced or bypassed.
+**Ledger Rule:** Wave gates and Stage A–F gates track modularisation engineering readiness; [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) remains the **only** official implementation-status ledger for SKYLAR phases and is never replaced or bypassed.
 
 ---
 

@@ -11,7 +11,7 @@ step by step from scratch.**
 | Source of truth | **This folder.** It replaces the single `idea.md` (4,408 lines) split on 2 Dec 2026 into the ten parts below. Nothing else in the repository defines scope |
 | Cost rule | Free only. No paid services, no API keys from other companies |
 | Deployment | None yet. One native Windows process; no containers, no cluster (ADR-017) |
-| Machine | Dell Vostro 14-3468: i3-7100U (2 cores / 4 threads), 15.87 GB RAM, Intel HD 620 (no CUDA GPU). Details in [`../setup/environment.md`](../setup/environment.md) |
+| Machine | Dell Vostro 14-3468: i3-7100U (2 cores / 4 threads), 15.87 GB RAM, Intel HD 620 (no CUDA GPU). Details in [`../setup/environment.md`](../../../setup/environment.md) |
 | Repository | One monorepo: `backend/`, `frontend/`, `idea/`, `setup/`, `modules/`, with two self-contained halves that split into two repos without moving code |
 | Sub-modules | `modules/` holds optional, isolated modules. The first is **SentinelMind** (specified, not implemented) |
 
@@ -46,9 +46,9 @@ touches, then the plan, the money, the time, and the reference appendices.
 | Security, costs or data stores | Part 4 (Section 13), Part 7, Part 9 (Appendix F) |
 | Time and scope | Part 8 (Section 21) |
 | Fewer tokens, faster replies | Part 8 (Section 22.4) and Part 10 (Appendix L) |
-| What this laptop can actually do | [`../setup/environment.md`](../setup/environment.md) |
-| Free GPUs, and whether they can host it | [`../setup/free-gpu.md`](../setup/free-gpu.md) |
-| Whether an agent can drive all your apps | [`../setup/agentic-ai.md`](../setup/agentic-ai.md) |
+| What this laptop can actually do | [`../setup/environment.md`](../../../setup/environment.md) |
+| Free GPUs, and whether they can host it | [`../setup/free-gpu.md`](../../../setup/free-gpu.md) |
+| Whether an agent can drive all your apps | [`../setup/agentic-ai.md`](../../../setup/agentic-ai.md) |
 
 ## Rules that hold across all ten parts
 
@@ -103,7 +103,7 @@ skylar/
 - Repository, tool, security, SentinelMind, DevPilot and reference-repository
   governance are documented in the ten parts and `docs/`.
 - The idea scope reconciliation added a capability matrix and reports under
-  `docs/reports/post-part-10/idea-scope-reconciliation/`.
+  `docs/archive/reports/post-part-10/idea-scope-reconciliation/`.
 - The Part 11 final audit committed the documentation changes.
 - No application code or implementation status changed.
 
@@ -167,7 +167,7 @@ When an approved scope change is made:
    architecture document.
 4. Record the decision in the decision register or ADR log.
 5. Update the reconciliation package under
-   `docs/reports/post-part-10/idea-scope-reconciliation/`.
+   `docs/archive/reports/post-part-10/idea-scope-reconciliation/`.
 6. Do not change task status in `idea/part-06-implementation-plan.md` unless the
    task's own verification has passed.
 

@@ -17,7 +17,7 @@ Most important findings:
 - **The modular platform is only partly integrated.** Contract v1.0.0 is frozen and the central repo has a hash-only registry loader, startup process helper, token rotation/revocation/audit and thin M12/E03 adapters. There is no live `config/modules.yaml`, no periodic health poller, no on-demand scheduler, no generic capability router, and central registry scopes are not enforced by the gateway.
 - **Repository governance has a real mismatch.** The two nested module checkouts match the approved directory and repository names, but they are untracked nested Git repositories. The central repository has no `.gitmodules`, so they are not registered or pinned Git submodules.
 - **Documentation had drifted from the code.** The Master Blueprint and several architecture files still said that no module existed, that research was unwired, and that the contract was draft. Those active documents were corrected in place. The root README was rewritten to the requested 17-section structure with evidence-backed status.
-- **One redundant report package was removed.** `docs/reports/part-11/` repeated the audit scope already covered by `final-project-audit/` and `post-part-10/`. Its unique facts were consolidated into this report and its files remain in Git history (last present at `1b9c319`).
+- **One redundant report package was removed.** `docs/archive/reports/part-11/` repeated the audit scope already covered by `final-project-audit/` and `post-part-10/`. Its unique facts were consolidated into this report and its files remain in Git history (last present at `1b9c319`).
 
 Overall conclusion: **useful, tested prototype; credible module foundation; not a complete modular ecosystem and not production-hardened.** The next engineering work is module governance/pinning, completion of the central integration layer, honest configuration documentation, and live verification — not new architecture layers.
 
@@ -225,10 +225,10 @@ Before cleanup there were 38 Markdown files under `docs/reports/`. The Part repo
 
 | Set | Classification | Decision |
 |---|---|---|
-| `docs/reports/part-01/` … `part-10/` (10 files) | Historical | Retained. Records each Master Development planning/audit stage and its evidence. |
-| `docs/reports/final-project-audit/` (7 files) | Historical audit snapshot | Retained. Richer later audit at baseline `899e97b`; supersedes Part 11 scope. |
-| `docs/reports/post-part-10/` (11 files) | Supporting historical record | Retained. Holds cleanup register, documentation inventory, Part 10 commit verification, reference research assessment and idea scope reconciliation evidence. |
-| `docs/reports/part-11/` (9 files) | Redundant/superseded | **Removed** after consolidating unique facts here; retained in Git history at `1b9c319`. |
+| `docs/archive/reports/part-01/` … `part-10/` (10 files) | Historical | Retained. Records each Master Development planning/audit stage and its evidence. |
+| `docs/archive/reports/final-project-audit/` (7 files) | Historical audit snapshot | Retained. Richer later audit at baseline `899e97b`; supersedes Part 11 scope. |
+| `docs/archive/reports/post-part-10/` (11 files) | Supporting historical record | Retained. Holds cleanup register, documentation inventory, Part 10 commit verification, reference research assessment and idea scope reconciliation evidence. |
+| `docs/archive/reports/part-11/` (9 files) | Redundant/superseded | **Removed** after consolidating unique facts here; retained in Git history at `1b9c319`. |
 | `docs/reports/README.md` | Canonical index | Updated in place. |
 | `docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md` | Canonical current audit | **Created** (this file). |
 
@@ -236,15 +236,15 @@ Reports directory after cleanup: **30 Markdown files** (was 38). No unique imple
 
 ### Files removed (9)
 
-- `docs/reports/part-11/README.md`
-- `docs/reports/part-11/documentation-consistency-report.md`
-- `docs/reports/part-11/final-change-manifest.md`
-- `docs/reports/part-11/final-independent-audit.md`
-- `docs/reports/part-11/idea-files-update-report.md`
-- `docs/reports/part-11/repository-and-git-audit.md`
-- `docs/reports/part-11/scope-and-architecture-verification.md`
-- `docs/reports/part-11/unresolved-items.md`
-- `docs/reports/part-11/validation-report.md`
+- `docs/archive/reports/part-11/README.md`
+- `docs/archive/reports/part-11/documentation-consistency-report.md`
+- `docs/archive/reports/part-11/final-change-manifest.md`
+- `docs/archive/reports/part-11/final-independent-audit.md`
+- `docs/archive/reports/part-11/idea-files-update-report.md`
+- `docs/archive/reports/part-11/repository-and-git-audit.md`
+- `docs/archive/reports/part-11/scope-and-architecture-verification.md`
+- `docs/archive/reports/part-11/unresolved-items.md`
+- `docs/archive/reports/part-11/validation-report.md`
 
 **Why removed:** `part-11/` recorded an earlier independent audit of Part 10, post-Part-10 cleanup, reference catalogue and scope reconciliation. The later `final-project-audit/` and `post-part-10/` files repeat those checks with corrected results (for example 79 capability rows, clean tree, later test state). Keeping both created two competing audit narratives.
 
@@ -368,7 +368,7 @@ Do not add new frameworks, containers, vector databases or heavy observability s
 | Change type | Paths | Count |
 |---|---|---|
 | Modified | `CONTRIBUTING.md`, `README.md`, `docs/README.md`, `docs/SKYLAR_MASTER_BLUEPRINT.md`, 10 files under `docs/architecture/` (`ENGINEERING_STANDARDS.md`, `EXISTING_MODULE_CATALOG.md`, `INTEGRATION_AND_RELEASE_STANDARD.md`, `MODULE_REPOSITORY_PLAN.md`, `README.md`, `REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md`, `SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`, `SKYLAR_MASTER_ARCHITECTURE.md`, `SPECIALISED_MODULE_CATALOG.md`, `WAVE_0_FOUNDATION.md`), `docs/reports/README.md`, `docs/roadmap/part-09/COMMIT_AND_NO_COAUTHOR_VALIDATION.md`, `modules/README.md`, `setup/README.md` | 18 |
-| Deleted | 9 files in `docs/reports/part-11/` (removed after consolidation; recoverable from Git history at `1b9c319`) | 9 |
+| Deleted | 9 files in `docs/archive/reports/part-11/` (removed after consolidation; recoverable from Git history at `1b9c319`) | 9 |
 | New | `docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md` (this file) | 1 |
 
 No changes to: `idea/`, application source, tests, dependencies, lockfiles, workflows, module repository content, configuration examples, environment files or runtime user data. No commits or pushes were made.

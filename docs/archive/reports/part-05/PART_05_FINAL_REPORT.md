@@ -41,10 +41,10 @@ Six JSON files + README inspected directly: `token_bench_t1`, `t2_curve`, `agent
 
 ## 7. Documentation problems identified
 
-- Broken link: `docs/research/README.md` → `reports/part-03/` (actual: flat `docs/reports/`). **Fixed.**
+- Broken link: `docs/research/README.md` → `archive/reports/part-03/` (actual: flat `docs/reports/`). **Fixed.**
 - Overlaps (catalogs vs research profiles, two feasibility docs, two naming docs, security standard vs research) — registered as complementary-detail, **not merged** (would lose distinct-purpose content).
 - SentinelMind M01–M10 (Appendix A) vs M01–M17 module IDs — namespace collision documented, not renamed (would require editing source spec).
-- Report-location inconsistency: `PART_04_FINAL_REPORT.md` sat flat at `docs/reports/` but its internal links were authored for `docs/reports/part-04/` (37 broken links) and `docs/roadmap/part-04/README.md` already pointed at the subdir path. **Fixed by moving** the file to `docs/reports/part-04/PART_04_FINAL_REPORT.md` (content unchanged).
+- Report-location inconsistency: `PART_04_FINAL_REPORT.md` sat flat at `docs/reports/` but its internal links were authored for `docs/archive/reports/part-04/` (37 broken links) and `docs/roadmap/part-04/README.md` already pointed at the subdir path. **Fixed by moving** the file to `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` (content unchanged).
 - Known code/doc drift owned by Roadmap A (A1–A3, Q13–Q15) — recorded, not fixed (code change prohibited).
 
 ## 8. Final documentation structure
@@ -56,7 +56,7 @@ Unchanged top level: `docs/architecture/`, `docs/research/`, `docs/reports/`, `d
 `docs/architecture/`: ENGINEERING_STANDARDS.md, REPOSITORY_AND_MODULE_STRUCTURE_STANDARD.md, API_AND_CONTRACT_ENGINEERING_STANDARD.md, SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md, INTEGRATION_AND_RELEASE_STANDARD.md.
 `docs/roadmap/part-05/`: README.md, DOCUMENTATION_CONSOLIDATION_PLAN.md, DEVELOPMENT_WORKFLOW.md, MODULE_DEVELOPMENT_LIFECYCLE.md, TESTING_AND_VERIFICATION_STRATEGY.md, PULL_REQUEST_AND_RELEASE_WORKFLOW.md, AI_TOOL_COORDINATION_WORKFLOW.md, SECURITY_AND_QUALITY_GATES.md, DOCUMENTATION_GOVERNANCE.md, PART_04_SCOPE_RECONCILIATION.md.
 `docs/research/`: BENCHMARK_INVENTORY.md.
-`docs/reports/part-05/`: PART_05_FINAL_REPORT.md (this file).
+`docs/archive/reports/part-05/`: PART_05_FINAL_REPORT.md (this file).
 
 ## 10. Files updated (3)
 
@@ -64,7 +64,7 @@ Unchanged top level: `docs/architecture/`, `docs/research/`, `docs/reports/`, `d
 
 ## 11–13. Files moved / merged / removed
 
-**Moved (1):** `docs/reports/PART_04_FINAL_REPORT.md` → `docs/reports/part-04/PART_04_FINAL_REPORT.md` (content unchanged; fixes 37 broken links; matches the Part 4 README's documented placement).
+**Moved (1):** `docs/reports/PART_04_FINAL_REPORT.md` → `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` (content unchanged; fixes 37 broken links; matches the Part 4 README's documented placement).
 **Merged:** none — no byte-level duplicates exist; all overlaps are complementary-detail (register §4).
 **Removed:** none — deletion manifest empty by evidence; every candidate retained as unique or unsafe-to-delete.
 

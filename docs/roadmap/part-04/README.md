@@ -1,9 +1,9 @@
 # SKYLAR Master Development — Part 4: Implementation Roadmap, Dependencies and Feasibility
 
-**Date:** 2026-12-16  
-**Status:** **Planning and architecture-delivery stage only. No implementation, repository creation, code extraction, ledger edit or commit has been performed.**  
-**Authoritative scope source:** [`idea/README.md`](../../../idea/README.md)  
-**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
+**Date:** 2026-12-16
+**Status:** **Planning and architecture-delivery stage only. No implementation, repository creation, code extraction, ledger edit or commit has been performed.**
+**Authoritative scope source:** [`idea/README.md`](../../01-idea-and-vision/idea/README.md)
+**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
 
 ---
 
@@ -37,18 +37,18 @@ Part 4 transforms the Part 1 audit, Part 2 modular architecture (`docs/architect
 | 15 | [EFFORT_ESTIMATES_AND_TIMELINE.md](EFFORT_ESTIMATES_AND_TIMELINE.md) | Module/wave/integration estimates, Part 3 arithmetic evaluation, milestones, and 3 scenarios |
 | 16 | [APPROVAL_DECISION_REGISTER.md](APPROVAL_DECISION_REGISTER.md) | Full review of D1–D10, Q1–Q12, and new Part 4 questions (Q13–Q17); all unapproved decisions left pending |
 | 17 | [ROADMAP_RISK_REGISTER.md](ROADMAP_RISK_REGISTER.md) | 18-item Part 4 risk register with probability, impact, triggers, mitigations, contingencies, and closure evidence |
-| 18 | [PART_04_FINAL_REPORT.md](../../reports/part-04/PART_04_FINAL_REPORT.md) | Consolidated Part 4 Final Report (Sections A–M) — placed in `docs/reports/part-04/` per Section 19 to avoid duplicate final reports |
+| 18 | [PART_04_FINAL_REPORT.md](../../archive/reports/part-04/PART_04_FINAL_REPORT.md) | Consolidated Part 4 Final Report (Sections A–M) — placed in `docs/archive/reports/part-04/` per Section 19 to avoid duplicate final reports |
 
 ### Placement Note (Item 18)
 
-Per the Part 4 deliverable instructions, the consolidated final report (`PART_04_FINAL_REPORT.md`) is stored in a single canonical location at [`docs/reports/part-04/PART_04_FINAL_REPORT.md`](../../reports/part-04/PART_04_FINAL_REPORT.md) rather than duplicated inside `docs/roadmap/part-04/`. **Part 6 update:** all part reports now use the canonical `docs/reports/part-NN/PART_NN_FINAL_REPORT.md` layout — Parts 1–3 were moved into `docs/reports/part-01/`, `part-02/` and `part-03/` (content unchanged); links updated.
+Per the Part 4 deliverable instructions, the consolidated final report (`PART_04_FINAL_REPORT.md`) is stored in a single canonical location at [`docs/archive/reports/part-04/PART_04_FINAL_REPORT.md`](../../archive/reports/part-04/PART_04_FINAL_REPORT.md) rather than duplicated inside `docs/roadmap/part-04/`. **Part 6 update:** all part reports now use the canonical `docs/reports/part-NN/PART_NN_FINAL_REPORT.md` layout — Parts 1–3 were moved into `docs/archive/reports/part-01/`, `part-02/` and `part-03/` (content unchanged); links updated.
 
 ---
 
 ## Non-Negotiable Constraints Preserved
 
 1. **No implementation performed:** Zero source code, tests, dependencies, migrations, configs, ADRs, or ledger statuses were modified. Zero repositories were created. Zero commits were made.
-2. **Scope & Ledger Authority:** `idea/` remains the scope source of truth; [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) remains the sole implementation-status ledger.
+2. **Scope & Ledger Authority:** `idea/` remains the scope source of truth; [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) remains the sole implementation-status ledger.
 3. **Uncommitted User Work Preserved:** Modified `idea/benchmarks/agent_eval_llama3.2_1b.json`, modified `idea/part-10-appendices-g-m.md` (ADR-019..026), and untracked `backend/logs/`, `backend/scripts/eval/memories.json`, `backend/scripts/eval_memory.py`, `backend/scripts/model_compare.py`, and `idea/benchmarks/model_compare.json` were inspected only and left untouched.
 4. **Hardware & Budget Ceiling:** ₹0/month recurring infrastructure budget; Dell Vostro 14-3468 baseline (Intel Core i3-7100U 2 cores / 4 threads, 16 GB RAM, Intel HD 620, no CUDA, Windows 11, native process per ADR-009/ADR-017).
 5. **SentinelMind & DevPilot Boundaries:** SentinelMind remains a mock-only, public/synthetic-data subproject inside `M14` (`sentinelmind/`); DevPilot remains a read-only subsystem inside `M12` (`Option B`, pending D4 approval).

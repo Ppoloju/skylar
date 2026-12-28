@@ -2,7 +2,7 @@
 
 **Status:** Engineering standard for all SKYLAR module repositories and the central `skylar` repository (updated 2026-12-26).
 **Scope:** Language, tooling, coding, configuration and dependency conventions. Normative companion to the architecture in this folder.
-**Source documents:** [`idea/`](../../idea/README.md) (authoritative specification), [`MODULE_API_STANDARD.md`](MODULE_API_STANDARD.md), [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md), [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md), [`docs/research/MODULE_TECHNOLOGY_DECISION_MATRIX.md`](../research/MODULE_TECHNOLOGY_DECISION_MATRIX.md), [`setup/environment.md`](../../setup/environment.md).
+**Source documents:** [`idea/`](../01-idea-and-vision/idea/README.md) (authoritative specification), [`MODULE_API_STANDARD.md`](MODULE_API_STANDARD.md), [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md), [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md), [`docs/research/MODULE_TECHNOLOGY_DECISION_MATRIX.md`](../research/MODULE_TECHNOLOGY_DECISION_MATRIX.md), [`setup/environment.md`](../../setup/environment.md).
 **Decision dependency:** D2 and D7 (repository count and per-module technology stack) were resolved on 18 December 2026.
 **Date:** 2026-12-16, updated 2026-12-26
 

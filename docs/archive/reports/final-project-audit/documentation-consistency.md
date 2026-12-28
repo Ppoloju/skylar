@@ -7,7 +7,7 @@ Corrections performed by this audit (all in `docs/`; no `idea/` or code touched)
 | # | File | Problem | Correction |
 |---|---|---|---|
 | 1 | `docs/SKYLAR_MASTER_BLUEPRINT.md` | Stale claims: "docs/ entirely untracked", "tasks.py check fails at ruff", "two benchmark files uncommitted", baseline `72edc70`, missing v1.1 history row | Updated in place to v1.2: clean tree @ `899e97b`, `tasks.py check` verified passing (725 tests), benchmarks committed in `8b8920c`, A1/Q17 factual notes; change-history rows for v1.1/v1.2 added. Sections rewritten, not appended |
-| 2 | `docs/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Trailing shell heredoc garbage (`EOF`, `echo written`) committed into the markdown | Removed the two artifact lines; table content unchanged |
+| 2 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Trailing shell heredoc garbage (`EOF`, `echo written`) committed into the markdown | Removed the two artifact lines; table content unchanged |
 | 3 | `docs/reports/README.md` | Duplicate "Part 10 — Not started" row left over from before Parts 7–10 completed; part-11/post-part-10/final-audit packages unindexed | Removed stale row; added audit-package links |
 
 ## Discrepancies found and preserved (not corrected)

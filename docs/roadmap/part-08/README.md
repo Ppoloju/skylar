@@ -5,8 +5,8 @@
 **Baseline verified:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114` (short `72edc70`)
 **Fixed tool set:** Freebuff, Devin, GitHub Copilot, GitHub Codespaces, Antigravity, Google Jules
 **Authority policy:** [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md)
-**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
-**Final report:** [`PART_08_FINAL_REPORT.md`](../../reports/part-08/PART_08_FINAL_REPORT.md)
+**Only implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
+**Final report:** [`PART_08_FINAL_REPORT.md`](../../archive/reports/part-08/PART_08_FINAL_REPORT.md)
 
 ---
 
@@ -42,14 +42,14 @@ Part 8 is a research, architecture, specification and governance stage. It is **
 | 14 | [PART_10_FINAL_VERIFICATION_MAPPING.md](PART_10_FINAL_VERIFICATION_MAPPING.md) | Requirements and evidence Part 10 must verify before user authorisation |
 | 15 | [PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md](PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md) | Traceability to Part 7 findings, D1–D10, Q1–Q17, proposed Q18–Q20, ADRs and standards |
 | 16 | [PART_08_CHANGE_REGISTER.md](PART_08_CHANGE_REGISTER.md) | Files created/updated, preservation and validation evidence |
-| — | [PART_08_FINAL_REPORT.md](../../reports/part-08/PART_08_FINAL_REPORT.md) | Canonical Part 8 final report |
+| — | [PART_08_FINAL_REPORT.md](../../archive/reports/part-08/PART_08_FINAL_REPORT.md) | Canonical Part 8 final report |
 
 ---
 
 ## 3. Required inputs used
 
-- All Part 7 handover files: [`PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md), [`PART_08_09_10_HANDOVER.md`](../part-07/PART_08_09_10_HANDOVER.md), [`IMPLEMENTATION_READINESS_MATRIX.md`](../part-07/IMPLEMENTATION_READINESS_MATRIX.md), [`MODULE_READINESS_MATRIX.md`](../part-07/MODULE_READINESS_MATRIX.md), [`DECISION_AND_APPROVAL_BLOCKERS.md`](../part-07/DECISION_AND_APPROVAL_BLOCKERS.md), [`CRITICAL_PATH_AND_PRECONDITIONS.md`](../part-07/CRITICAL_PATH_AND_PRECONDITIONS.md), [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md), [`RESOURCE_AND_OPERATIONAL_READINESS.md`](../part-07/RESOURCE_AND_OPERATIONAL_READINESS.md), [`FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`](../part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md), [`PART_07_CHANGE_REGISTER.md`](../part-07/PART_07_CHANGE_REGISTER.md), [`README.md`](../part-07/README.md).
-- Canonical sources: [`docs/SKYLAR_MASTER_BLUEPRINT.md`](../../SKYLAR_MASTER_BLUEPRINT.md), [`docs/architecture/`](../../architecture/README.md), [`docs/research/`](../../research/README.md), [`docs/roadmap/part-04/`](../part-04/README.md), [`docs/roadmap/part-05/`](../part-05/README.md), [`docs/roadmap/part-06/`](../part-06/README.md), [`idea/README.md`](../../../idea/README.md), [`CONTRIBUTING.md`](../../../CONTRIBUTING.md).
+- All Part 7 handover files: [`PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md), [`PART_08_09_10_HANDOVER.md`](../part-07/PART_08_09_10_HANDOVER.md), [`IMPLEMENTATION_READINESS_MATRIX.md`](../part-07/IMPLEMENTATION_READINESS_MATRIX.md), [`MODULE_READINESS_MATRIX.md`](../part-07/MODULE_READINESS_MATRIX.md), [`DECISION_AND_APPROVAL_BLOCKERS.md`](../part-07/DECISION_AND_APPROVAL_BLOCKERS.md), [`CRITICAL_PATH_AND_PRECONDITIONS.md`](../part-07/CRITICAL_PATH_AND_PRECONDITIONS.md), [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md), [`RESOURCE_AND_OPERATIONAL_READINESS.md`](../part-07/RESOURCE_AND_OPERATIONAL_READINESS.md), [`FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md`](../part-07/FIRST_IMPLEMENTATION_SLICE_ASSESSMENT.md), [`PART_07_CHANGE_REGISTER.md`](../part-07/PART_07_CHANGE_REGISTER.md), [`README.md`](../part-07/README.md).
+- Canonical sources: [`docs/SKYLAR_MASTER_BLUEPRINT.md`](../../SKYLAR_MASTER_BLUEPRINT.md), [`docs/architecture/`](../../architecture/README.md), [`docs/research/`](../../research/README.md), [`docs/roadmap/part-04/`](../part-04/README.md), [`docs/roadmap/part-05/`](../part-05/README.md), [`docs/roadmap/part-06/`](../part-06/README.md), [`idea/README.md`](../../01-idea-and-vision/idea/README.md), [`CONTRIBUTING.md`](../../../CONTRIBUTING.md).
 - Existing coordination documents: [`AI_TOOL_COORDINATION_WORKFLOW.md`](../part-05/AI_TOOL_COORDINATION_WORKFLOW.md), [`AI_DEVELOPMENT_TOOL_ALLOCATION.md`](../part-04/AI_DEVELOPMENT_TOOL_ALLOCATION.md), [`MODULE_DEVELOPMENT_LIFECYCLE.md`](../part-05/MODULE_DEVELOPMENT_LIFECYCLE.md), [`PULL_REQUEST_AND_RELEASE_WORKFLOW.md`](../part-05/PULL_REQUEST_AND_RELEASE_WORKFLOW.md), [`DOCUMENTATION_GOVERNANCE.md`](../part-05/DOCUMENTATION_GOVERNANCE.md), [`DEVPILOT_REQUIREMENTS.md`](../../research/devpilot/DEVPILOT_REQUIREMENTS.md).
 - Live repository checks: branch/commit, working tree, `.github/workflows/` (only `ci.yml`), missing `backend/scripts/sync_agent_rules.py`, absent `backend/contracts`, `backend/config/modules.yaml`, `docs/architecture/repositories/`.
 - Six-tool primary-source research performed **2026-12-17** from official vendor documentation and changelogs. No tool was installed, configured or exercised in Part 8.

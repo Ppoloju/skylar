@@ -1,7 +1,7 @@
 # Repository and module structure standard
 
 **Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2026-12-27 with the current partial build state and repository governance policy.
-**Source documents:** [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) (repository count, names, ownership), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md) (standalone requirements), [`docs/research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`](../research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md) (naming research baseline), [`idea/part-05-repository-and-setup.md`](../../idea/part-05-repository-and-setup.md) and [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) (current monorepo layout).
+**Source documents:** [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) (repository count, names, ownership), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md) (standalone requirements), [`docs/research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`](../research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md) (naming research baseline), [`idea/part-05-repository-and-setup.md`](../01-idea-and-vision/idea/part-05-repository-and-setup.md) and [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) (current monorepo layout).
 **Decision dependency:** D2 (28+1 repository count) and D10 (canonical names and docs layout) were resolved on 18 December 2026. Two module repositories exist; this document does not authorise more repository creation.
 **Date:** 2026-12-16, updated 2026-12-27
 

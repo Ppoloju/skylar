@@ -1,7 +1,7 @@
 # Security and privacy engineering standard
 
 **Status:** Proposed engineering standard. Normative implementation rules that extend — and never weaken — [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md) and the `idea/` security model (Appendix F, ADRs).
-**Source documents:** [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md) (security principles, trust zones, review gates), [`idea/part-09-appendices-a-f.md`](../../idea/part-09-appendices-a-f.md) Appendix F (threat model, privacy rules, security checklist), [`idea/part-10-appendices-g-m.md`](../../idea/part-10-appendices-g-m.md) (ADR-013/014 Piper licence boundary, ADR-026 scoped tokens), [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../roadmap/part-04/SECURITY_AND_QUALITY_GATES.md) (21 controls, ASVS/AISVS/OWASP baseline), [`docs/research/cybersecurity/README.md`](../research/cybersecurity/README.md).
+**Source documents:** [`MODULE_SECURITY_STANDARD.md`](MODULE_SECURITY_STANDARD.md) (security principles, trust zones, review gates), [`idea/part-09-appendices-a-f.md`](../01-idea-and-vision/idea/part-09-appendices-a-f.md) Appendix F (threat model, privacy rules, security checklist), [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) (ADR-013/014 Piper licence boundary, ADR-026 scoped tokens), [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../roadmap/part-04/SECURITY_AND_QUALITY_GATES.md) (21 controls, ASVS/AISVS/OWASP baseline), [`docs/research/cybersecurity/README.md`](../research/cybersecurity/README.md).
 **Date:** 2026-12-16
 
 ---

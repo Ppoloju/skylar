@@ -3,7 +3,7 @@
 **Status:** Part 9 record of files created/updated, validation commands, temporary fixtures, results and baseline preservation.
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70fe1cf815c2bad915df0bb34fffb1ea114`
-**Related:** [`README.md`](README.md), [`PART_09_FINAL_REPORT.md`](../../reports/part-09/PART_09_FINAL_REPORT.md)
+**Related:** [`README.md`](README.md), [`PART_09_FINAL_REPORT.md`](../../archive/reports/part-09/PART_09_FINAL_REPORT.md)
 
 ---
 
@@ -75,11 +75,11 @@ All temporary fixtures were created in the system temp folder (`%TEMP%/skylar_pa
 | 14 | [`PART_09_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](PART_09_DECISION_AND_REQUIREMENT_TRACEABILITY.md) | Traceability across findings, D/Q, ADR, SIM, V, repo requirement |
 | 15 | [`PART_09_CHANGE_REGISTER.md`](PART_09_CHANGE_REGISTER.md) | This record |
 
-### 4.2 Created — `docs/reports/part-09/` (1)
+### 4.2 Created — `docs/archive/reports/part-09/` (1)
 
 | # | File | Purpose |
 |---:|---|---|
-| 16 | [`PART_09_FINAL_REPORT.md`](../../reports/part-09/PART_09_FINAL_REPORT.md) | Canonical Part 9 final report with verdict |
+| 16 | [`PART_09_FINAL_REPORT.md`](../../archive/reports/part-09/PART_09_FINAL_REPORT.md) | Canonical Part 9 final report with verdict |
 
 ### 4.3 Updated (1)
 
@@ -93,7 +93,7 @@ No other existing file was edited, moved, renamed or deleted.
 
 - All application source, tests, dependencies, lockfiles, configuration, migrations.
 - `idea/` (including `idea/part-06-implementation-plan.md` — ledger diff empty).
-- `docs/roadmap/part-01`–`part-08`, `docs/reports/part-01`–`part-08` except index row.
+- `docs/roadmap/part-01`–`part-08`, `docs/archive/reports/part-01`–`part-08` except index row.
 - Decision/question register and ADRs (D1–D10 pending, Q1–Q17 open, Q18–Q20 proposed outside register, ADR-019–026 conflict preserved).
 - `.github/workflows/` unchanged (only `ci.yml`).
 - No `docs/coordination/`, `backend/contracts`, `backend/config/modules.yaml`, `docs/architecture/repositories/`, `.gitmodules`, `modules/` change, no workflow/script/hook/template.

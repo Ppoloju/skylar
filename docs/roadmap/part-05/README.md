@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-16
 **Status:** Documentation and standards delivery only. No application code, tests, dependencies, configuration, migrations, Git history, module repositories, or the official implementation ledger were modified.
-**Authoritative scope source:** [`idea/README.md`](../../../idea/README.md)
-**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
+**Authoritative scope source:** [`idea/README.md`](../../01-idea-and-vision/idea/README.md)
+**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
 
 ---
 
@@ -18,7 +18,7 @@ Two workstreams:
 
 ## Scope boundary (read first)
 
-Per the Part 5 tasking and the Part 4 handover (`docs/reports/part-04/PART_04_FINAL_REPORT.md` §M), Part 5 as executed here is **documentation + standards only**. The Part 4 handover's suggestion that Part 5 could also execute Roadmap A tasks and build the Wave 0 foundation is a **scope proposal, not an approval** — see [PART_04_SCOPE_RECONCILIATION.md](PART_04_SCOPE_RECONCILIATION.md). No implementation, repository creation, ledger edit, or approval-status change was performed. D1–D10 and Q1–Q17 remain pending.
+Per the Part 5 tasking and the Part 4 handover (`docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` §M), Part 5 as executed here is **documentation + standards only**. The Part 4 handover's suggestion that Part 5 could also execute Roadmap A tasks and build the Wave 0 foundation is a **scope proposal, not an approval** — see [PART_04_SCOPE_RECONCILIATION.md](PART_04_SCOPE_RECONCILIATION.md). No implementation, repository creation, ledger edit, or approval-status change was performed. D1–D10 and Q1–Q17 remain pending.
 
 ## Document index (`docs/roadmap/part-05/`)
 
@@ -34,7 +34,7 @@ Per the Part 5 tasking and the Part 4 handover (`docs/reports/part-04/PART_04_FI
 | 8 | [SECURITY_AND_QUALITY_GATES.md](SECURITY_AND_QUALITY_GATES.md) | Measurable security and quality gates for modules and central SKYLAR |
 | 9 | [DOCUMENTATION_GOVERNANCE.md](DOCUMENTATION_GOVERNANCE.md) | Documentation conventions, canonical locations, traceability rules |
 | 10 | [PART_04_SCOPE_RECONCILIATION.md](PART_04_SCOPE_RECONCILIATION.md) | Resolution of the ten-part plan vs Part 4 handover scope conflict |
-| 11 | [PART_05_FINAL_REPORT.md](../../reports/part-05/PART_05_FINAL_REPORT.md) | Consolidated Part 5 final report — canonical location `docs/reports/part-05/` |
+| 11 | [PART_05_FINAL_REPORT.md](../../archive/reports/part-05/PART_05_FINAL_REPORT.md) | Consolidated Part 5 final report — canonical location `docs/archive/reports/part-05/` |
 
 ## Related canonical documents
 

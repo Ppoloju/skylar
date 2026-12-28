@@ -1,6 +1,6 @@
 # SKYLAR Part 3 research package
 
-Status: **research and architecture validation only**. No module repository has been created, no application code has been moved or changed, and no ledger box has been ticked. The only implementation ledger remains [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md).
+Status: **research and architecture validation only**. No module repository has been created, no application code has been moved or changed, and no ledger box has been ticked. The only implementation ledger remains [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md).
 
 Research access date: **2026-12-16**. Web findings are point-in-time observations. Repository activity, release versions, free-tier quotas and prices can change; re-check the official source before a decision or purchase.
 
@@ -54,7 +54,7 @@ No branch is blocked. Limitations are listed in each document and in the final r
 | [RISK_REGISTER.md](RISK_REGISTER.md) | Research, architecture, delivery and security risks |
 | [SOURCE_REGISTER.md](SOURCE_REGISTER.md) | Source URLs, access dates and limitations |
 | [BENCHMARK_INVENTORY.md](BENCHMARK_INVENTORY.md) | Index of all benchmark files in `idea/benchmarks/` — data, dates, git state, limitations |
-| [../reports/part-03/PART_03_FINAL_REPORT.md](../reports/part-03/PART_03_FINAL_REPORT.md) | Part 3 report, checkpoint and ChatGPT handover |
+| [../archive/reports/part-03/PART_03_FINAL_REPORT.md](../archive/reports/part-03/PART_03_FINAL_REPORT.md) | Part 3 report, checkpoint and ChatGPT handover |
 
 ## Key conclusions to approve or reject
 
@@ -72,7 +72,7 @@ No branch is blocked. Limitations are listed in each document and in the final r
 ## Part 5 additions (2026-12-16)
 
 - [BENCHMARK_INVENTORY.md](BENCHMARK_INVENTORY.md) — canonical index of all benchmark files in `idea/benchmarks/` (added by Part 5 documentation consolidation).
-- Fixed a broken link to the Part 3 final report (now `../reports/part-03/PART_03_FINAL_REPORT.md`). **Part 6 update:** all part reports now live in `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`; Parts 1–3 were moved into their numbered subfolders (content unchanged).
+- Fixed a broken link to the Part 3 final report (now `../archive/reports/part-03/PART_03_FINAL_REPORT.md`). **Part 6 update:** all part reports now live in `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`; Parts 1–3 were moved into their numbered subfolders (content unchanged).
 
 ## What did not change
 

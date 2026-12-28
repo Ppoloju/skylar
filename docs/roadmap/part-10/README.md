@@ -34,7 +34,7 @@ This is the final planning stage. No implementation follows automatically.
 | `DOCUMENTATION_CONSOLIDATION_AND_CLEANUP_REGISTER.md` | Documentation classification and cleanup register |
 | `PART_10_DECISION_AND_REQUIREMENT_TRACEABILITY.md` | Traceability across Parts 7–9 and Part 10 |
 | `PART_10_CHANGE_REGISTER.md` | Files, commands, temporary fixtures, validation and limitations |
-| `docs/reports/part-10/PART_10_FINAL_REPORT.md` | Final report and handover |
+| `docs/archive/reports/part-10/PART_10_FINAL_REPORT.md` | Final report and handover |
 
 ## Authority and scope
 

@@ -1,7 +1,7 @@
 # Modules
 
 Optional, isolated sub-modules of the master project. The rules are Section 15.10 of
-[`../idea/README.md`](../idea/README.md) and [`../docs/architecture/README.md`](../docs/architecture/README.md).
+[`../idea/README.md`](../docs/01-idea-and-vision/idea/README.md) and [`../docs/architecture/README.md`](../docs/architecture/README.md).
 
 - No imports between a module and the core apps, or between modules.
 - The core never needs a module to run; deleting the folder must not break SKYLAR.

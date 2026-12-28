@@ -34,29 +34,29 @@ Branch `main` @ `72edc70`. Identical to Part 5's recorded baseline plus Part 6's
 
 | Report | Location verified | Content preserved | Label |
 |---|---|---|---|
-| Part 1 | `docs/reports/part-01/` (moved this part) | Yes — move only | `verified` |
-| Part 2 | `docs/reports/part-02/` (moved) | Yes | `verified` |
-| Part 3 | `docs/reports/part-03/` (moved) | Yes | `verified` |
-| Part 4 | `docs/reports/part-04/` (already canonical) | Yes | `verified` |
-| Part 5 | `docs/reports/part-05/` (already canonical) | Yes | `verified` |
+| Part 1 | `docs/archive/reports/part-01/` (moved this part) | Yes — move only | `verified` |
+| Part 2 | `docs/archive/reports/part-02/` (moved) | Yes | `verified` |
+| Part 3 | `docs/archive/reports/part-03/` (moved) | Yes | `verified` |
+| Part 4 | `docs/archive/reports/part-04/` (already canonical) | Yes | `verified` |
+| Part 5 | `docs/archive/reports/part-05/` (already canonical) | Yes | `verified` |
 
 Prior test/code claims inside reports remain `agent_reported` — not re-executed (prohibited scope).
 
 ## 5. `idea/` source reconciliation
 
-`verified` — `git diff -- idea/` shows **only** the two pre-existing modifications; `git diff --exit-code -- idea/part-06-implementation-plan.md` clean. R01–R38 register, ten-part sequence, ADR-001..026, benchmark data all intact. Full traceability in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](../../roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md). No requirement missing; no scope expansion inside `idea/`; ledger untouched.
+`verified` — `git diff -- idea/` shows **only** the two pre-existing modifications; `git diff --exit-code -- idea/part-06-implementation-plan.md` clean. R01–R38 register, ten-part sequence, ADR-001..026, benchmark data all intact. Full traceability in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](../../../roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md). No requirement missing; no scope expansion inside `idea/`; ledger untouched.
 
 ## 6. Part 5 deliverable reconciliation
 
-`verified` — all 5 engineering standards and all 11 part-05 workflow docs read and checked ([`ENGINEERING_STANDARD_CONSISTENCY_AUDIT.md`](../../roadmap/part-06/ENGINEERING_STANDARD_CONSISTENCY_AUDIT.md)). Part 5's preserved findings independently re-verified where checkable live: benchmarks present/uncommitted-state confirmed, D1–D10/Q1–Q17 pending confirmed, Contract v1 draft confirmed, 220-link claim superseded by this part's re-check.
+`verified` — all 5 engineering standards and all 11 part-05 workflow docs read and checked ([`ENGINEERING_STANDARD_CONSISTENCY_AUDIT.md`](../../../roadmap/part-06/ENGINEERING_STANDARD_CONSISTENCY_AUDIT.md)). Part 5's preserved findings independently re-verified where checkable live: benchmarks present/uncommitted-state confirmed, D1–D10/Q1–Q17 pending confirmed, Contract v1 draft confirmed, 220-link claim superseded by this part's re-check.
 
 ## 7. Master blueprint overview
 
-`docs/SKYLAR_MASTER_BLUEPRINT.md` v1.0 — status "consolidated planning blueprint awaiting validation and approval"; document-control block complete; 37 required sections all present; links to canonical docs rather than duplicated specs. Coverage proven in [`MASTER_BLUEPRINT_COVERAGE_MATRIX.md`](../../roadmap/part-06/MASTER_BLUEPRINT_COVERAGE_MATRIX.md) — all rows complete.
+`docs/SKYLAR_MASTER_BLUEPRINT.md` v1.0 — status "consolidated planning blueprint awaiting validation and approval"; document-control block complete; 37 required sections all present; links to canonical docs rather than duplicated specs. Coverage proven in [`MASTER_BLUEPRINT_COVERAGE_MATRIX.md`](../../../roadmap/part-06/MASTER_BLUEPRINT_COVERAGE_MATRIX.md) — all rows complete.
 
 ## 8. Architecture consolidation
 
-`documentation_only` — central-platform responsibility table distinguishes existing (UI/auth/tokens/kill-switch/policy/audit/vault) from planned (registry C1, adapters, scheduler C2, multi-module routing C3); no registry/module-client claimed as existing. Contract draft status uniform. See [`ARCHITECTURE_CONSISTENCY_AUDIT.md`](../../roadmap/part-06/ARCHITECTURE_CONSISTENCY_AUDIT.md) — no Critical/High/Medium contradictions.
+`documentation_only` — central-platform responsibility table distinguishes existing (UI/auth/tokens/kill-switch/policy/audit/vault) from planned (registry C1, adapters, scheduler C2, multi-module routing C3); no registry/module-client claimed as existing. Contract draft status uniform. See [`ARCHITECTURE_CONSISTENCY_AUDIT.md`](../../../roadmap/part-06/ARCHITECTURE_CONSISTENCY_AUDIT.md) — no Critical/High/Medium contradictions.
 
 ## 9. E01–E11 reconciliation
 
@@ -68,11 +68,11 @@ Prior test/code claims inside reports remain `agent_reported` — not re-execute
 
 ## 11. Ownership and overlap findings
 
-All flagged overlaps resolved to recorded owners with must-not-own rules and boundaries — E08/M02/M11, E04/M03, E03/M01, E05/M03/M04, E09/M14/M15/M13, M12/E08/M14/M15, E02/central, E11/M12/M13, M10/M17. **No ownership silently changed.** Detail: [`MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION.md`](../../roadmap/part-06/MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION.md). Open item: E11 fallback if D1 rejected (P6-M3).
+All flagged overlaps resolved to recorded owners with must-not-own rules and boundaries — E08/M02/M11, E04/M03, E03/M01, E05/M03/M04, E09/M14/M15/M13, M12/E08/M14/M15, E02/central, E11/M12/M13, M10/M17. **No ownership silently changed.** Detail: [`MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION.md`](../../../roadmap/part-06/MODULE_SCOPE_AND_OWNERSHIP_RECONCILIATION.md). Open item: E11 fallback if D1 rejected (P6-M3).
 
 ## 12. Research and benchmark consolidation
 
-`verified` files present; `agent_reported` measurements. 46-row repo comparison, 28 profiles, source register dated 2026-12-16. Benchmark limitations (single-machine, small n, Q4_K_M, outlier, uncommitted files) preserved verbatim; no extrapolation found. Detail: [`RESEARCH_AND_BENCHMARK_RECONCILIATION.md`](../../roadmap/part-06/RESEARCH_AND_BENCHMARK_RECONCILIATION.md).
+`verified` files present; `agent_reported` measurements. 46-row repo comparison, 28 profiles, source register dated 2026-12-16. Benchmark limitations (single-machine, small n, Q4_K_M, outlier, uncommitted files) preserved verbatim; no extrapolation found. Detail: [`RESEARCH_AND_BENCHMARK_RECONCILIATION.md`](../../../roadmap/part-06/RESEARCH_AND_BENCHMARK_RECONCILIATION.md).
 
 ## 13. Technology and licence decisions
 
@@ -84,7 +84,7 @@ Every stack item classified (existing/proposed/optional/rejected/pending) — ta
 
 ## 15. Roadmap reconciliation
 
-`documentation_only` — Roadmap A1–A9 all open/proposed (none executed); Roadmap B Waves 0–4 + C1–C3 + staged repo creation + Stage A–F gates preserved; estimates not recalculated; lifecycle↔gate mapping shows one workflow. Detail: [`ROADMAP_AND_DEPENDENCY_RECONCILIATION.md`](../../roadmap/part-06/ROADMAP_AND_DEPENDENCY_RECONCILIATION.md).
+`documentation_only` — Roadmap A1–A9 all open/proposed (none executed); Roadmap B Waves 0–4 + C1–C3 + staged repo creation + Stage A–F gates preserved; estimates not recalculated; lifecycle↔gate mapping shows one workflow. Detail: [`ROADMAP_AND_DEPENDENCY_RECONCILIATION.md`](../../../roadmap/part-06/ROADMAP_AND_DEPENDENCY_RECONCILIATION.md).
 
 ## 16. Engineering standards reconciliation
 
@@ -96,19 +96,19 @@ Every stack item classified (existing/proposed/optional/rejected/pending) — ta
 
 ## 18. Source-of-truth matrix
 
-Established in [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) — 20-row subject→authority matrix + 5 conflict rules. Blueprint explicitly overview-only; cannot become competing ledger/spec.
+Established in [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](../../../roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) — 20-row subject→authority matrix + 5 conflict rules. Blueprint explicitly overview-only; cannot become competing ledger/spec.
 
 ## 19. Report-folder standardisation
 
-`verified` — Parts 1–3 moved into `part-01/02/03/`; Parts 4–6 confirmed canonical; `docs/reports/README.md` index created; no placeholders for 7–10; no duplicates. Record: [`DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md`](../../roadmap/part-06/DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md).
+`verified` — Parts 1–3 moved into `part-01/02/03/`; Parts 4–6 confirmed canonical; `docs/reports/README.md` index created; no placeholders for 7–10; no duplicates. Record: [`DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md`](../../../roadmap/part-06/DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md).
 
 ## 20. Contradiction and gap register
 
-Full register in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](../../roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) §3 (P6-01..11) plus audit-doc findings. Summary: 1 resolved (report locations), 4 open recorded drifts (stale idea/README+§15.7, HSTS, research-route claim, ledger table rows), rest informational/recorded. **No Critical; 1 High (P6-04 research-route/doc mismatch — already owned by Roadmap A3/Q13); rest Medium/Low/Info.**
+Full register in [`REQUIREMENT_TRACEABILITY_AUDIT.md`](../../../roadmap/part-06/REQUIREMENT_TRACEABILITY_AUDIT.md) §3 (P6-01..11) plus audit-doc findings. Summary: 1 resolved (report locations), 4 open recorded drifts (stale idea/README+§15.7, HSTS, research-route claim, ledger table rows), rest informational/recorded. **No Critical; 1 High (P6-04 research-route/doc mismatch — already owned by Roadmap A3/Q13); rest Medium/Low/Info.**
 
 ## 21. D1–D10 and Q1–Q17 status
 
-`verified` — re-read register; **all 10 decisions pending, all 17 questions open**. No recommendation promoted; Contract v1 draft; no module implemented. Proposed Q18–Q20 kept out of the register pending user approval ([`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](../../roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md)).
+`verified` — re-read register; **all 10 decisions pending, all 17 questions open**. No recommendation promoted; Contract v1 draft; no module implemented. Proposed Q18–Q20 kept out of the register pending user approval ([`DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](../../../roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md)).
 
 ## 22. New Part 6 findings
 
@@ -116,7 +116,7 @@ P6-01..11 (requirement audit), P6-A1/A2 (architecture), P6-M1..M3 (modules), P6-
 
 ## 23. Files created
 
-16 files — listed in [`PART_06_CHANGE_REGISTER.md`](../../roadmap/part-06/PART_06_CHANGE_REGISTER.md) §1.
+16 files — listed in [`PART_06_CHANGE_REGISTER.md`](../../../roadmap/part-06/PART_06_CHANGE_REGISTER.md) §1.
 
 ## 24. Files updated
 
@@ -124,7 +124,7 @@ P6-01..11 (requirement audit), P6-A1/A2 (architecture), P6-M1..M3 (modules), P6-
 
 ## 25. Files moved
 
-3 — `PART_01/02/03_FINAL_REPORT.md` → `docs/reports/part-0N/` (move only, content preserved).
+3 — `PART_01/02/03_FINAL_REPORT.md` → `docs/archive/reports/part-0N/` (move only, content preserved).
 
 ## 26. Files merged or removed
 
@@ -152,7 +152,7 @@ Carried forward unchanged: burnout/schedule realism (~19–30 mo estimates), thi
 
 ## 29. Part 7 readiness inputs
 
-[`PART_07_INPUT_AND_READINESS_GAPS.md`](../../roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md) — 9 verification areas (V1–V9), missing-information list, blocking approvals, preconditions, recommended checks. Implementation is **not** declared ready.
+[`PART_07_INPUT_AND_READINESS_GAPS.md`](../../../roadmap/part-06/PART_07_INPUT_AND_READINESS_GAPS.md) — 9 verification areas (V1–V9), missing-information list, blocking approvals, preconditions, recommended checks. Implementation is **not** declared ready.
 
 ## 30. Confirmation of prohibited actions not performed
 

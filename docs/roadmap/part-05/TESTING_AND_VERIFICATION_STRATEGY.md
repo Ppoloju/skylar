@@ -1,7 +1,7 @@
 # Testing and verification strategy
 
 **Status:** Proposed testing standard for all SKYLAR module repositories and the central platform.
-**Source documents:** [`docs/architecture/STANDALONE_EXECUTION_STANDARD.md`](../../architecture/STANDALONE_EXECUTION_STANDARD.md) §9, [`docs/architecture/MODULE_API_STANDARD.md`](../../architecture/MODULE_API_STANDARD.md) §15, [`docs/architecture/ENGINEERING_STANDARDS.md`](../../architecture/ENGINEERING_STANDARDS.md) §5, [`docs/research/cybersecurity/README.md`](../../research/cybersecurity/README.md), [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (existing central test baseline), [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../part-04/SECURITY_AND_QUALITY_GATES.md).
+**Source documents:** [`docs/architecture/STANDALONE_EXECUTION_STANDARD.md`](../../architecture/STANDALONE_EXECUTION_STANDARD.md) §9, [`docs/architecture/MODULE_API_STANDARD.md`](../../architecture/MODULE_API_STANDARD.md) §15, [`docs/architecture/ENGINEERING_STANDARDS.md`](../../architecture/ENGINEERING_STANDARDS.md) §5, [`docs/research/cybersecurity/README.md`](../../research/cybersecurity/README.md), [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (existing central test baseline), [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../part-04/SECURITY_AND_QUALITY_GATES.md).
 **Date:** 2026-12-16
 
 ---

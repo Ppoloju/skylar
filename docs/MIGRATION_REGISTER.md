@@ -6,7 +6,7 @@
 
 **Disposition vocabulary:** Retain, Move, Consolidate, Archive, Retire (defined in [`DOCUMENTATION_STANDARD.md`](DOCUMENTATION_STANDARD.md)).
 
-**Summary:** no original record was deleted. Existing `docs/architecture/`, `docs/research/`, `docs/roadmap/` and `docs/reports/` files were retained in place to preserve links and history; they are now owned and indexed through the lifecycle stages (see [`README.md`](README.md)). New canonical lifecycle documents and module files were created. The only earlier removals (`docs/reports/part-11/` and `idea/research.md`) predate this pass and are recorded in Git history and earlier reports.
+**Summary:** no original record was deleted. Existing `docs/architecture/`, `docs/research/`, `docs/roadmap/` and `docs/reports/` files were retained in place to preserve links and history; they are now owned and indexed through the lifecycle stages (see [`README.md`](README.md)). New canonical lifecycle documents and module files were created. The only earlier removals (`docs/archive/reports/part-11/` and `idea/research.md`) predate this pass and are recorded in Git history and earlier reports.
 
 ## Disposition counts
 
@@ -122,34 +122,34 @@
 | 96 | `docs/decisions/README.md` | Active canonical documentation | New | Decisions index | Created 2026-12-27 |
 | 97 | `docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
 | 98 | `docs/reports/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 99 | `docs/reports/final-project-audit/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 100 | `docs/reports/final-project-audit/documentation-consistency.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 101 | `docs/reports/final-project-audit/independent-project-audit.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 102 | `docs/reports/final-project-audit/repository-and-git-audit.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 103 | `docs/reports/final-project-audit/scope-and-architecture-verification.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 104 | `docs/reports/final-project-audit/unresolved-items.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 105 | `docs/reports/final-project-audit/validation-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 106 | `docs/reports/part-01/PART_01_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 107 | `docs/reports/part-02/PART_02_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 108 | `docs/reports/part-03/PART_03_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 109 | `docs/reports/part-04/PART_04_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 110 | `docs/reports/part-05/PART_05_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 111 | `docs/reports/part-06/PART_06_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 112 | `docs/reports/part-07/PART_07_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 113 | `docs/reports/part-08/PART_08_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 114 | `docs/reports/part-09/PART_09_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 115 | `docs/reports/part-10/PART_10_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 116 | `docs/reports/post-part-10/DOCUMENTATION_CLEANUP_REGISTER.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 117 | `docs/reports/post-part-10/DOCUMENTATION_INVENTORY.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 118 | `docs/reports/post-part-10/PART_10_COMMIT_VERIFICATION.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 119 | `docs/reports/post-part-10/POST_PART_10_VALIDATION_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 120 | `docs/reports/post-part-10/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 121 | `docs/reports/post-part-10/REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 122 | `docs/reports/post-part-10/idea-scope-reconciliation/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 123 | `docs/reports/post-part-10/idea-scope-reconciliation/coverage-and-gap-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 124 | `docs/reports/post-part-10/idea-scope-reconciliation/idea-update-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 125 | `docs/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
-| 126 | `docs/reports/post-part-10/idea-scope-reconciliation/validation-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 99 | `docs/archive/reports/final-project-audit/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 100 | `docs/archive/reports/final-project-audit/documentation-consistency.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 101 | `docs/archive/reports/final-project-audit/independent-project-audit.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 102 | `docs/archive/reports/final-project-audit/repository-and-git-audit.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 103 | `docs/archive/reports/final-project-audit/scope-and-architecture-verification.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 104 | `docs/archive/reports/final-project-audit/unresolved-items.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 105 | `docs/archive/reports/final-project-audit/validation-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 106 | `docs/archive/reports/part-01/PART_01_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 107 | `docs/archive/reports/part-02/PART_02_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 108 | `docs/archive/reports/part-03/PART_03_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 109 | `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 110 | `docs/archive/reports/part-05/PART_05_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 111 | `docs/archive/reports/part-06/PART_06_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 112 | `docs/archive/reports/part-07/PART_07_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 113 | `docs/archive/reports/part-08/PART_08_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 114 | `docs/archive/reports/part-09/PART_09_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 115 | `docs/archive/reports/part-10/PART_10_FINAL_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 116 | `docs/archive/reports/post-part-10/DOCUMENTATION_CLEANUP_REGISTER.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 117 | `docs/archive/reports/post-part-10/DOCUMENTATION_INVENTORY.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 118 | `docs/archive/reports/post-part-10/PART_10_COMMIT_VERIFICATION.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 119 | `docs/archive/reports/post-part-10/POST_PART_10_VALIDATION_REPORT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 120 | `docs/archive/reports/post-part-10/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 121 | `docs/archive/reports/post-part-10/REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 122 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/README.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 123 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/coverage-and-gap-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 124 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/idea-update-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 125 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/scope-reconciliation-matrix.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
+| 126 | `docs/archive/reports/post-part-10/idea-scope-reconciliation/validation-report.md` | Historical record | Retain (historical) | Stage 11 evidence / archive guide | Dated evidence; not rewritten |
 | 127 | `docs/research/BENCHMARK_INVENTORY.md` | Supporting technical documentation | Retain | Stage 02 authoritative detail | Physical location retained; owned via lifecycle stage |
 | 128 | `docs/research/MODULE_DEVELOPMENT_ROADMAP.md` | Supporting technical documentation | Retain | Stage 02 authoritative detail | Physical location retained; owned via lifecycle stage |
 | 129 | `docs/research/MODULE_RESOURCE_FEASIBILITY.md` | Supporting technical documentation | Retain | Stage 02 authoritative detail | Physical location retained; owned via lifecycle stage |
@@ -349,4 +349,18 @@
 - **Moved:** none (physical paths retained to avoid breaking existing references). Logical ownership moved to lifecycle stages via the central index.
 - **Consolidated into new canonical documents:** the lifecycle stage READMEs, `docs/PROJECT_KNOWLEDGE.md`, `docs/README.md`, `docs/DOCUMENTATION_STANDARD.md`, `docs/decisions/README.md`, `docs/archive/README.md` and the 29 module files consolidate and connect existing knowledge without deleting detail.
 - **Archived (in place):** Part 5–9 roadmap workflow packages and dated reports remain historical; see `docs/archive/README.md`.
-- **Retired:** none in this pass. Earlier retirement of `docs/reports/part-11/` (2026-12-27) and `idea/research.md` (2026-12-02) remains recorded in earlier reports and Git history.
+- **Retired:** none in this pass. Earlier retirement of `docs/archive/reports/part-11/` (2026-12-27) and `idea/research.md` (2026-12-02) remains recorded in earlier reports and Git history.
+
+## Phase 2 update (2026-12-28)
+
+The original `idea/` directory was physically moved into the lifecycle structure:
+
+- `idea/` → `docs/01-idea-and-vision/idea/` (all 13 files, content unchanged).
+- All 95 Markdown links pointing at `idea/` were rewritten to the new location.
+- `docs/REPOSITORY_CLEANUP_REGISTER.md` records the cleanup actions and verification.
+
+The original top-level `idea/` directory no longer exists. The original records remain preserved and read-only under `docs/01-idea-and-vision/idea/`. Historical disposition counts from the 2026-12-27 pass remain valid; this phase changed physical locations, not dispositions.
+
+## Phase 2 additional (2026-12-28): historical report archival
+
+Historical report folders `final-project-audit/`, `part-01/` … `part-10/`, `post-part-10/` moved from `docs/reports/` to `docs/archive/reports/`. The two current audit reports remain in `docs/reports/`. All links updated; link check clean.

@@ -16,13 +16,13 @@ Current Status → Future Evolution
 
 | Stage | Authoritative location | What lives there |
 |---|---|---|
-| 1. Idea and vision | [`01-idea-and-vision/`](01-idea-and-vision/README.md) → [`idea/`](../idea/README.md) | Original specification (10 parts), original vision, requirements R01–R38, ledger |
+| 1. Idea and vision | [`01-idea-and-vision/`](01-idea-and-vision/README.md) → [`idea/`](01-idea-and-vision/idea/README.md) | Original specification (10 parts), original vision, requirements R01–R38, ledger |
 | 2. Research and discovery | [`02-research-and-discovery/`](02-research-and-discovery/README.md) → [`research/`](research/README.md) | Research branches A–H, reference-repository catalogue, research profiles |
 | 3. Requirements and scope | [`03-requirements-and-scope/`](03-requirements-and-scope/README.md) | Requirements, scope classifications, module boundary scope, conflicts |
 | 4. Planning and feasibility | [`04-planning-and-feasibility/`](04-planning-and-feasibility/README.md) | Roadmaps, waves, effort, resources, readiness, risk |
 | 5. System architecture | [`05-system-architecture/`](05-system-architecture/README.md) → [`architecture/`](architecture/README.md) | Central platform, AI/LLM architecture, module ecosystem, contracts |
 | 6. Engineering and design | [`06-engineering-and-design/`](06-engineering-and-design/README.md) | Engineering standards, repository/API/security/release standards |
-| 7. Implementation | [`07-implementation/`](07-implementation/README.md) → [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) | Implementation status, ledger, code map, gaps |
+| 7. Implementation | [`07-implementation/`](07-implementation/README.md) → [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md) | Implementation status, ledger, code map, gaps |
 | 8. Modules and integration | [`08-modules-and-integration/`](08-modules-and-integration/README.md) | Module ecosystem, 28 module specs, central platform, integration records |
 | 9. Testing and evaluation | [`09-testing-and-evaluation/`](09-testing-and-evaluation/README.md) | Test evidence, benchmarks, evaluation tooling, verification results |
 | 10. Security and reliability | [`10-security-and-reliability/`](10-security-and-reliability/README.md) | Security controls, privacy rules, reliability, audit, backups |
@@ -39,7 +39,7 @@ Current Status → Future Evolution
 
 SKYLAR began as a specification for a **free, local, private, always-listening personal AI friend, guide and partner** on one laptop: a Dell Vostro 14-3468 (i3-7100U, 16 GB RAM, Intel HD 620, no CUDA GPU). The motivation was direct: most assistants are cloud services that need an account, an internet connection and trust in someone else's machines. SKYLAR keeps the default path offline and local, with SQLite, small local models, local speech tools and explicit switches for outbound network access.
 
-The original specification is preserved unchanged in [`idea/`](../idea/README.md): ten linked parts plus raw benchmark data in [`idea/benchmarks/`](../idea/benchmarks/README.md). [Part 1 — Vision, requirements and decisions](../idea/part-01-vision.md) is the original vision and R01–R38 requirement register. See also the Appendix A original-vision record in [Part 9](../idea/part-09-appendices-a-f.md) and the ADR log in [Part 10](../idea/part-10-appendices-g-m.md).
+The original specification is preserved unchanged in [`idea/`](01-idea-and-vision/idea/README.md): ten linked parts plus raw benchmark data in [`idea/benchmarks/`](01-idea-and-vision/idea/benchmarks/README.md). [Part 1 — Vision, requirements and decisions](01-idea-and-vision/idea/part-01-vision.md) is the original vision and R01–R38 requirement register. See also the Appendix A original-vision record in [Part 9](01-idea-and-vision/idea/part-09-appendices-a-f.md) and the ADR log in [Part 10](01-idea-and-vision/idea/part-10-appendices-g-m.md).
 
 **Status:** original records preserved; not rewritten to match later implementation.
 
@@ -55,7 +55,7 @@ The vision stayed constant while the project grew in stages:
 4. **Partial modular implementation (2026-12)** — contract v1.0.0 frozen; two module repositories exist (E03 `skylar-module-llm`, M12 `skylar-module-software-engineering` with DevPilot); thin central adapters, token management and registry loaders built.
 5. **Documentation centralization (2026-12-27)** — this knowledge map and the lifecycle structure connect all stages.
 
-Detailed evolution: [Part 5 repository and modules](../idea/part-05-repository-and-setup.md), [Master Blueprint](SKYLAR_MASTER_BLUEPRINT.md), and the [full audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
+Detailed evolution: [Part 5 repository and modules](01-idea-and-vision/idea/part-05-repository-and-setup.md), [Master Blueprint](SKYLAR_MASTER_BLUEPRINT.md), and the [full audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
 
 ---
 
@@ -75,7 +75,7 @@ Scope authority is **`idea/` only** (the ten-part specification). The modular ec
 
 - Requirements and scope: [`03-requirements-and-scope/README.md`](03-requirements-and-scope/README.md)
 - Original requirements: `idea/part-01-vision.md` (R01–R38), `idea/part-07-costs-data-tooling-risks.md`, `idea/part-04-apps-agents-security-avatar.md`.
-- Scope status vocabulary: `Existing`, `Approved`, `Planned`, `Proposed`, `Deferred`, `Unresolved`, `Historical` (defined in [`idea/README.md`](../idea/README.md)).
+- Scope status vocabulary: `Existing`, `Approved`, `Planned`, `Proposed`, `Deferred`, `Unresolved`, `Historical` (defined in [`idea/README.md`](01-idea-and-vision/idea/README.md)).
 
 **Known conflict:** `idea/part-05-repository-and-setup.md` (17 December 2026 addendum) lists older E/M module titles that differ from the canonical catalogs. Both are preserved; the discrepancy is recorded, not silently resolved.
 
@@ -124,7 +124,7 @@ Implementation tracks two lines:
 2. **Modular ecosystem (partial):** contract v1.0.0, registry loader, token rotation/revocation, process startup helper, gateway scope checks, thin M12/E03 adapters; two independent module repositories exist.
 
 - Detail: [`07-implementation/README.md`](07-implementation/README.md)
-- Only ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md)
+- Only ledger: [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md)
 - Current verified status: [Root README §15](../README.md#15-current-development-status) and [2026-12-26 audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md)
 
 ---

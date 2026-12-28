@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-16
 **Status:** Documentation consolidation and audit only. No application code, tests, dependencies, configuration, migrations, `idea/` files, the implementation ledger, module repositories, or Git history were created or modified. No commits made.
-**Authoritative scope source:** [`idea/README.md`](../../../idea/README.md)
-**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../../idea/part-06-implementation-plan.md) (unchanged)
+**Authoritative scope source:** [`idea/README.md`](../../01-idea-and-vision/idea/README.md)
+**Only official implementation ledger:** [`idea/part-06-implementation-plan.md`](../../01-idea-and-vision/idea/part-06-implementation-plan.md) (unchanged)
 **Baseline:** `main` @ `72edc70` ("Add per-device tokens with revoke and rate limit")
 
 ---
@@ -33,7 +33,7 @@ Part 6 consolidates the completed Parts 1–5 into one navigable, evidence-backe
 | 11 | [DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md](DOCUMENTATION_STRUCTURE_AND_REPORT_INDEX.md) | Report-folder standardisation record + link validation |
 | 12 | [PART_07_INPUT_AND_READINESS_GAPS.md](PART_07_INPUT_AND_READINESS_GAPS.md) | What Part 7 must verify; readiness gaps; preconditions |
 | 13 | [PART_06_CHANGE_REGISTER.md](PART_06_CHANGE_REGISTER.md) | Every file created/moved/updated with reasons |
-| — | [PART_06_FINAL_REPORT.md](../../reports/part-06/PART_06_FINAL_REPORT.md) | Consolidated final report — canonical location `docs/reports/part-06/` |
+| — | [PART_06_FINAL_REPORT.md](../../archive/reports/part-06/PART_06_FINAL_REPORT.md) | Consolidated final report — canonical location `docs/archive/reports/part-06/` |
 
 ## Non-negotiable constraints preserved
 

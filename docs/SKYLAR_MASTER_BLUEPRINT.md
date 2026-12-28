@@ -19,7 +19,7 @@
 
 ## 1. Executive overview
 
-SKYLAR is a **free, local, private, always-listening personal AI platform** that runs on one Windows laptop (Dell Vostro 14-3468: i3-7100U, 16 GB RAM, Intel HD 620, no CUDA) as a native process — no containers, no paid services, no third-party API keys ([`idea/README.md`](../idea/README.md), [`setup/environment.md`](../setup/environment.md)).
+SKYLAR is a **free, local, private, always-listening personal AI platform** that runs on one Windows laptop (Dell Vostro 14-3468: i3-7100U, 16 GB RAM, Intel HD 620, no CUDA) as a native process — no containers, no paid services, no third-party API keys ([`idea/README.md`](01-idea-and-vision/idea/README.md), [`setup/environment.md`](../setup/environment.md)).
 
 The Master Development process (Parts 1–10) is evolving SKYLAR from a working prototype into a **modular AI ecosystem**: a central `skylar` platform orchestrating 11 proposed boundaries extracted from the existing monolith (E01–E11) plus 17 proposed specialised modules (M01–M17), each in its own repository, integrated through a versioned HTTP contract.
 
@@ -31,7 +31,7 @@ The Master Development process (Parts 1–10) is evolving SKYLAR from a working 
 
 ## 2. Project vision and objectives
 
-From the authoritative spec ([`idea/part-01-vision.md`](../idea/part-01-vision.md)):
+From the authoritative spec ([`idea/part-01-vision.md`](01-idea-and-vision/idea/part-01-vision.md)):
 
 - **What it is:** a personal AI friend, guide and partner living on the user's laptop — natural conversation ("Sky, are you awake?"), always-listening until a closing phrase, honest over flattering, private by default.
 - **Core promises:** Free (₹0), Local (own models, no cloud AI, no API keys), Private (conversations stay on the machine), Legal (permitted sources only), Safe (approval-gated side effects, logged), Learning (visible, approvable steps), Honest (says when it doesn't know, shows sources).
@@ -53,11 +53,11 @@ Existing monolith (code and tests inspected in this audit):
 | Capabilities | Streaming chat with saved history; Ollama + cloud-provider routing with budget/retry/fallback; model selection; Whisper STT + Piper TTS; code-drawn `SkylarAvatar` (6 poses); scoped memory + hybrid retrieval; PDF/DOCX ingestion with citations; five agents + task board + coordinator + budgets; approval-gated tools with workspace confinement and command allow-list; export/delete; AES-256-GCM encrypted backup; kill switch; per-device SHA-256 tokens; TLS config; responsive phone layout |
 | Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open; GraphRAG and the remaining 26 module repositories are not built; the central module scheduler/router and some integration wiring are incomplete |
 
-Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md); earlier baseline: [`docs/reports/part-01/PART_01_FINAL_REPORT.md`](reports/part-01/PART_01_FINAL_REPORT.md) and [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
+Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md); earlier baseline: [`docs/archive/reports/part-01/PART_01_FINAL_REPORT.md`](archive/reports/part-01/PART_01_FINAL_REPORT.md) and [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
 
 ## 4. Current implementation status
 
-- Official ledger: [`idea/part-06-implementation-plan.md`](../idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; Phase 12.1–12.6 and 12.8 are recorded done; 12.7 (Android companion) and Gate 12's real-phone check are open; 6B Figma tasks stay optional later polish. The audit read the ledger and did not edit it.
+- Official ledger: [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; Phase 12.1–12.6 and 12.8 are recorded done; 12.7 (Android companion) and Gate 12's real-phone check are open; 6B Figma tasks stay optional later polish. The audit read the ledger and did not edit it.
 - Prototype tag: `v0.1-prototype`.
 - Current verified check results: see §10 of the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md). The audit ran the backend task check, both module checks, frontend component tests and the frontend build on 2026-12-26.
 - Module status: E03 and M12 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management and thin adapters are partly built. GraphRAG, SentinelMind code and 26 other module repositories are not built.
@@ -209,7 +209,7 @@ Core controls: central gateway enforcement stays authoritative; per-module scope
 
 ## 16. Benchmark evidence and limitations
 
-Canonical index: [`BENCHMARK_INVENTORY.md`](research/BENCHMARK_INVENTORY.md) → raw JSON in [`idea/benchmarks/`](../idea/benchmarks/README.md); published numbers in `idea/part-10` Appendix L.
+Canonical index: [`BENCHMARK_INVENTORY.md`](research/BENCHMARK_INVENTORY.md) → raw JSON in [`idea/benchmarks/`](01-idea-and-vision/idea/benchmarks/README.md); published numbers in `idea/part-10` Appendix L.
 
 - Six JSON files + README: token_bench_t1, t2_curve, agent_eval (1b, 3b with 20.9h outlier), long_prompt, model_compare — all committed in `8b8920c`.
 - **Limitations:** single machine, small n, Q4_K_M quantisation, CPU-only; results are point-in-time — not general performance claims.
@@ -254,7 +254,7 @@ Summary rules: no shared state between tools; one implementation owner per task 
 
 ## 25. SentinelMind
 
-Cybersecurity research subproject **inside M14** `skylar-module-security-compliance` at `sentinelmind/` (D3 resolved 18 December 2026). Current state: spec only — `module.yaml` (`mode: mock_only`, `allowed_hosts: []`, ports 8710 Python AI / 8711 Java Spring Boot, heavy workloads), README, `research.md` (S1–S6 plan). Rules: mock-only, public/synthetic data, own data folder, never vault/core DB, no network; S1 planning may run as a light slice; **S2–S6 gated behind Phase 12 (A7) + M14 base**. Spec: [`idea/part-09` Appendix A](../idea/part-09-appendices-a-f.md), [`modules/sentinelmind/`](../modules/sentinelmind/README.md). **Not implemented; do not start.**
+Cybersecurity research subproject **inside M14** `skylar-module-security-compliance` at `sentinelmind/` (D3 resolved 18 December 2026). Current state: spec only — `module.yaml` (`mode: mock_only`, `allowed_hosts: []`, ports 8710 Python AI / 8711 Java Spring Boot, heavy workloads), README, `research.md` (S1–S6 plan). Rules: mock-only, public/synthetic data, own data folder, never vault/core DB, no network; S1 planning may run as a light slice; **S2–S6 gated behind Phase 12 (A7) + M14 base**. Spec: [`idea/part-09` Appendix A](01-idea-and-vision/idea/part-09-appendices-a-f.md), [`modules/sentinelmind/`](../modules/sentinelmind/README.md). **Not implemented; do not start.**
 
 ## 26. Cloud and DevOps
 
@@ -303,7 +303,7 @@ Canonical matrix: [`SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md`](roadmap/part-06/
 
 ## 34. Documentation navigation
 
-- Spec: [`idea/README.md`](../idea/README.md) → parts 1–10.
+- Spec: [`idea/README.md`](01-idea-and-vision/idea/README.md) → parts 1–10.
 - Architecture: [`docs/architecture/README.md`](architecture/README.md) (Part 2/Wave 0 docs + 5 Part 5 standards).
 - Research: [`docs/research/README.md`](research/README.md) (profiles, matrices, registers, benchmarks index).
 - Roadmap: [`docs/roadmap/part-04/README.md`](roadmap/part-04/README.md), [`docs/roadmap/part-05/README.md`](roadmap/part-05/README.md), [`docs/roadmap/part-06/README.md`](roadmap/part-06/README.md).
@@ -347,7 +347,7 @@ Parts 7–10 completed on 17 December 2026; the table records the inputs that fe
 
 ## 38. Part 10 final planning status
 
-Part 10 completed the final planning and governance stage. It produced `docs/roadmap/part-10/` and `docs/reports/part-10/PART_10_FINAL_REPORT.md`.
+Part 10 completed the final planning and governance stage. It produced `docs/roadmap/part-10/` and `docs/archive/reports/part-10/PART_10_FINAL_REPORT.md`.
 
 Part 10 verdict: `READY_WITH_EXPLICIT_PRECONDITIONS`.
 

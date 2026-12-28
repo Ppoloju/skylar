@@ -127,7 +127,7 @@ Historical roadmap workflow packages (`docs/roadmap/part-05` to `part-09`) and d
 
 ## 9. Files retired and reasons
 
-**None in this pass.** Earlier retirements, preserved in Git history and prior reports: `docs/reports/part-11/` removed 2026-12-27 (duplicated `final-project-audit/`, unique facts consolidated into the 2026-12-26 audit; recoverable at `1b9c319`); `idea/research.md` retired 2026-12-02 (content moved to Part 8; data kept in `idea/benchmarks/`).
+**None in this pass.** Earlier retirements, preserved in Git history and prior reports: `docs/archive/reports/part-11/` removed 2026-12-27 (duplicated `final-project-audit/`, unique facts consolidated into the 2026-12-26 audit; recoverable at `1b9c319`); `idea/research.md` retired 2026-12-02 (content moved to Part 8; data kept in `idea/benchmarks/`).
 
 ## 10. Complete source-to-destination mapping
 

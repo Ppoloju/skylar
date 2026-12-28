@@ -1,7 +1,7 @@
 # Security and quality gates
 
 **Status:** Proposed measurable gates for module and central-platform releases, extending Part 4's `SECURITY_AND_QUALITY_GATES.md` (21 controls) into an operational checklist.
-**Source documents:** [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../part-04/SECURITY_AND_QUALITY_GATES.md), [`docs/architecture/SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`](../../architecture/SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md), [`docs/architecture/MODULE_SECURITY_STANDARD.md`](../../architecture/MODULE_SECURITY_STANDARD.md), [`docs/research/cybersecurity/README.md`](../../research/cybersecurity/README.md), [`idea/part-09-appendices-a-f.md`](../../../idea/part-09-appendices-a-f.md) Appendix F.
+**Source documents:** [`docs/roadmap/part-04/SECURITY_AND_QUALITY_GATES.md`](../part-04/SECURITY_AND_QUALITY_GATES.md), [`docs/architecture/SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md`](../../architecture/SECURITY_AND_PRIVACY_ENGINEERING_STANDARD.md), [`docs/architecture/MODULE_SECURITY_STANDARD.md`](../../architecture/MODULE_SECURITY_STANDARD.md), [`docs/research/cybersecurity/README.md`](../../research/cybersecurity/README.md), [`idea/part-09-appendices-a-f.md`](../../01-idea-and-vision/idea/part-09-appendices-a-f.md) Appendix F.
 **Date:** 2026-12-16
 
 ---

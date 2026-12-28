@@ -84,7 +84,7 @@ The two module folders are untracked nested Git repositories in this checkout. T
 | `modules/` | Optional modules and the SentinelMind specification |
 | `config/` | Module registry example and notes |
 | `docs/` | Architecture, research, roadmap and dated reports |
-| `idea/` | Authoritative specification and raw benchmark data (read-only) |
+| `docs/01-idea-and-vision/idea/` | Authoritative specification and raw benchmark data (read-only, moved from `idea/`) |
 | `setup/` | Laptop environment notes |
 | `templates/`, `scripts/` | Module templates and a small hook installer |
 
@@ -248,7 +248,7 @@ All project knowledge is connected through one documentation system:
 - **[Module specifications](docs/08-modules-and-integration/README.md)** — one file per planned repository for E01–E11, M01–M17 and central `skylar`.
 - **[Complete repository audit](docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md)** and **[knowledge centralization report](docs/reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md)**.
 - **[Documentation standard](docs/DOCUMENTATION_STANDARD.md)** and **[migration register](docs/MIGRATION_REGISTER.md)**.
-- [Authoritative specification](idea/README.md) and [implementation ledger](idea/part-06-implementation-plan.md) (read-only).
+- [Authoritative specification](docs/01-idea-and-vision/idea/README.md) and [implementation ledger](docs/01-idea-and-vision/idea/part-06-implementation-plan.md) (read-only).
 - [Module contract v1.0.0](contracts/modules/v1/CONTRACT.md), [module repository plan](docs/architecture/MODULE_REPOSITORY_PLAN.md) and [module README](modules/README.md).
 - [Master Blueprint](docs/SKYLAR_MASTER_BLUEPRINT.md), [reports index](docs/reports/README.md) and [roadmap and planning records](docs/roadmap/part-10/README.md).
 - [Contributing and repository rules](CONTRIBUTING.md) and [backend environment example](backend/.env.example).

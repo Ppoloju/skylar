@@ -6,10 +6,10 @@ This stage owns requirements and scope. The original requirement authority is **
 
 | Source | Location | Contents |
 |---|---|---|
-| Original requirements | [`idea/part-01-vision.md`](../../idea/part-01-vision.md) | Vision, promises, R01–R38 requirement register |
-| Feature/app/security requirements | [`idea/part-04-apps-agents-security-avatar.md`](../../idea/part-04-apps-agents-security-avatar.md) | Integrations, agents, security rules, avatar |
-| Cost and data requirements | [`idea/part-07-costs-data-tooling-risks.md`](../../idea/part-07-costs-data-tooling-risks.md) | Free-only rule, data stores, tooling, risks |
-| Implementation requirements | [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) | Phase tasks and gates (the only ledger) |
+| Original requirements | [`idea/part-01-vision.md`](../01-idea-and-vision/idea/part-01-vision.md) | Vision, promises, R01–R38 requirement register |
+| Feature/app/security requirements | [`idea/part-04-apps-agents-security-avatar.md`](../01-idea-and-vision/idea/part-04-apps-agents-security-avatar.md) | Integrations, agents, security rules, avatar |
+| Cost and data requirements | [`idea/part-07-costs-data-tooling-risks.md`](../01-idea-and-vision/idea/part-07-costs-data-tooling-risks.md) | Free-only rule, data stores, tooling, risks |
+| Implementation requirements | [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) | Phase tasks and gates (the only ledger) |
 | Derived modular requirements | [`roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md`](../roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md) | 32-field execution profiles per module |
 | User decisions on derived scope | [`roadmap/part-04/APPROVAL_DECISION_REGISTER.md`](../roadmap/part-04/APPROVAL_DECISION_REGISTER.md) | D1–D10 and Q1–Q17 |
 

@@ -78,7 +78,7 @@ Legend for classification: `Existing`, `Approved`, `Planned`, `Proposed`, `Defer
 | Absolute no-coauthor governance | `docs/roadmap/part-08/GIT_COMMIT_AND_NO_COAUTHOR_POLICY.md` | Partial | Approved | Cross-cutting | Clarify | A5 absent |
 | A5 enforcement gate | `docs/roadmap/part-09/COMMIT_AND_NO_COAUTHOR_VALIDATION.md` | Missing | Unresolved | Cross-cutting | Add | A5 absent; manual commit controls |
 | Reference-repository catalogue | `docs/research/reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md` | Missing | Research-only | Cross-cutting | Add | 103 unique repositories |
-| Eight user-starred references | `docs/reports/post-part-10/REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md` | Missing | Research-only | Cross-cutting | Add | User interest only |
+| Eight user-starred references | `docs/archive/reports/post-part-10/REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md` | Missing | Research-only | Cross-cutting | Add | User interest only |
 | Zphisher defensive-only restriction | `docs/research/reference-repositories/SECURITY_AND_COMPLIANCE.md` | Missing | Research-only | M14/M15 | Add | No offensive use |
 | Roadmap A stabilisation | `docs/roadmap/part-04/MASTER_IMPLEMENTATION_ROADMAP.md` | Partial | Planned | Cross-cutting | Clarify | A1-A9 |
 | Roadmap B modular ecosystem | `docs/roadmap/part-04/MASTER_IMPLEMENTATION_ROADMAP.md` | Partial | Planned | Cross-cutting | Clarify | Waves 0-4 |

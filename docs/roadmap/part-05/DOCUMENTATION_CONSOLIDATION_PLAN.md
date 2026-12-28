@@ -88,7 +88,7 @@ All 24 files classified RESEARCH (or REFERENCE for SOURCE_REGISTER). Retained in
 | part-04/PART_04_FINAL_REPORT.md | FINAL_REPORT | **Moved** from `docs/reports/PART_04_FINAL_REPORT.md` — internal links were authored for the `part-04/` subdir (37 broken links otherwise); matches `docs/roadmap/part-04/README.md` placement note |
 | part-05/PART_05_FINAL_REPORT.md | FINAL_REPORT (new) | Created |
 
-**Naming note:** Parts 1–3 reports sit flat in `docs/reports/` (link-verified); Parts 4+ use `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`, matching each report's authored relative links and the Part 4 placement note. The research README's link to `reports/part-03/` was a broken path — corrected (see §7).
+**Naming note:** Parts 1–3 reports sit flat in `docs/reports/` (link-verified); Parts 4+ use `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`, matching each report's authored relative links and the Part 4 placement note. The research README's link to `archive/reports/part-03/` was a broken path — corrected (see §7).
 
 ### docs/roadmap/
 
@@ -129,7 +129,7 @@ Limitations recorded in the index: small case counts, single machine, Q4_K_M onl
 
 | Original path | Final path | Reason |
 |---|---|---|
-| `docs/reports/PART_04_FINAL_REPORT.md` | `docs/reports/part-04/PART_04_FINAL_REPORT.md` | File's internal links were written for the `part-04/` subdir; move fixes 37 broken links and matches the Part 4 README placement note. Content unchanged. |
+| `docs/reports/PART_04_FINAL_REPORT.md` | `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` | File's internal links were written for the `part-04/` subdir; move fixes 37 broken links and matches the Part 4 README placement note. Content unchanged. |
 
 ## 7. Deletion manifest and discrepancy register
 
@@ -141,8 +141,8 @@ Limitations recorded in the index: small case counts, single machine, Q4_K_M onl
 
 | # | Discrepancy | Authority | Status |
 |---|---|---|---|
-| D-1 | `docs/research/README.md` linked `../reports/part-03/PART_03_FINAL_REPORT.md` — file actually at `docs/reports/PART_03_FINAL_REPORT.md` | Live filesystem | **Fixed** — link corrected to `../reports/PART_03_FINAL_REPORT.md` |
-| D-2 | Part 4 README/placement note expects the Part 4 report at `docs/reports/part-04/`; the file was actually flat at `docs/reports/` with subdir-relative links (37 broken) | Live filesystem + link check | **Fixed** — moved to `docs/reports/part-04/PART_04_FINAL_REPORT.md`; Parts 1–3 remain flat and link-clean |
+| D-1 | `docs/research/README.md` linked `../archive/reports/part-03/PART_03_FINAL_REPORT.md` — file actually at `docs/reports/PART_03_FINAL_REPORT.md` | Live filesystem | **Fixed** — link corrected to `../reports/PART_03_FINAL_REPORT.md` |
+| D-2 | Part 4 README/placement note expects the Part 4 report at `docs/archive/reports/part-04/`; the file was actually flat at `docs/reports/` with subdir-relative links (37 broken) | Live filesystem + link check | **Fixed** — moved to `docs/archive/reports/part-04/PART_04_FINAL_REPORT.md`; Parts 1–3 remain flat and link-clean |
 | D-3 | SentinelMind internal modules named M01–M10 in `idea/part-09` Appendix A collide visually with specialised modules M01–M17 | `idea/` is authoritative for SentinelMind spec; Part 2 catalogs govern module IDs | Documented: SentinelMind subcomponents keep Appendix A names inside `M14/sentinelmind/`; no rename performed (would edit source spec — prohibited) |
 | D-4 | Part 1 found `tasks.py check` failing (ruff errors in untracked `eval_memory.py`, `model_compare.py`); HSTS documented but absent; README claims research route that doesn't exist | Live code vs docs | Recorded — Roadmap A items A1–A3 own these; NOT fixed in Part 5 (code change prohibited). See PART_04_SCOPE_RECONCILIATION.md |
 | D-5 | `idea/part-06` ledger has unchecked Phase 6B/12 items while Part 1/4 describe them as open — consistent, but README/status docs drift (Q13/Q14/Q15) | `idea/` ledger is sole authority | Open — owned by Roadmap A, pending user |
@@ -187,4 +187,4 @@ All decisions remain **pending** — nothing in Part 5 approves or changes statu
 
 ## 10. Part 6 update (2026-12-16)
 
-Part 6 completed the report-location standardisation this plan deferred: `PART_01`, `PART_02` and `PART_03` final reports were moved from flat `docs/reports/` into `docs/reports/part-01/`, `part-02/` and `part-03/` respectively — content unchanged, all incoming links updated and re-verified. Every part report (Parts 1–10) now follows `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`, indexed by `docs/reports/README.md`. See `docs/roadmap/part-06/PART_06_CHANGE_REGISTER.md` for the full move manifest.
+Part 6 completed the report-location standardisation this plan deferred: `PART_01`, `PART_02` and `PART_03` final reports were moved from flat `docs/reports/` into `docs/archive/reports/part-01/`, `part-02/` and `part-03/` respectively — content unchanged, all incoming links updated and re-verified. Every part report (Parts 1–10) now follows `docs/reports/part-NN/PART_NN_FINAL_REPORT.md`, indexed by `docs/reports/README.md`. See `docs/roadmap/part-06/PART_06_CHANGE_REGISTER.md` for the full move manifest.

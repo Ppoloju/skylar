@@ -19,7 +19,7 @@ The original ten-part process defines:
 | 9 | Workflow simulation |
 | 10 | Final plan and implementation authorisation |
 
-The Part 4 final report (`docs/reports/part-04/PART_04_FINAL_REPORT.md` §M) additionally suggests that "Part 5" could:
+The Part 4 final report (`docs/archive/reports/part-04/PART_04_FINAL_REPORT.md` §M) additionally suggests that "Part 5" could:
 
 1. Record user approvals for D1–D10.
 2. Execute approved Roadmap A stabilisation tasks (A1–A5, A9) — including fixing `tasks.py check`, doc drift, `no-coauthor.yml`, rule-sync.

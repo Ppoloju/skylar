@@ -26,7 +26,7 @@ skylar/
 └── reference/                read-only, git-ignored, never imported
 ```
 
-Part 3 adds `docs/research/` and `docs/reports/part-03/`. No application directory or existing document is moved.
+Part 3 adds `docs/research/` and `docs/archive/reports/part-03/`. No application directory or existing document is moved.
 
 ## 2. Proposed future documentation tree (not yet applied)
 

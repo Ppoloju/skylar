@@ -1,6 +1,6 @@
 # Stage 7 — Implementation
 
-This stage owns implementation status and the code map. The **only implementation ledger** is [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) §16. Do not create a second ledger.
+This stage owns implementation status and the code map. The **only implementation ledger** is [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) §16. Do not create a second ledger.
 
 ## Current implementation status
 
@@ -50,7 +50,7 @@ Summary as verified on 2026-12-26 to 2026-12-27 (IST); full evidence in the [com
 | `modules/sentinelmind/` | SentinelMind specification |
 | `contracts/modules/v1/` | Frozen module contract, schemas, fixtures, test kit |
 | `config/` | `modules.yaml.example` and notes |
-| `idea/` | Authoritative specification and ledger |
+| `docs/01-idea-and-vision/idea/` | Authoritative specification and ledger (moved from `idea/` on 2026-12-28) |
 
 ## Phase ledger summary
 

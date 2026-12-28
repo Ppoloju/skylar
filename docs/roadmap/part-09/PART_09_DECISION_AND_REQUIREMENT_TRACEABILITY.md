@@ -3,7 +3,7 @@
 **Status:** Part 9 traceability record. **No decision, question, ADR, finding or ledger status was changed.** Canonical register: [`APPROVAL_DECISION_REGISTER.md`](../part-04/APPROVAL_DECISION_REGISTER.md).
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70f`
-**Related:** [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md), [`PART_09_FINAL_REPORT.md`](../../reports/part-09/PART_09_FINAL_REPORT.md)
+**Related:** [`PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md`](../part-08/PART_08_DECISION_AND_REQUIREMENT_TRACEABILITY.md), [`PART_09_FINAL_REPORT.md`](../../archive/reports/part-09/PART_09_FINAL_REPORT.md)
 
 ---
 

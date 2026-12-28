@@ -8,7 +8,7 @@ Status: **documentation maintenance only**. No implementation, repository creati
 |---|---|
 | [DOCUMENTATION_INVENTORY.md](DOCUMENTATION_INVENTORY.md) | Inventory and classification of the documentation tree |
 | [DOCUMENTATION_CLEANUP_REGISTER.md](DOCUMENTATION_CLEANUP_REGISTER.md) | Cleanup actions, exclusions and classification summary |
-| [REFERENCE_REPOSITORY_MASTER_REGISTER.md](../../research/reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md) | Master register of external reference repositories |
+| [REFERENCE_REPOSITORY_MASTER_REGISTER.md](../../../research/reference-repositories/REFERENCE_REPOSITORY_MASTER_REGISTER.md) | Master register of external reference repositories |
 | [REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md](REFERENCE_REPOSITORY_RESEARCH_ASSESSMENT.md) | Assessment of the eight user-starred references |
 | [PART_10_COMMIT_VERIFICATION.md](PART_10_COMMIT_VERIFICATION.md) | Verification of the Part 10 commit |
 | [POST_PART_10_VALIDATION_REPORT.md](POST_PART_10_VALIDATION_REPORT.md) | Final validation and repository hygiene assessment |

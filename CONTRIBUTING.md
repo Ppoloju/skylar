@@ -11,10 +11,10 @@ Instructions for everyone working in this repository.
 
 ## Working rules
 
-The full list is in [`idea/README.md`](idea/README.md), the index of the specification. The ones that matter every session:
+The full list is in [`idea/README.md`](docs/01-idea-and-vision/idea/README.md), the index of the specification. The ones that matter every session:
 
 1. Build one step at a time and test it before moving on.
-2. Never mark a feature, checkbox or status as done until a check proves it. The status in [`idea/part-06-implementation-plan.md`](idea/part-06-implementation-plan.md) must stay honest.
+2. Never mark a feature, checkbox or status as done until a check proves it. The status in [`idea/part-06-implementation-plan.md`](docs/01-idea-and-vision/idea/part-06-implementation-plan.md) must stay honest.
 3. Tick `[]` → `[X]` in Section 16 (Part 6) only after that task's own verification passes.
 4. Secrets never go in code, Git, logs or chat. `.env` is git-ignored; `.env.example` holds names only.
 5. `reference/` is read-only and git-ignored. Never import from it, lint it, or copy code out of it. Paperclip is MIT: keep its notice with anything copied.
@@ -48,7 +48,7 @@ It runs the repository governance check, `ruff check`, `ruff format --check`, `m
 
 ## Layout
 
-- `idea/` — the specification, in ten linked parts. `README.md` there is the index; Part 6 (Section 16) is the only plan of record and the only ledger; Part 5 has the repository layout; Part 10 holds the appendices (ADRs, environment, benchmarks, reference notes). Do not re-create a single `idea.md`. The original idea phase is protected and must not be rewritten.
+- `docs/01-idea-and-vision/idea/` — the specification (moved from `idea/`), in ten linked parts. `README.md` there is the index; Part 6 (Section 16) is the only plan of record and the only ledger; Part 5 has the repository layout; Part 10 holds the appendices (ADRs, environment, benchmarks, reference notes). Do not re-create a single `idea.md`. The original idea phase is protected and must not be rewritten.
 - `docs/` — the centralized knowledge system: lifecycle stages 01–12, module specifications, decisions, archive, migration register, documentation standard and dated reports. Start at `docs/PROJECT_KNOWLEDGE.md`.
 - `setup/` — the machine rather than the product: `environment.md` (what this laptop is and can run), `free-gpu.md` (free online GPUs and their limits), `agentic-ai.md` (how far an app-linking agent can go). Read `environment.md` before promising a model or a speed.
 - `backend/` — the Python service as its own uv workspace: `api/` (FastAPI and migrations), `packages/` (`core`, `llm`, `tools`, `memory`, `voice`, `research`, `agents` (imported as `skylar_agents`), `presence`), `tests/`, `scripts/`, `prompts/`, `agents/` (one `AGENTS.md` per agent), `skills/` (`SKILL.md` packs), and the runtime folders `data/`, `workspace/`, `voices/`.

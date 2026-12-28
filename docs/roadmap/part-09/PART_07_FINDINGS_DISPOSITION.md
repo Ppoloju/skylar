@@ -3,7 +3,7 @@
 **Status:** Part 9 disposition record. **No Part 7 finding was fixed, closed, downgraded or waived. All remain open as recorded.**
 **Date:** 2026-12-17
 **Baseline:** `main` @ `72edc70f`
-**Sources:** [`PART_07_FINAL_REPORT.md`](../../reports/part-07/PART_07_FINAL_REPORT.md), [`PART_08_FINDINGS_DISPOSITION` reference], [`DECISION_AND_APPROVAL_BLOCKERS.md`](../part-07/DECISION_AND_APPROVAL_BLOCKERS.md), [`IMPLEMENTATION_READINESS_MATRIX.md`](../part-07/IMPLEMENTATION_READINESS_MATRIX.md), [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md)
+**Sources:** [`PART_07_FINAL_REPORT.md`](../../archive/reports/part-07/PART_07_FINAL_REPORT.md), [`PART_08_FINDINGS_DISPOSITION` reference], [`DECISION_AND_APPROVAL_BLOCKERS.md`](../part-07/DECISION_AND_APPROVAL_BLOCKERS.md), [`IMPLEMENTATION_READINESS_MATRIX.md`](../part-07/IMPLEMENTATION_READINESS_MATRIX.md), [`SECURITY_AND_QUALITY_READINESS_AUDIT.md`](../part-07/SECURITY_AND_QUALITY_READINESS_AUDIT.md)
 
 ---
 

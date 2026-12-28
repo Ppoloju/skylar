@@ -8,7 +8,7 @@ This stage owns test evidence, benchmarks, evaluation tooling and verification r
 |---|---|
 | Latest complete verification | [2026-12-26 audit §10](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md#10-testing-and-verification) |
 | Centralization verification | [2026-12-27 report](../reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md) |
-| Implementation ledger gates | [`idea/part-06-implementation-plan.md`](../../idea/part-06-implementation-plan.md) |
+| Implementation ledger gates | [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) |
 | Testing and verification strategy | [`roadmap/part-05/TESTING_AND_VERIFICATION_STRATEGY.md`](../roadmap/part-05/TESTING_AND_VERIFICATION_STRATEGY.md) |
 | Security and quality gates | [`roadmap/part-05/SECURITY_AND_QUALITY_GATES.md`](../roadmap/part-05/SECURITY_AND_QUALITY_GATES.md) |
 | Final engineering and quality gates | [`roadmap/part-10/FINAL_ENGINEERING_AND_QUALITY_GATES.md`](../roadmap/part-10/FINAL_ENGINEERING_AND_QUALITY_GATES.md) |
@@ -36,7 +36,7 @@ This stage owns test evidence, benchmarks, evaluation tooling and verification r
 Scripts in `backend/scripts/`: `bench.py`, `eval_agents.py`, `eval_memory.py`, `eval_retrieval.py`, `agent_loop_eval.py`, `token_bench.py`, `prompt_curve.py`, `long_prompt_check.py`, `model_compare.py`, `voice_benchmark.py`, `retrieval_scan_bench.py`.
 
 - Benchmark inventory: [`research/BENCHMARK_INVENTORY.md`](../research/BENCHMARK_INVENTORY.md)
-- Raw benchmark data: [`idea/benchmarks/`](../../idea/benchmarks/README.md)
+- Raw benchmark data: [`idea/benchmarks/`](../01-idea-and-vision/idea/benchmarks/README.md)
 - Evaluation fixtures: `backend/scripts/eval/`, `backend/tests/fixtures/`
 
 ## Evidence limits
