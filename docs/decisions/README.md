@@ -9,6 +9,7 @@ This folder is the authoritative index for architecture decisions, approval deci
 | ADR log (ADR-001–ADR-018) | [`idea/part-09-appendices-a-f.md`](../01-idea-and-vision/idea/part-09-appendices-a-f.md) and [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) |
 | ADR-019–ADR-026 (modular ecosystem) | [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) |
 | ADR-027 | [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) |
+| ADR-028 | [`idea/part-10-appendices-g-m.md`](../01-idea-and-vision/idea/part-10-appendices-g-m.md) |
 | Approval decisions D1–D10 and open questions Q1–Q17 | [`roadmap/part-04/APPROVAL_DECISION_REGISTER.md`](../roadmap/part-04/APPROVAL_DECISION_REGISTER.md) |
 | Final decision and ADR reconciliation | [`roadmap/part-10/FINAL_DECISION_AND_ADR_RECONCILIATION.md`](../roadmap/part-10/FINAL_DECISION_AND_ADR_RECONCILIATION.md) |
 | Decision and open question reconciliation | [`roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md`](../roadmap/part-06/DECISION_AND_OPEN_QUESTION_RECONCILIATION.md) |
@@ -40,6 +41,7 @@ Resolved by the user on 17–18 December 2026 (details in the approval register)
 | ADR-012 | Frontend served from API origin |
 | ADR-013 / ADR-014 | Piper GPL boundary (separate process) |
 | ADR-015 / ADR-027 | pgvector deferred |
+| ADR-028 | E03 owns LLM routing; central packages/llm is legacy fallback |
 | ADR-017 | No containers |
 | ADR-019–ADR-026 | Modular ecosystem decisions |
 
