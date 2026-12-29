@@ -201,6 +201,7 @@ class ModuleRouter:
         request_id: str | None = None,
         idempotency_key: str | None = None,
         context: dict[str, Any] | None = None,
+        allow_degraded: bool = False,
     ) -> dict[str, Any]:
         # Best-effort capability index for fallback routing.
         if not self._index:
@@ -262,7 +263,11 @@ class ModuleRouter:
                     raise
                 continue
         if last_error is not None:
+            if allow_degraded:
+                return {"status": "degraded", "error": str(last_error)}
             raise last_error
+        if allow_degraded:
+            return {"status": "degraded", "error": f"no module available for: {capability}"}
         raise ModuleCallError(f"no module available for: {capability}")
 
     async def _execute_one(
