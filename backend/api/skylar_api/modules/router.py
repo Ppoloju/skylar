@@ -323,19 +323,16 @@ class ModuleRouter:
             headers["Idempotency-Key"] = idempotency_key
         owns = self.client is None
         max_attempts = max(1, int(getattr(record.limits, "max_retries", 1)) + 1)
+        timeout = float(getattr(record.limits, "timeout_s", self.timeout_s))
         response = None
         for attempt in range(max_attempts):
-            client = (
-                self.client
-                if self.client is not None
-                else httpx.AsyncClient(timeout=self.timeout_s)
-            )
+            client = self.client if self.client is not None else httpx.AsyncClient(timeout=timeout)
             try:
                 response = await client.post(
                     record.base_url.rstrip("/") + "/v1/execute",
                     json=payload,
                     headers=headers,
-                    timeout=self.timeout_s,
+                    timeout=timeout,
                 )
             except Exception as exc:
                 if owns and hasattr(client, "aclose"):
