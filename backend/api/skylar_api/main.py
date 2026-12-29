@@ -529,7 +529,9 @@ def create_app(
         module_registry, settings.module_token_dir, idle_check_s=30.0
     )
     module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
-    idempotency_store = IdempotencyStore()
+    idempotency_store = IdempotencyStore(
+        Path(os.environ.get("SKYLAR_HOME", str(Path.cwd().parent))) / "data" / "idempotency.json"
+    )
     module_rate_limiters = {
         m.id: RateLimiter(settings.rate_limit_per_minute) for m in module_registry.enabled()
     }

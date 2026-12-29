@@ -1,14 +1,14 @@
-"""In-memory idempotency store for module capability calls.
+"""Idempotency store for module capability calls.
 
-Stores the result of a call keyed by an idempotency key so a repeated call
-with the same key and body returns the original result.
+In-memory by default; pass ``path`` to persist entries across restarts.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -20,8 +20,20 @@ class IdempotencyEntry:
 
 
 class IdempotencyStore:
-    def __init__(self) -> None:
+    def __init__(self, path: Path | None = None) -> None:
+        self._path = path
         self._entries: dict[str, IdempotencyEntry] = {}
+        if path is not None and path.exists():
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                for item in raw:
+                    self._entries[item["key"]] = IdempotencyEntry(
+                        key=item["key"],
+                        body_hash=item["body_hash"],
+                        response=item["response"],
+                    )
+            except (OSError, ValueError, KeyError, TypeError):
+                self._entries = {}
 
     def body_hash(self, body: Any) -> str:
         try:
@@ -37,9 +49,20 @@ class IdempotencyStore:
         self._entries[key] = IdempotencyEntry(
             key=key, body_hash=self.body_hash(body), response=response
         )
+        self._flush()
 
     def conflict(self, key: str, body: Any) -> bool:
         entry = self._entries.get(key)
         if entry is None:
             return False
         return entry.body_hash != self.body_hash(body)
+
+    def _flush(self) -> None:
+        if self._path is None:
+            return
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            payload = [asdict(e) for e in self._entries.values()]
+            self._path.write_text(json.dumps(payload), encoding="utf-8")
+        except OSError:
+            pass
