@@ -180,6 +180,61 @@ class ModuleRouter:
         idempotency_key: str | None = None,
         context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        # Best-effort capability index for fallback routing.
+        if not self._index:
+            with contextlib.suppress(Exception):
+                await self.refresh_index()
+        primary_record = self._record(module_id)
+        if primary_record is None:
+            return await self._execute_one(
+                module_id,
+                capability,
+                input,
+                mode=mode,
+                request_id=request_id,
+                idempotency_key=idempotency_key,
+                context=context,
+            )
+        candidates = [module_id] + [p for p in self.providers(capability) if p != module_id]
+        last_error: ModuleCallError | None = None
+        for index, candidate in enumerate(candidates):
+            try:
+                return await self._execute_one(
+                    candidate,
+                    capability,
+                    input,
+                    mode=mode,
+                    request_id=request_id if index == 0 else None,
+                    idempotency_key=idempotency_key if index == 0 else None,
+                    context=context,
+                )
+            except ModuleCallError as exc:
+                last_error = exc
+                text = str(exc).lower()
+                availability = (
+                    "unreachable" in text
+                    or "circuit open" in text
+                    or "module down" in text
+                    or "module disabled" in text
+                )
+                if not availability or index + 1 >= len(candidates):
+                    raise
+                continue
+        if last_error is not None:
+            raise last_error
+        raise ModuleCallError(f"no module available for: {capability}")
+
+    async def _execute_one(
+        self,
+        module_id: str,
+        capability: str,
+        input: dict[str, Any] | None = None,
+        *,
+        mode: str = "sync",
+        request_id: str | None = None,
+        idempotency_key: str | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         record = self._record(module_id)
         if record is None:
             raise ModuleCallError(f"unknown module: {module_id}")
