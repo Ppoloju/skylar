@@ -88,7 +88,7 @@ from skylar_api.modules.health import HealthPoller
 from skylar_api.modules.heavy import HeavyWorkloadGuard
 from skylar_api.modules.registry import ModuleRegistryError, load_registry
 from skylar_api.modules.router import ModuleRouter
-from skylar_api.modules.runtime import ModuleProcesses
+from skylar_api.modules.scheduler import ModuleScheduler
 from skylar_api.modules.tokens import ModuleTokenService
 from skylar_api.runs import KillSwitch, RunRegistry
 from tools.builtin import default_tools
@@ -524,12 +524,15 @@ def create_app(
         module_registry = load_registry()
     except ModuleRegistryError as error:
         raise ConfigError(f"invalid module registry: {error}") from error
-    module_processes = ModuleProcesses(module_registry, settings.module_token_dir)
+    module_scheduler = ModuleScheduler(
+        module_registry, settings.module_token_dir, idle_check_s=30.0
+    )
     module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
     module_router = ModuleRouter(
         module_registry,
         token_dir=settings.module_token_dir,
         health=module_health_poller,
+        scheduler=module_scheduler,
         timeout_s=30.0,
     )
     heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)
@@ -641,8 +644,9 @@ def create_app(
         saved = _stored_selection(stored) if stored else None
         if saved is not None:
             _select_model(engine, *saved)
-        module_processes.start_enabled()
+        module_scheduler.start_all()
         module_health_poller.start()
+        module_scheduler.start()
         # Warn early when an enabled module reports a different version.
         adapter = M12Adapter(settings=settings, max_retries=settings.m12_max_retries)
         if adapter.enabled:
@@ -653,7 +657,7 @@ def create_app(
                     log.warning("m12 module version mismatch: %s (expected 0.1.0)", version)
         yield
         await module_health_poller.stop()
-        module_processes.stop_all()
+        await module_scheduler.stop()
         # The resident Piper worker is a child process; it must not outlive the app.
         close_voice = getattr(speech.tts, "close", None) if speech is not None else None
         if close_voice is not None:
@@ -759,7 +763,8 @@ def create_app(
     app.state.settings = settings
     app.state.db = db
     app.state.module_registry = module_registry
-    app.state.module_processes = module_processes
+    app.state.module_processes = module_scheduler
+    app.state.module_scheduler = module_scheduler
     app.state.module_health_poller = module_health_poller
     app.state.module_router = module_router
     app.state.heavy_guard = heavy_guard

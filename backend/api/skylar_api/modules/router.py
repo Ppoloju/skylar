@@ -31,6 +31,7 @@ class ModuleRouter:
         *,
         token_dir: Any = None,
         health: HealthPoller | None = None,
+        scheduler: Any = None,
         circuits: CircuitBreakerRegistry | None = None,
         timeout_s: float = 30.0,
         client: Any | None = None,
@@ -39,6 +40,7 @@ class ModuleRouter:
         self.registry = registry
         self.token_dir = token_dir
         self.health = health
+        self.scheduler = scheduler
         self.circuits = circuits or CircuitBreakerRegistry()
         self.timeout_s = timeout_s
         self.client = client
@@ -74,6 +76,8 @@ class ModuleRouter:
         record = self._record(module_id)
         if record is None:
             raise ModuleCallError(f"unknown module: {module_id}")
+        if self.scheduler is not None:
+            await self.scheduler.ensure_started(module_id)
         token = self._token_for(module_id)
         owns = self.client is None
         client = (
@@ -117,6 +121,9 @@ class ModuleRouter:
             raise ModuleCallError(f"unknown module: {module_id}")
         if not record.enabled:
             raise ModuleCallError(f"module disabled: {module_id}")
+        if self.scheduler is not None:
+            await self.scheduler.ensure_started(module_id)
+            self.scheduler.touch(module_id)
         breaker = self.circuit(module_id)
         if not breaker.allow_request():
             raise ModuleCallError(f"circuit open for module: {module_id}")

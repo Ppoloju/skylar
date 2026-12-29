@@ -10,7 +10,7 @@ from pathlib import Path
 from skylar_api.modules.process import ModuleProcessError, start_module
 from skylar_api.modules.registry import ModuleRegistry
 
-__all__ = ["ModuleProcesses"]
+__all__ = ["ModuleProcesses", "start_module"]
 
 log = logging.getLogger("skylar.modules.runtime")
 _STOP_TIMEOUT_S = 5.0
