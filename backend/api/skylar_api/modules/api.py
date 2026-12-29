@@ -7,7 +7,11 @@ from typing import Any
 from fastapi import APIRouter, Request
 
 from skylar_api import __version__
-from skylar_api.modules.registry import ModuleRegistry, contract_satisfied
+from skylar_api.modules.registry import (
+    ModuleRegistry,
+    contract_satisfied,
+    load_registry,
+)
 
 router = APIRouter(prefix="/api/modules", tags=["modules"])
 
@@ -35,6 +39,19 @@ async def list_modules(request: Request) -> dict[str, Any]:
             }
         )
     return {"modules": items}
+
+
+@router.post("/reload")
+async def reload_registry(request: Request) -> dict[str, Any]:
+    new_reg = load_registry()
+    request.app.state.module_registry = new_reg
+    router = request.app.state.module_router
+    router.registry = new_reg
+    request.app.state.module_health_poller.registry = new_reg
+    scheduler = getattr(request.app.state, "module_scheduler", None)
+    if scheduler is not None:
+        scheduler.registry = new_reg
+    return {"modules": [m.id for m in new_reg.modules]}
 
 
 @router.get("/metrics")

@@ -3069,6 +3069,57 @@
         ]
       }
     },
+    "/api/modules/reload": {
+      "post": {
+        "operationId": "reload_registry_api_modules_reload_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reload Registry Api Modules Reload Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reload Registry",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
     "/api/modules/tokens": {
       "get": {
         "description": "Module token metadata, newest first; hashes and plain tokens stay hidden.",
