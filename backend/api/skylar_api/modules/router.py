@@ -7,6 +7,7 @@ breaker, then calls ``POST /v1/execute``.
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from typing import Any
 
@@ -15,6 +16,7 @@ import httpx
 from core.module_tokens import read_runtime_token
 from skylar_api.modules.circuit import CircuitBreaker, CircuitBreakerRegistry
 from skylar_api.modules.health import HealthPoller
+from skylar_api.modules.idempotency import IdempotencyStore
 from skylar_api.modules.registry import ModuleRecord, ModuleRegistry
 
 __all__ = ["ModuleCallError", "ModuleRouter"]
@@ -32,6 +34,8 @@ class ModuleRouter:
         token_dir: Any = None,
         health: HealthPoller | None = None,
         scheduler: Any = None,
+        idempotency: IdempotencyStore | None = None,
+        audit: Any = None,
         circuits: CircuitBreakerRegistry | None = None,
         timeout_s: float = 30.0,
         client: Any | None = None,
@@ -41,7 +45,10 @@ class ModuleRouter:
         self.token_dir = token_dir
         self.health = health
         self.scheduler = scheduler
+        self.idempotency = idempotency
+        self.audit = audit
         self.circuits = circuits or CircuitBreakerRegistry()
+        self._index: dict[str, list[str]] = {}
         self.timeout_s = timeout_s
         self.client = client
         self.token = token
@@ -49,6 +56,58 @@ class ModuleRouter:
 
     def _record(self, module_id: str) -> ModuleRecord | None:
         return self.registry.get(module_id)
+
+    async def refresh_index(self) -> dict[str, list[str]]:
+        result: dict[str, list[str]] = {}
+        for record in self.registry.enabled():
+            try:
+                if self.scheduler is not None:
+                    await self.scheduler.ensure_started(record.id)
+                data = await self.capabilities(record.id)
+            except Exception:
+                data = {}
+            caps = data.get("capabilities", []) if isinstance(data, dict) else []
+            names: list[str] = []
+            for cap in caps:
+                name = cap.get("name") if isinstance(cap, dict) else cap
+                if isinstance(name, str):
+                    names.append(name)
+            result[record.id] = names
+        self._index = result
+        return result
+
+    def providers(self, capability: str) -> list[str]:
+        return [mid for mid, caps in self._index.items() if capability in caps]
+
+    async def cancel_task(self, module_id: str, task_id: str) -> dict[str, Any]:
+        record = self._record(module_id)
+        if record is None:
+            raise ModuleCallError(f"unknown module: {module_id}")
+        token = self._token_for(module_id)
+        owns = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            response = await client.post(
+                record.base_url.rstrip("/") + f"/v1/tasks/{task_id}/cancel",
+                headers={"Authorization": f"Bearer {token}"} if token else {},
+                timeout=self.timeout_s,
+            )
+        except Exception as exc:
+            if owns and hasattr(client, "aclose"):
+                await client.aclose()
+            raise ModuleCallError(f"module unreachable: {exc}") from exc
+        if owns and hasattr(client, "aclose"):
+            await client.aclose()
+        if int(getattr(response, "status_code", 0)) >= 400:
+            raise ModuleCallError(f"cancel failed: {response.status_code}")
+        try:
+            raw = response.json()
+        except Exception:
+            return {}
+        result: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        return result
 
     def _token_for(self, module_id: str) -> str:
         if self.token is not None:
@@ -140,6 +199,15 @@ class ModuleRouter:
         }
         if context is not None:
             payload["context"] = dict(context)
+        if self.idempotency is not None and idempotency_key:
+            if self.idempotency.conflict(idempotency_key, input):
+                raise ModuleCallError("idempotency conflict: same key, different body")
+            cached = self.idempotency.get(idempotency_key)
+            if cached is not None:
+                cached_result: dict[str, Any] = (
+                    cached.response if isinstance(cached.response, dict) else {}
+                )
+                return cached_result
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
@@ -176,4 +244,9 @@ class ModuleRouter:
             breaker.record_failure()
             raise ModuleCallError("invalid response") from exc
         result: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        if self.idempotency is not None and idempotency_key:
+            self.idempotency.put(idempotency_key, input, result)
+        if self.audit is not None:
+            with contextlib.suppress(Exception):
+                self.audit(module_id, capability, "ok")
         return result

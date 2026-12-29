@@ -86,6 +86,7 @@ from skylar_api.modules.api import router as module_api_router
 from skylar_api.modules.authorization import ModuleScopeDenied, authorize_module_scope
 from skylar_api.modules.health import HealthPoller
 from skylar_api.modules.heavy import HeavyWorkloadGuard
+from skylar_api.modules.idempotency import IdempotencyStore
 from skylar_api.modules.registry import ModuleRegistryError, load_registry
 from skylar_api.modules.router import ModuleRouter
 from skylar_api.modules.scheduler import ModuleScheduler
@@ -528,14 +529,20 @@ def create_app(
         module_registry, settings.module_token_dir, idle_check_s=30.0
     )
     module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
+    idempotency_store = IdempotencyStore()
     module_router = ModuleRouter(
         module_registry,
         token_dir=settings.module_token_dir,
         health=module_health_poller,
         scheduler=module_scheduler,
+        idempotency=idempotency_store,
+        audit=None,
         timeout_s=30.0,
     )
     heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)
+    module_rate_limiters = {
+        m.id: RateLimiter(settings.rate_limit_per_minute) for m in module_registry.enabled()
+    }
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
@@ -768,6 +775,8 @@ def create_app(
     app.state.module_health_poller = module_health_poller
     app.state.module_router = module_router
     app.state.heavy_guard = heavy_guard
+    app.state.idempotency_store = idempotency_store
+    app.state.module_rate_limiters = module_rate_limiters
     app.state.module_tokens = module_tokens
     app.state.provider = engine
     app.state.voice = speech

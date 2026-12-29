@@ -80,3 +80,33 @@ async def module_capabilities(module_id: str, request: Request) -> dict[str, Any
     except Exception as exc:
         return {"module_id": module_id, "error": str(exc), "capabilities": []}
     return {"module_id": module_id, "capabilities": data}
+
+
+@router.get("/capabilities")
+async def capability_index(request: Request) -> dict[str, Any]:
+    r = request.app.state.module_router
+    index = await r.refresh_index()
+    return {"index": index}
+
+
+@router.post("/{module_id}/cancel/{task_id}")
+async def cancel_task(module_id: str, task_id: str, request: Request) -> dict[str, Any]:
+    r: Any = request.app.state.module_router
+    try:
+        result = await r.cancel_task(module_id, task_id)
+        typed: dict[str, Any] = result if isinstance(result, dict) else {}
+        return typed
+    except Exception as exc:
+        return {"module_id": module_id, "error": str(exc)}
+
+
+@router.get("/{module_id}/circuit")
+async def circuit_state(module_id: str, request: Request) -> dict[str, Any]:
+    r = request.app.state.module_router
+    breaker = r.circuit(module_id)
+    return {
+        "module_id": module_id,
+        "state": breaker.state.value,
+        "failures": breaker.failures,
+        "opened_at": breaker.opened_at,
+    }
