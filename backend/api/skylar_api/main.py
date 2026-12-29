@@ -525,10 +525,22 @@ def create_app(
         module_registry = load_registry()
     except ModuleRegistryError as error:
         raise ConfigError(f"invalid module registry: {error}") from error
+    _db_holder: dict[str, Any] = {}
+
+    async def _lifecycle_audit(tool: str, state: str) -> None:
+        db = _db_holder.get("db")
+        if db is not None:
+            await db.add_audit_event(tool=tool, state=state, decided_by="central")
+
     module_scheduler = ModuleScheduler(
-        module_registry, settings.module_token_dir, idle_check_s=30.0
+        module_registry,
+        settings.module_token_dir,
+        idle_check_s=30.0,
+        lifecycle_audit=_lifecycle_audit,
     )
-    module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
+    module_health_poller = HealthPoller(
+        module_registry, interval_s=30.0, timeout_s=5.0, lifecycle_audit=_lifecycle_audit
+    )
     idempotency_store = IdempotencyStore(
         Path(os.environ.get("SKYLAR_HOME", str(Path.cwd().parent))) / "data" / "idempotency.json"
     )
@@ -557,6 +569,7 @@ def create_app(
     heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
+    _db_holder["db"] = db
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
     # The router applies the timeout, retries, fallback and budget rules; tests can
     # still pass one provider directly.

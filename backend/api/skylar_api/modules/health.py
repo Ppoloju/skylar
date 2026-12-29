@@ -35,11 +35,13 @@ class HealthPoller:
         interval_s: float = 30.0,
         timeout_s: float = 5.0,
         client: Any | None = None,
+        lifecycle_audit: Any = None,
     ) -> None:
         self.registry = registry
         self.interval_s = interval_s
         self.timeout_s = timeout_s
         self.client = client
+        self.lifecycle_audit = lifecycle_audit
         self._health: dict[str, ModuleHealth] = {}
         self._task: asyncio.Task[None] | None = None
         self._stop = asyncio.Event()
@@ -51,6 +53,17 @@ class HealthPoller:
 
     def all_status(self) -> dict[str, ModuleHealth]:
         return {m.id: self.status(m.id) for m in self.registry.enabled()}
+
+    async def _emit(self, tool: str, state: str) -> None:
+        audit = self.lifecycle_audit
+        if audit is None:
+            return
+        try:
+            outcome = audit(tool, state)
+            if asyncio.iscoroutine(outcome):
+                await outcome
+        except Exception:
+            pass
 
     async def poll_once(self) -> None:
         for record in self.registry.enabled():
@@ -80,6 +93,7 @@ class HealthPoller:
                 detail = response.json()
             except Exception:
                 detail = getattr(response, "text", "")
+            previous = self._health.get(module_id)
             self._health[module_id] = ModuleHealth(
                 module_id=module_id,
                 status=status,
@@ -87,6 +101,8 @@ class HealthPoller:
                 detail=detail,
                 last_checked=time.monotonic(),
             )
+            if previous is None or previous.status != status:
+                await self._emit(f"module.{module_id}.health", status)
         finally:
             if owns and hasattr(client, "aclose"):
                 await client.aclose()

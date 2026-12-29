@@ -26,10 +26,13 @@ class ModuleScheduler:
         token_dir: Any,
         *,
         idle_check_s: float = 30.0,
+        lifecycle_audit: Any = None,
     ) -> None:
         self.registry = registry
         self.token_dir = token_dir
         self.idle_check_s = idle_check_s
+        self.lifecycle_audit = lifecycle_audit
+        self._tasks: set[asyncio.Task[None]] = set()
         self.processes: dict[str, Any] = {}
         self.last_used: dict[str, float] = {}
         self._task: asyncio.Task[None] | None = None
@@ -37,6 +40,25 @@ class ModuleScheduler:
 
     def _record(self, module_id: str) -> ModuleRecord | None:
         return self.registry.get(module_id)
+
+    def _emit(self, tool: str, state: str) -> None:
+        audit = self.lifecycle_audit
+        if audit is None:
+            return
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            return
+        if not loop.is_running():
+            return
+        try:
+            outcome = audit(tool, state)
+            if asyncio.iscoroutine(outcome):
+                task = loop.create_task(outcome)
+                self._tasks.add(task)
+                task.add_done_callback(self._tasks.discard)
+        except Exception:
+            pass
 
     def is_running(self, module_id: str) -> bool:
         process = self.processes.get(module_id)
@@ -81,6 +103,7 @@ class ModuleScheduler:
             self.processes[record.id] = process
             self.last_used[record.id] = time.monotonic()
             started.append(record.id)
+            self._emit(f"module.{record.id}.start", "started")
         if started:
             log.info("registry modules started", extra={"module_ids": started})
         return started
@@ -142,6 +165,7 @@ class ModuleScheduler:
             if now - last >= idle_stop:
                 self.stop_one(module_id)
                 stopped.append(module_id)
+                self._emit(f"module.{module_id}.stop", "stopped")
         return stopped
 
     def stop_all(self) -> None:
