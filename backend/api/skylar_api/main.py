@@ -530,13 +530,22 @@ def create_app(
     )
     module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
     idempotency_store = IdempotencyStore()
+
+    async def _module_audit(module_id: str, capability: str, state: str) -> None:
+        await db.add_audit_event(
+            tool=f"module.{module_id}.call",
+            state=state,
+            inputs_summary=capability[:120],
+            decided_by="central",
+        )
+
     module_router = ModuleRouter(
         module_registry,
         token_dir=settings.module_token_dir,
         health=module_health_poller,
         scheduler=module_scheduler,
         idempotency=idempotency_store,
-        audit=None,
+        audit=_module_audit,
         timeout_s=30.0,
     )
     heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)

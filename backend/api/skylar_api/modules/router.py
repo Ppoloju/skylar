@@ -8,6 +8,7 @@ breaker, then calls ``POST /v1/execute``.
 from __future__ import annotations
 
 import contextlib
+import inspect
 import uuid
 from typing import Any
 
@@ -248,5 +249,7 @@ class ModuleRouter:
             self.idempotency.put(idempotency_key, input, result)
         if self.audit is not None:
             with contextlib.suppress(Exception):
-                self.audit(module_id, capability, "ok")
+                outcome = self.audit(module_id, capability, "ok")
+                if inspect.iscoroutine(outcome):
+                    await outcome
         return result
