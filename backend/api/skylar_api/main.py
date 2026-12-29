@@ -85,6 +85,7 @@ from skylar_api.models import DeviceTokenRow
 from skylar_api.modules.api import router as module_api_router
 from skylar_api.modules.authorization import ModuleScopeDenied, authorize_module_scope
 from skylar_api.modules.health import HealthPoller
+from skylar_api.modules.heavy import HeavyWorkloadGuard
 from skylar_api.modules.registry import ModuleRegistryError, load_registry
 from skylar_api.modules.router import ModuleRouter
 from skylar_api.modules.runtime import ModuleProcesses
@@ -531,6 +532,7 @@ def create_app(
         health=module_health_poller,
         timeout_s=30.0,
     )
+    heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
@@ -760,6 +762,7 @@ def create_app(
     app.state.module_processes = module_processes
     app.state.module_health_poller = module_health_poller
     app.state.module_router = module_router
+    app.state.heavy_guard = heavy_guard
     app.state.module_tokens = module_tokens
     app.state.provider = engine
     app.state.voice = speech
