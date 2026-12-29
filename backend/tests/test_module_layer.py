@@ -441,3 +441,113 @@ def test_hot_reload_endpoint(settings_factory, tmp_path, monkeypatch) -> None:
     response = client.post("/api/modules/reload")
     assert response.status_code == 200
     assert response.json()["modules"] == []
+
+
+def test_per_module_timeout_passed_to_client() -> None:
+    from skylar_api.modules.registry import (
+        ModuleAuth,
+        ModuleLimits,
+        ModulePermissions,
+        ModuleRecord,
+        ModuleRegistry,
+    )
+
+    auth = ModuleAuth(token_env="T", token_hash="", scopes=())
+    record = ModuleRecord(
+        id="m",
+        repo="r",
+        version="0.1.0",
+        contract=">=1.0 <2.0",
+        enabled=True,
+        transport="http",
+        base_url="http://127.0.0.1:8823",
+        start=None,
+        auth=auth,
+        permissions=ModulePermissions(),
+        limits=ModuleLimits(timeout_s=7.5, max_retries=0),
+    )
+    registry = ModuleRegistry(version=1, modules=(record,))
+
+    class _CapturingClient(_FakeClient if False else object):
+        def __init__(self) -> None:
+            self.timeouts: list = []
+            self.calls: list[str] = []
+
+        async def get(self, url, **kwargs):
+            self.calls.append(url)
+            return _FakeResponse(200, {"capabilities": []})
+
+        async def post(self, url, **kwargs):
+            self.calls.append(url)
+            self.timeouts.append(kwargs.get("timeout"))
+            return _FakeResponse(200, {"status": "ok"})
+
+        async def aclose(self):
+            return None
+
+    client = _CapturingClient()
+    router = ModuleRouter(registry, client=client, token="tok")
+    import asyncio
+
+    asyncio.run(router.refresh_index())
+    asyncio.run(router.execute("m", "x.read", {}))
+    assert client.timeouts and client.timeouts[0] == 7.5
+
+
+def test_fallback_exhaustion_raises() -> None:
+    from skylar_api.modules.registry import (
+        ModuleAuth,
+        ModuleLimits,
+        ModulePermissions,
+        ModuleRecord,
+        ModuleRegistry,
+    )
+
+    auth = ModuleAuth(token_env="T", token_hash="", scopes=())
+    r1 = ModuleRecord(
+        id="m1",
+        repo="r",
+        version="0.1.0",
+        contract=">=1.0 <2.0",
+        enabled=True,
+        transport="http",
+        base_url="http://127.0.0.1:8824",
+        start=None,
+        auth=auth,
+        permissions=ModulePermissions(),
+        limits=ModuleLimits(),
+    )
+    r2 = ModuleRecord(
+        id="m2",
+        repo="r",
+        version="0.1.0",
+        contract=">=1.0 <2.0",
+        enabled=True,
+        transport="http",
+        base_url="http://127.0.0.1:8825",
+        start=None,
+        auth=auth,
+        permissions=ModulePermissions(),
+        limits=ModuleLimits(),
+    )
+    registry = ModuleRegistry(version=1, modules=(r1, r2))
+    client = _FakeClient(
+        {
+            "http://127.0.0.1:8824/capabilities": _FakeResponse(
+                200, {"capabilities": [{"name": "x.read"}]}
+            ),
+            "http://127.0.0.1:8825/capabilities": _FakeResponse(
+                200, {"capabilities": [{"name": "x.read"}]}
+            ),
+            "http://127.0.0.1:8824/v1/execute": _FakeResponse(503, {"detail": "down"}),
+            "http://127.0.0.1:8825/v1/execute": _FakeResponse(503, {"detail": "down"}),
+        }
+    )
+    from skylar_api.modules.router import ModuleUnavailableError
+
+    router = ModuleRouter(registry, client=client, token="tok")
+    import asyncio
+
+    asyncio.run(router.refresh_index())
+    with pytest.raises(ModuleUnavailableError):
+        asyncio.run(router.execute("m1", "x.read", {}))
