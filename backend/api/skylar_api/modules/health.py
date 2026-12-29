@@ -1,14 +1,11 @@
-"""Periodic health polling for registry modules.
-
-The poller asks each enabled module for ``/health`` and stores the last
-result. It runs as a background task during the app lifespan.
-"""
+"""Periodic health polling for registry modules."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,15 +21,13 @@ __all__ = ["HealthPoller", "ModuleHealth"]
 @dataclass
 class ModuleHealth:
     module_id: str
-    status: str = "unknown"  # ok | degraded | down | unknown
+    status: str = "unknown"
     http_status: int | None = None
     detail: Any = None
     last_checked: float | None = None
 
 
 class HealthPoller:
-    """Poll module /health endpoints on a fixed interval."""
-
     def __init__(
         self,
         registry: ModuleRegistry,
@@ -55,18 +50,13 @@ class HealthPoller:
         return self._health[module_id]
 
     def all_status(self) -> dict[str, ModuleHealth]:
-        return {mid: self.status(mid) for mid in self._ids()}
-
-    def _ids(self) -> list[str]:
-        return [m.id for m in self.registry.enabled()]
+        return {m.id: self.status(m.id) for m in self.registry.enabled()}
 
     async def poll_once(self) -> None:
         for record in self.registry.enabled():
             await self._poll_one(record.id, record.base_url)
 
     async def _poll_one(self, module_id: str, base_url: str) -> None:
-        import time
-
         owns = self.client is None
         client = (
             self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
@@ -80,18 +70,12 @@ class HealthPoller:
                 self._health[module_id] = ModuleHealth(
                     module_id=module_id,
                     status="down",
-                    http_status=None,
                     detail=str(exc),
                     last_checked=time.monotonic(),
                 )
                 return
-            status_code = int(getattr(response, "status_code", 0))
-            if status_code == 200 or 200 <= status_code < 300:
-                status = "ok"
-            elif status_code == 503:
-                status = "degraded"
-            else:
-                status = "down"
+            code = int(getattr(response, "status_code", 0))
+            status = "ok" if 200 <= code < 300 else ("degraded" if code == 503 else "down")
             try:
                 detail = response.json()
             except Exception:
@@ -99,7 +83,7 @@ class HealthPoller:
             self._health[module_id] = ModuleHealth(
                 module_id=module_id,
                 status=status,
-                http_status=status_code,
+                http_status=code,
                 detail=detail,
                 last_checked=time.monotonic(),
             )

@@ -101,17 +101,6 @@ class ModuleRouter:
         self._caps_cache[module_id] = data
         return data
 
-    def module_for_capability(self, capability: str) -> str | None:
-        for record in self.registry.enabled():
-            caps = self._caps_cache.get(record.id)
-            if caps is None:
-                continue
-            for cap in caps.get("capabilities", []) if isinstance(caps, dict) else []:
-                name = cap.get("name") if isinstance(cap, dict) else cap
-                if name == capability:
-                    return record.id
-        return None
-
     async def execute(
         self,
         module_id: str,
@@ -181,9 +170,3 @@ class ModuleRouter:
             raise ModuleCallError("invalid response") from exc
         result: dict[str, Any] = raw if isinstance(raw, dict) else {}
         return result
-
-    def invalidate_caps(self, module_id: str | None = None) -> None:
-        if module_id is None:
-            self._caps_cache.clear()
-        else:
-            self._caps_cache.pop(module_id, None)

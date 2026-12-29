@@ -61,9 +61,7 @@ async def get_module(module_id: str, request: Request) -> dict[str, Any]:
 
 @router.get("/{module_id}/health")
 async def module_health(module_id: str, request: Request) -> dict[str, Any]:
-    poller = getattr(request.app.state, "module_health_poller", None)
-    if poller is None:
-        return {"module_id": module_id, "status": "unknown"}
+    poller = request.app.state.module_health_poller
     h = poller.status(module_id)
     return {
         "module_id": h.module_id,
@@ -76,9 +74,7 @@ async def module_health(module_id: str, request: Request) -> dict[str, Any]:
 
 @router.get("/{module_id}/capabilities")
 async def module_capabilities(module_id: str, request: Request) -> dict[str, Any]:
-    r = getattr(request.app.state, "module_router", None)
-    if r is None:
-        return {"module_id": module_id, "capabilities": []}
+    r = request.app.state.module_router
     try:
         data = await r.capabilities(module_id)
     except Exception as exc:

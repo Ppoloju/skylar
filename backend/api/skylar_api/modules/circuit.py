@@ -13,9 +13,8 @@ State is kept in memory per module id.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
 
 
 class CircuitState(StrEnum):
@@ -33,7 +32,6 @@ class CircuitBreaker:
     state: CircuitState = CircuitState.CLOSED
     failures: int = 0
     opened_at: float = 0.0
-    _lock_time: float = field(default=0.0, repr=False)
 
     def allow_request(self, now: float | None = None) -> bool:
         """Return True when a call may be attempted."""
@@ -63,18 +61,6 @@ class CircuitBreaker:
         if self.failures >= self.failure_threshold:
             self.state = CircuitState.OPEN
             self.opened_at = now
-
-    def reset(self) -> None:
-        self.state = CircuitState.CLOSED
-        self.failures = 0
-        self.opened_at = 0.0
-
-    def snapshot(self) -> dict[str, Any]:
-        return {
-            "state": self.state.value,
-            "failures": self.failures,
-            "opened_at": self.opened_at,
-        }
 
 
 class CircuitBreakerRegistry:
