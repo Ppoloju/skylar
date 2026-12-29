@@ -36,6 +36,13 @@ async def list_modules(request: Request) -> dict[str, Any]:
     return {"modules": items}
 
 
+@router.get("/capabilities")
+async def capability_index(request: Request) -> dict[str, Any]:
+    r = request.app.state.module_router
+    index = await r.refresh_index()
+    return {"index": index}
+
+
 @router.get("/{module_id}")
 async def get_module(module_id: str, request: Request) -> dict[str, Any]:
     reg = _registry(request)
@@ -80,13 +87,6 @@ async def module_capabilities(module_id: str, request: Request) -> dict[str, Any
     except Exception as exc:
         return {"module_id": module_id, "error": str(exc), "capabilities": []}
     return {"module_id": module_id, "capabilities": data}
-
-
-@router.get("/capabilities")
-async def capability_index(request: Request) -> dict[str, Any]:
-    r = request.app.state.module_router
-    index = await r.refresh_index()
-    return {"index": index}
 
 
 @router.post("/{module_id}/cancel/{task_id}")

@@ -257,3 +257,23 @@ def test_registry_api_list_empty(
     health = client.get("/api/modules/unknown/health")
     assert health.status_code == 200
     assert health.json()["status"] == "unknown"
+
+
+def test_capability_index_route_not_shadowed(
+    settings_factory: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pathlib
+
+    path = pathlib.Path(tmp_path) / "modules.yaml"
+    path.write_text("version: 1\nmodules: []\n", encoding="utf-8")
+    monkeypatch.setattr("skylar_api.modules.registry.REGISTRY_PATH", path)
+    monkeypatch.setenv("SKYLAR_HOME", str(tmp_path))
+    settings = settings_factory()
+    import asyncio as _a
+
+    _a.run(prepare_database(settings.db_url))
+    app = create_app(settings)
+    client = TestClient(app, headers=AUTH)
+    response = client.get("/api/modules/capabilities")
+    assert response.status_code == 200
+    assert "index" in response.json()
