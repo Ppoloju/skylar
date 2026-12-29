@@ -7,6 +7,7 @@ breaker, then calls ``POST /v1/execute``.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import inspect
 import uuid
@@ -220,32 +221,46 @@ class ModuleRouter:
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
         owns = self.client is None
-        client = (
-            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
-        )
-        try:
-            response = await client.post(
-                record.base_url.rstrip("/") + "/v1/execute",
-                json=payload,
-                headers=headers,
-                timeout=self.timeout_s,
+        max_attempts = max(1, int(getattr(record.limits, "max_retries", 1)) + 1)
+        response = None
+        for attempt in range(max_attempts):
+            client = (
+                self.client
+                if self.client is not None
+                else httpx.AsyncClient(timeout=self.timeout_s)
             )
-        except Exception as exc:
+            try:
+                response = await client.post(
+                    record.base_url.rstrip("/") + "/v1/execute",
+                    json=payload,
+                    headers=headers,
+                    timeout=self.timeout_s,
+                )
+            except Exception as exc:
+                if owns and hasattr(client, "aclose"):
+                    await client.aclose()
+                if attempt + 1 < max_attempts:
+                    await asyncio.sleep(0.2 * (2**attempt))
+                    continue
+                breaker.record_failure()
+                raise ModuleCallError(f"module unreachable: {exc}") from exc
             if owns and hasattr(client, "aclose"):
                 await client.aclose()
-            breaker.record_failure()
-            raise ModuleCallError(f"module unreachable: {exc}") from exc
-        if owns and hasattr(client, "aclose"):
-            await client.aclose()
-        status_code = int(getattr(response, "status_code", 0))
-        if status_code >= 400:
-            breaker.record_failure()
-            try:
-                detail = response.json()
-            except Exception:
-                detail = getattr(response, "text", "")
-            raise ModuleCallError(f"module error {status_code}: {detail}")
+            status_code = int(getattr(response, "status_code", 0))
+            if status_code >= 500 and attempt + 1 < max_attempts:
+                await asyncio.sleep(0.2 * (2**attempt))
+                continue
+            if status_code >= 400:
+                breaker.record_failure()
+                try:
+                    detail = response.json()
+                except Exception:
+                    detail = getattr(response, "text", "")
+                raise ModuleCallError(f"module error {status_code}: {detail}")
+            break
         breaker.record_success()
+        if response is None:
+            raise ModuleCallError("invalid response")
         try:
             raw = response.json()
         except Exception as exc:
