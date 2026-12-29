@@ -101,6 +101,7 @@ class ModuleRecord:
     auth: ModuleAuth
     permissions: ModulePermissions
     limits: ModuleLimits
+    depends_on: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -329,6 +330,7 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
             "auth",
             "permissions",
             "limits",
+            "depends_on",
         },
         path,
     )
@@ -370,6 +372,7 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
         f"{path}.permissions",
     )
     limits = _parse_limits(_mapping(data.get("limits", {}), f"{path}.limits"), f"{path}.limits")
+    depends_on = _string_list(data, "depends_on", path)
     return ModuleRecord(
         id=module_id,
         repo=_text(data, "repo", path),
@@ -382,6 +385,7 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
         auth=auth,
         permissions=permissions,
         limits=limits,
+        depends_on=depends_on,
     )
 
 

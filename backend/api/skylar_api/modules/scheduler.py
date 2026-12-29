@@ -42,13 +42,35 @@ class ModuleScheduler:
         process = self.processes.get(module_id)
         return process is not None and getattr(process, "poll", lambda: 1)() is None
 
+    def _ordered_records(self, include_on_demand: bool) -> list[ModuleRecord]:
+        enabled = [r for r in self.registry.enabled() if r.start is not None]
+        if not include_on_demand:
+            enabled = [r for r in enabled if not getattr(r.start, "on_demand", True)]
+        by_id = {r.id: r for r in enabled}
+        # Topological sort by depends_on.
+        ordered: list[ModuleRecord] = []
+        visited: set[str] = set()
+        visiting: set[str] = set()
+
+        def visit(rid: str) -> None:
+            if rid in visited or rid not in by_id:
+                return
+            if rid in visiting:
+                return
+            visiting.add(rid)
+            for dep in by_id[rid].depends_on:
+                visit(dep)
+            visiting.discard(rid)
+            visited.add(rid)
+            ordered.append(by_id[rid])
+
+        for r in enabled:
+            visit(r.id)
+        return ordered
+
     def start_all(self, *, include_on_demand: bool = True) -> list[str]:
         started: list[str] = []
-        for record in self.registry.enabled():
-            if record.start is None:
-                continue
-            if not include_on_demand and getattr(record.start, "on_demand", True):
-                continue
+        for record in self._ordered_records(include_on_demand):
             if self.is_running(record.id):
                 continue
             try:
@@ -69,6 +91,8 @@ class ModuleScheduler:
         record = self._record(module_id)
         if record is None or record.start is None or not record.enabled:
             return False
+        for dep in record.depends_on:
+            await self.ensure_started(dep)
         try:
             process = _runtime.start_module(record, token_dir=self.token_dir)
         except ModuleProcessError as error:
