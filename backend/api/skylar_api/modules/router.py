@@ -23,11 +23,15 @@ from skylar_api.modules.health import HealthPoller
 from skylar_api.modules.idempotency import IdempotencyStore
 from skylar_api.modules.registry import ModuleRecord, ModuleRegistry
 
-__all__ = ["ModuleCallError", "ModuleRouter"]
+__all__ = ["ModuleCallError", "ModuleRouter", "ModuleUnavailableError"]
 
 
 class ModuleCallError(RuntimeError):
     """Raised when a module call fails."""
+
+
+class ModuleUnavailableError(ModuleCallError):
+    """Raised when a module is unavailable and may be replaced by a fallback."""
 
 
 class ModuleRouter:
@@ -252,14 +256,9 @@ class ModuleRouter:
                 m["calls"] += 1
                 m["total_latency_ms"] += (time.monotonic() - started) * 1000
                 last_error = exc
-                text = str(exc).lower()
-                availability = (
-                    "unreachable" in text
-                    or "circuit open" in text
-                    or "module down" in text
-                    or "module disabled" in text
-                )
-                if not availability or index + 1 >= len(candidates):
+                is_unavailable = isinstance(exc, ModuleUnavailableError)
+                no_fallback = (not is_unavailable) or (index + 1 >= len(candidates))
+                if not allow_degraded and no_fallback:
                     raise
                 continue
         if last_error is not None:
@@ -285,7 +284,7 @@ class ModuleRouter:
         if record is None:
             raise ModuleCallError(f"unknown module: {module_id}")
         if not record.enabled:
-            raise ModuleCallError(f"module disabled: {module_id}")
+            raise ModuleUnavailableError(f"module disabled: {module_id}")
         if self.scheduler is not None:
             await self.scheduler.ensure_started(module_id)
             self.scheduler.touch(module_id)
@@ -295,11 +294,11 @@ class ModuleRouter:
                 raise ModuleCallError(f"rate limited: {module_id}")
         breaker = self.circuit(module_id)
         if not breaker.allow_request():
-            raise ModuleCallError(f"circuit open for module: {module_id}")
+            raise ModuleUnavailableError(f"circuit open for module: {module_id}")
         if self.health is not None:
             h = self.health.status(module_id)
             if h.status == "down":
-                raise ModuleCallError(f"module down: {module_id}")
+                raise ModuleUnavailableError(f"module down: {module_id}")
         token = self._token_for(module_id)
         payload: dict[str, Any] = {
             "request_id": request_id or str(uuid.uuid4()),
@@ -341,7 +340,7 @@ class ModuleRouter:
                     await asyncio.sleep(0.2 * (2**attempt))
                     continue
                 breaker.record_failure()
-                raise ModuleCallError(f"module unreachable: {exc}") from exc
+                raise ModuleUnavailableError(f"module unreachable: {exc}") from exc
             if owns and hasattr(client, "aclose"):
                 await client.aclose()
             status_code = int(getattr(response, "status_code", 0))
@@ -354,7 +353,8 @@ class ModuleRouter:
                     detail = response.json()
                 except Exception:
                     detail = getattr(response, "text", "")
-                raise ModuleCallError(f"module error {status_code}: {detail}")
+                exc_cls = ModuleUnavailableError if status_code >= 500 else ModuleCallError
+                raise exc_cls(f"module error {status_code}: {detail}")
             break
         breaker.record_success()
         if response is None:
