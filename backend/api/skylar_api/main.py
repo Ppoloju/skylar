@@ -2310,6 +2310,10 @@ def create_app(
     app.include_router(api)
     module_router_deps = [Depends(require_token), Depends(general_limit)]
     app.include_router(module_api_router, dependencies=module_router_deps)
+    if os.environ.get("SKYLAR_ENABLE_MCP") == "1":
+        from skylar_api.mcp import router as mcp_router
+
+        app.include_router(mcp_router, dependencies=module_router_deps)
 
     @app.get("/")
     def index() -> FileResponse:
