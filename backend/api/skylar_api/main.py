@@ -786,7 +786,6 @@ def create_app(
     app.state.module_router = module_router
     app.state.heavy_guard = heavy_guard
     app.state.idempotency_store = idempotency_store
-    app.state.module_rate_limiters = module_rate_limiters
     app.state.module_tokens = module_tokens
     app.state.provider = engine
     app.state.voice = speech
