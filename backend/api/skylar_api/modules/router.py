@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from core.module_tokens import read_runtime_token
+from skylar_api.limits import RateLimiter
 from skylar_api.modules.circuit import CircuitBreaker, CircuitBreakerRegistry
 from skylar_api.modules.health import HealthPoller
 from skylar_api.modules.idempotency import IdempotencyStore
@@ -36,6 +37,7 @@ class ModuleRouter:
         health: HealthPoller | None = None,
         scheduler: Any = None,
         idempotency: IdempotencyStore | None = None,
+        rate_limiters: dict[str, RateLimiter] | None = None,
         audit: Any = None,
         circuits: CircuitBreakerRegistry | None = None,
         timeout_s: float = 30.0,
@@ -47,6 +49,7 @@ class ModuleRouter:
         self.health = health
         self.scheduler = scheduler
         self.idempotency = idempotency
+        self.rate_limiters = rate_limiters
         self.audit = audit
         self.circuits = circuits or CircuitBreakerRegistry()
         self._index: dict[str, list[str]] = {}
@@ -184,6 +187,10 @@ class ModuleRouter:
         if self.scheduler is not None:
             await self.scheduler.ensure_started(module_id)
             self.scheduler.touch(module_id)
+        if self.rate_limiters is not None:
+            limiter = self.rate_limiters.get(module_id)
+            if limiter is not None and limiter.retry_after(module_id) > 0:
+                raise ModuleCallError(f"rate limited: {module_id}")
         breaker = self.circuit(module_id)
         if not breaker.allow_request():
             raise ModuleCallError(f"circuit open for module: {module_id}")

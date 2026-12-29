@@ -530,6 +530,9 @@ def create_app(
     )
     module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
     idempotency_store = IdempotencyStore()
+    module_rate_limiters = {
+        m.id: RateLimiter(settings.rate_limit_per_minute) for m in module_registry.enabled()
+    }
 
     async def _module_audit(module_id: str, capability: str, state: str) -> None:
         await db.add_audit_event(
@@ -545,13 +548,11 @@ def create_app(
         health=module_health_poller,
         scheduler=module_scheduler,
         idempotency=idempotency_store,
+        rate_limiters=module_rate_limiters,
         audit=_module_audit,
         timeout_s=30.0,
     )
     heavy_guard = HeavyWorkloadGuard(max_concurrent=1, queue_size=2)
-    module_rate_limiters = {
-        m.id: RateLimiter(settings.rate_limit_per_minute) for m in module_registry.enabled()
-    }
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
