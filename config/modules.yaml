@@ -1,0 +1,4 @@
+# Live module registry. Empty until a module passes Stage C and Stage D.
+# Copy entries from modules.yaml.example and fill token_hash and paths.
+version: 1
+modules: []

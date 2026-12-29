@@ -82,8 +82,11 @@ from skylar_api.errors import APIError, error_body, install_error_handlers
 from skylar_api.headers import SecurityHeaders
 from skylar_api.limits import BodySizeLimit, RateLimiter
 from skylar_api.models import DeviceTokenRow
+from skylar_api.modules.api import router as module_api_router
 from skylar_api.modules.authorization import ModuleScopeDenied, authorize_module_scope
+from skylar_api.modules.health import HealthPoller
 from skylar_api.modules.registry import ModuleRegistryError, load_registry
+from skylar_api.modules.router import ModuleRouter
 from skylar_api.modules.runtime import ModuleProcesses
 from skylar_api.modules.tokens import ModuleTokenService
 from skylar_api.runs import KillSwitch, RunRegistry
@@ -521,6 +524,13 @@ def create_app(
     except ModuleRegistryError as error:
         raise ConfigError(f"invalid module registry: {error}") from error
     module_processes = ModuleProcesses(module_registry, settings.module_token_dir)
+    module_health_poller = HealthPoller(module_registry, interval_s=30.0, timeout_s=5.0)
+    module_router = ModuleRouter(
+        module_registry,
+        token_dir=settings.module_token_dir,
+        health=module_health_poller,
+        timeout_s=30.0,
+    )
     system_prompt = load_prompt("chat")
     db = Database(settings.db_url)
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
@@ -630,6 +640,7 @@ def create_app(
         if saved is not None:
             _select_model(engine, *saved)
         module_processes.start_enabled()
+        module_health_poller.start()
         # Warn early when an enabled module reports a different version.
         adapter = M12Adapter(settings=settings, max_retries=settings.m12_max_retries)
         if adapter.enabled:
@@ -639,6 +650,7 @@ def create_app(
                 if version != "0.1.0":
                     log.warning("m12 module version mismatch: %s (expected 0.1.0)", version)
         yield
+        await module_health_poller.stop()
         module_processes.stop_all()
         # The resident Piper worker is a child process; it must not outlive the app.
         close_voice = getattr(speech.tts, "close", None) if speech is not None else None
@@ -746,6 +758,8 @@ def create_app(
     app.state.db = db
     app.state.module_registry = module_registry
     app.state.module_processes = module_processes
+    app.state.module_health_poller = module_health_poller
+    app.state.module_router = module_router
     app.state.module_tokens = module_tokens
     app.state.provider = engine
     app.state.voice = speech
@@ -2267,6 +2281,8 @@ def create_app(
         )
 
     app.include_router(api)
+    module_router_deps = [Depends(require_token), Depends(general_limit)]
+    app.include_router(module_api_router, dependencies=module_router_deps)
 
     @app.get("/")
     def index() -> FileResponse:

@@ -1,0 +1,189 @@
+"""Generic router that sends a capability call to the right module.
+
+Unlike the hand-written E03 and M12 adapters, this router works from the
+registry alone: it looks up the module record, checks its health and circuit
+breaker, then calls ``POST /v1/execute``.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import httpx
+
+from core.module_tokens import read_runtime_token
+from skylar_api.modules.circuit import CircuitBreaker, CircuitBreakerRegistry
+from skylar_api.modules.health import HealthPoller
+from skylar_api.modules.registry import ModuleRecord, ModuleRegistry
+
+__all__ = ["ModuleCallError", "ModuleRouter"]
+
+
+class ModuleCallError(RuntimeError):
+    """Raised when a module call fails."""
+
+
+class ModuleRouter:
+    def __init__(
+        self,
+        registry: ModuleRegistry,
+        *,
+        token_dir: Any = None,
+        health: HealthPoller | None = None,
+        circuits: CircuitBreakerRegistry | None = None,
+        timeout_s: float = 30.0,
+        client: Any | None = None,
+        token: str | None = None,
+    ) -> None:
+        self.registry = registry
+        self.token_dir = token_dir
+        self.health = health
+        self.circuits = circuits or CircuitBreakerRegistry()
+        self.timeout_s = timeout_s
+        self.client = client
+        self.token = token
+        self._caps_cache: dict[str, dict[str, Any]] = {}
+
+    def _record(self, module_id: str) -> ModuleRecord | None:
+        return self.registry.get(module_id)
+
+    def _token_for(self, module_id: str) -> str:
+        if self.token is not None:
+            return self.token
+        if self.token_dir is not None:
+            try:
+                value = read_runtime_token(self.token_dir, module_id)
+                if value:
+                    return value
+            except Exception:
+                pass
+        record = self.registry.get(module_id)
+        if record is not None and record.auth.token_env:
+            import os
+
+            return os.environ.get(record.auth.token_env, "")
+        return ""
+
+    def circuit(self, module_id: str) -> CircuitBreaker:
+        return self.circuits.get(module_id)
+
+    async def capabilities(self, module_id: str) -> dict[str, Any]:
+        if module_id in self._caps_cache:
+            return self._caps_cache[module_id]
+        record = self._record(module_id)
+        if record is None:
+            raise ModuleCallError(f"unknown module: {module_id}")
+        token = self._token_for(module_id)
+        owns = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            response = await client.get(
+                record.base_url.rstrip("/") + "/capabilities",
+                headers={"Authorization": f"Bearer {token}"} if token else {},
+                timeout=self.timeout_s,
+            )
+        except Exception as exc:
+            if owns and hasattr(client, "aclose"):
+                await client.aclose()
+            raise ModuleCallError(f"module unreachable: {exc}") from exc
+        if owns and hasattr(client, "aclose"):
+            await client.aclose()
+        if int(getattr(response, "status_code", 0)) >= 400:
+            raise ModuleCallError(f"capabilities failed: {response.status_code}")
+        try:
+            raw = response.json()
+        except Exception as exc:
+            raise ModuleCallError("invalid capabilities response") from exc
+        data: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        self._caps_cache[module_id] = data
+        return data
+
+    def module_for_capability(self, capability: str) -> str | None:
+        for record in self.registry.enabled():
+            caps = self._caps_cache.get(record.id)
+            if caps is None:
+                continue
+            for cap in caps.get("capabilities", []) if isinstance(caps, dict) else []:
+                name = cap.get("name") if isinstance(cap, dict) else cap
+                if name == capability:
+                    return record.id
+        return None
+
+    async def execute(
+        self,
+        module_id: str,
+        capability: str,
+        input: dict[str, Any] | None = None,
+        *,
+        mode: str = "sync",
+        request_id: str | None = None,
+        idempotency_key: str | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        record = self._record(module_id)
+        if record is None:
+            raise ModuleCallError(f"unknown module: {module_id}")
+        if not record.enabled:
+            raise ModuleCallError(f"module disabled: {module_id}")
+        breaker = self.circuit(module_id)
+        if not breaker.allow_request():
+            raise ModuleCallError(f"circuit open for module: {module_id}")
+        if self.health is not None:
+            h = self.health.status(module_id)
+            if h.status == "down":
+                raise ModuleCallError(f"module down: {module_id}")
+        token = self._token_for(module_id)
+        payload: dict[str, Any] = {
+            "request_id": request_id or str(uuid.uuid4()),
+            "capability": capability,
+            "input": dict(input or {}),
+            "mode": mode,
+        }
+        if context is not None:
+            payload["context"] = dict(context)
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if idempotency_key:
+            headers["Idempotency-Key"] = idempotency_key
+        owns = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            response = await client.post(
+                record.base_url.rstrip("/") + "/v1/execute",
+                json=payload,
+                headers=headers,
+                timeout=self.timeout_s,
+            )
+        except Exception as exc:
+            if owns and hasattr(client, "aclose"):
+                await client.aclose()
+            breaker.record_failure()
+            raise ModuleCallError(f"module unreachable: {exc}") from exc
+        if owns and hasattr(client, "aclose"):
+            await client.aclose()
+        status_code = int(getattr(response, "status_code", 0))
+        if status_code >= 400:
+            breaker.record_failure()
+            try:
+                detail = response.json()
+            except Exception:
+                detail = getattr(response, "text", "")
+            raise ModuleCallError(f"module error {status_code}: {detail}")
+        breaker.record_success()
+        try:
+            raw = response.json()
+        except Exception as exc:
+            breaker.record_failure()
+            raise ModuleCallError("invalid response") from exc
+        result: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        return result
+
+    def invalidate_caps(self, module_id: str | None = None) -> None:
+        if module_id is None:
+            self._caps_cache.clear()
+        else:
+            self._caps_cache.pop(module_id, None)
