@@ -3018,6 +3018,57 @@
         "summary": "Module M12 Task Cancel"
       }
     },
+    "/api/modules/metrics": {
+      "get": {
+        "operationId": "module_metrics_api_modules_metrics_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Module Metrics Api Modules Metrics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module Metrics",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
     "/api/modules/tokens": {
       "get": {
         "description": "Module token metadata, newest first; hashes and plain tokens stay hidden.",

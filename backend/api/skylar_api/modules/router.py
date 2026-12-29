@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import inspect
+import time
 import uuid
 from typing import Any
 
@@ -52,6 +53,7 @@ class ModuleRouter:
         self.idempotency = idempotency
         self.rate_limiters = rate_limiters
         self.audit = audit
+        self._metrics: dict[str, dict[str, float]] = {}
         self.circuits = circuits or CircuitBreakerRegistry()
         self._index: dict[str, list[str]] = {}
         self.timeout_s = timeout_s
@@ -169,6 +171,26 @@ class ModuleRouter:
         self._caps_cache[module_id] = data
         return data
 
+    def _metric(self, module_id: str) -> dict[str, float]:
+        if module_id not in self._metrics:
+            self._metrics[module_id] = {
+                "calls": 0.0,
+                "errors": 0.0,
+                "total_latency_ms": 0.0,
+            }
+        return self._metrics[module_id]
+
+    def metrics(self) -> dict[str, dict[str, float]]:
+        out: dict[str, dict[str, float]] = {}
+        for mid, m in self._metrics.items():
+            calls = m["calls"]
+            out[mid] = {
+                "calls": calls,
+                "errors": m["errors"],
+                "avg_latency_ms": (m["total_latency_ms"] / calls) if calls else 0.0,
+            }
+        return out
+
     async def execute(
         self,
         module_id: str,
@@ -186,20 +208,31 @@ class ModuleRouter:
                 await self.refresh_index()
         primary_record = self._record(module_id)
         if primary_record is None:
-            return await self._execute_one(
-                module_id,
-                capability,
-                input,
-                mode=mode,
-                request_id=request_id,
-                idempotency_key=idempotency_key,
-                context=context,
-            )
+            started = time.monotonic()
+            try:
+                result = await self._execute_one(
+                    module_id,
+                    capability,
+                    input,
+                    mode=mode,
+                    request_id=request_id,
+                    idempotency_key=idempotency_key,
+                    context=context,
+                )
+            except ModuleCallError:
+                self._metric(module_id)["errors"] += 1
+                self._metric(module_id)["calls"] += 1
+                self._metric(module_id)["total_latency_ms"] += (time.monotonic() - started) * 1000
+                raise
+            self._metric(module_id)["calls"] += 1
+            self._metric(module_id)["total_latency_ms"] += (time.monotonic() - started) * 1000
+            return result
         candidates = [module_id] + [p for p in self.providers(capability) if p != module_id]
         last_error: ModuleCallError | None = None
         for index, candidate in enumerate(candidates):
+            started = time.monotonic()
             try:
-                return await self._execute_one(
+                result = await self._execute_one(
                     candidate,
                     capability,
                     input,
@@ -208,7 +241,15 @@ class ModuleRouter:
                     idempotency_key=idempotency_key if index == 0 else None,
                     context=context,
                 )
+                m = self._metric(candidate)
+                m["calls"] += 1
+                m["total_latency_ms"] += (time.monotonic() - started) * 1000
+                return result
             except ModuleCallError as exc:
+                m = self._metric(candidate)
+                m["errors"] += 1
+                m["calls"] += 1
+                m["total_latency_ms"] += (time.monotonic() - started) * 1000
                 last_error = exc
                 text = str(exc).lower()
                 availability = (

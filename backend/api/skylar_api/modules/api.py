@@ -37,6 +37,12 @@ async def list_modules(request: Request) -> dict[str, Any]:
     return {"modules": items}
 
 
+@router.get("/metrics")
+async def module_metrics(request: Request) -> dict[str, Any]:
+    r = request.app.state.module_router
+    return {"metrics": r.metrics()}
+
+
 @router.get("/capabilities")
 async def capability_index(request: Request) -> dict[str, Any]:
     r = request.app.state.module_router
