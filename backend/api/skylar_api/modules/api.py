@@ -6,7 +6,8 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
-from skylar_api.modules.registry import ModuleRegistry
+from skylar_api import __version__
+from skylar_api.modules.registry import ModuleRegistry, contract_satisfied
 
 router = APIRouter(prefix="/api/modules", tags=["modules"])
 
@@ -58,6 +59,7 @@ async def get_module(module_id: str, request: Request) -> dict[str, Any]:
         "transport": record.transport,
         "base_url": record.base_url,
         "scopes": list(record.auth.scopes),
+        "compatible": contract_satisfied(record.contract, __version__),
         "limits": {
             "timeout_s": record.limits.timeout_s,
             "max_retries": record.limits.max_retries,
@@ -70,12 +72,18 @@ async def get_module(module_id: str, request: Request) -> dict[str, Any]:
 async def module_health(module_id: str, request: Request) -> dict[str, Any]:
     poller = request.app.state.module_health_poller
     h = poller.status(module_id)
+    reg = _registry(request)
+    record = reg.get(module_id)
+    compatible = None
+    if record is not None:
+        compatible = contract_satisfied(record.contract, __version__)
     return {
         "module_id": h.module_id,
         "status": h.status,
         "http_status": h.http_status,
         "detail": h.detail,
         "last_checked": h.last_checked,
+        "compatible": compatible,
     }
 
 

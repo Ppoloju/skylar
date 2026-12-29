@@ -424,3 +424,48 @@ def load_registry(path: Path | None = None, *, skylar_home: Path | None = None) 
         seen.add(record.id)
         modules.append(record)
     return ModuleRegistry(version=1, modules=tuple(modules))
+
+
+def _version_tuple(value: str) -> tuple[int, int, int]:
+    digits = ""
+    for ch in value.strip():
+        if ch.isdigit() or ch == ".":
+            digits += ch
+        else:
+            break
+    parts = ([*digits.split("."), "0", "0", "0"])[:3]
+    out: list[int] = []
+    for part in parts:
+        try:
+            out.append(int(part) if part else 0)
+        except ValueError:
+            out.append(0)
+    return (out[0], out[1], out[2])
+
+
+def contract_satisfied(contract: str, version: str) -> bool:
+    """Return True when version satisfies a contract like '>=1.0 <2.0'."""
+    v = _version_tuple(version)
+    for cond in contract.split():
+        cond = cond.strip()
+        if not cond:
+            continue
+        if cond.startswith(">="):
+            if not (v >= _version_tuple(cond[2:])):
+                return False
+        elif cond.startswith("<="):
+            if not (v <= _version_tuple(cond[2:])):
+                return False
+        elif cond.startswith(">"):
+            if not (v > _version_tuple(cond[1:])):
+                return False
+        elif cond.startswith("<"):
+            if not (v < _version_tuple(cond[1:])):
+                return False
+        elif cond.startswith("=="):
+            if v != _version_tuple(cond[2:]):
+                return False
+        else:
+            if v != _version_tuple(cond):
+                return False
+    return True
