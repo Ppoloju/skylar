@@ -17,7 +17,7 @@ test("the analyser hears a playing tone and shuts on silence", async ({ page }) 
 
   // The mouth opens: the analyser reports real loudness from the playing clip.
   await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
-  expect(await frames(page)).toBeGreaterThan(5);
+  await expect.poll(() => frames(page), { timeout: 10_000 }).toBeGreaterThan(5);
 
   // The clip ends, the analyser closes the mouth again.
   await expect
