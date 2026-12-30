@@ -55,15 +55,16 @@ Central thin adapter + registry pin + scoped token + feature flag (default off) 
 - Local clone: `modules/skylar-module-software-engineering/`
 
 ## Implementation status
-**IMPLEMENTED** as an independent module v0.1.0 (contract v1.0.0) with a thin central adapter. Not registered in a live `config/modules.yaml` and not a Git submodule.
+**IMPLEMENTED** as an independent module v0.1.0 (contract v1.0.0) with a thin central adapter. No live `config/modules.yaml` record yet; not a Git submodule.
 
 ## Verification status
 Module checks passed (ruff, format, mypy, pytest — 100 tests) in the 2026-12-26 audit; central adapter/routes/view and browser stream tests exist (real-module stream test needs env flags).
 
 ## Remaining work
-- No `.gitmodules`/live registry; optional adapters depend on installed tools; several scanner/language limits documented.
+- Add an enabled `m12` record in `config/modules.yaml` with a token hash and a checkout at `${SKYLAR_HOME}/modules/m12`.
+- No `.gitmodules`; optional adapters depend on installed tools; several scanner/language limits documented.
 - Remaining DevPilot roadmap breadth (not all 18 planned capability areas).
-- Create repository integration registration only with approval.
+- Register the submodule only with approval.
 
 ## Traceability
 - Lifecycle stage: Implementation → Modules and Integration (`docs/08-modules-and-integration/`)

@@ -7,12 +7,20 @@ pytest puts this folder on the path for test modules.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from core.errors import ProviderError
 from core.types import Message
 from llm.types import Completion
 from research.search import SearchResult
 from skylar_api.db import Database
+from skylar_api.modules.registry import (
+    ModuleAuth,
+    ModuleLimits,
+    ModulePermissions,
+    ModuleRecord,
+    ModuleRegistry,
+)
 
 # Long enough to pass the setting's minimum length, like a real token.
 TOKEN = "test-token-0123456789abcdef0123"
@@ -44,6 +52,67 @@ async def prepare_database(url: str) -> None:
         _prepared.add(url)
     await database.create_schema()
     await database.dispose()
+
+
+class FakeResponse:
+    """A minimal HTTP response with a status code and a JSON payload."""
+
+    def __init__(self, status_code: int, payload: Any = None) -> None:
+        self.status_code = status_code
+        self._payload = payload
+
+    def json(self) -> Any:
+        return self._payload
+
+
+class FakeClient:
+    """A module HTTP client that answers from a URL map and records calls."""
+
+    def __init__(self, responses: dict[str, FakeResponse] | None = None) -> None:
+        self.responses = responses or {}
+        self.calls: list[str] = []
+
+    async def get(self, url: str, **kwargs: Any) -> FakeResponse:
+        self.calls.append(url)
+        return self.responses.get(url, FakeResponse(404))
+
+    async def post(self, url: str, **kwargs: Any) -> FakeResponse:
+        self.calls.append(url)
+        return self.responses.get(url, FakeResponse(404))
+
+    async def aclose(self) -> None:
+        return None
+
+
+def module_record(
+    module_id: str,
+    base_url: str,
+    *,
+    enabled: bool = True,
+    timeout_s: float = 30.0,
+    max_retries: int = 1,
+) -> ModuleRecord:
+    """Build one HTTP module record with test defaults."""
+
+    return ModuleRecord(
+        id=module_id,
+        repo="r",
+        version="0.1.0",
+        contract=">=1.0 <2.0",
+        enabled=enabled,
+        transport="http",
+        base_url=base_url,
+        start=None,
+        auth=ModuleAuth(token_env="T", token_hash="", scopes=()),
+        permissions=ModulePermissions(),
+        limits=ModuleLimits(timeout_s=timeout_s, max_retries=max_retries),
+    )
+
+
+def module_registry(*records: ModuleRecord) -> ModuleRegistry:
+    """Build a version 1 registry from the given records."""
+
+    return ModuleRegistry(version=1, modules=records)
 
 
 class FakeSearch:

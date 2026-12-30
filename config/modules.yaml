@@ -1,4 +1,10 @@
-# Live module registry. Empty until a module passes Stage C and Stage D.
-# Copy entries from modules.yaml.example and fill token_hash and paths.
+# Live module registry.
+# Empty by default: a registry record, even a disabled one, is the central
+# gateway policy for that module and denies calls until the record is enabled
+# with the right scopes. The two implemented modules are E03 (`llm`, port 8801)
+# and M12 (`m12`, port 8823); add a record from modules.yaml.example with
+# enabled: true and auth.token_hash set to their 64-character lowercase SHA-256
+# token hash to switch a module from the legacy feature-flag path to the
+# registry path. Keep plain tokens out of this file.
 version: 1
 modules: []

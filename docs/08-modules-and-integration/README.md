@@ -84,8 +84,10 @@ SentinelMind is **not** a separate module or repository. It is a mock-only resea
 - Contract v1.0.0 frozen 19 December 2026.
 - E03 and M12 are independent repositories with thin optional central adapters behind default-off flags.
 - Both are **untracked nested Git repositories**, not registered Git submodules; no `.gitmodules` exists. A registration proposal is in `MODULE_REPOSITORY_PLAN.md` §11.
-- Central registry loader, process helper, token rotation/revocation and gateway scope checks for enabled registry records exist. No live `config/modules.yaml`, health poller, on-demand scheduler, generic router or registry API exists.
-- Central chat still uses `backend/packages/llm`, not E03.
+- Central registry loader, process helper, token rotation/revocation and gateway scope checks for enabled registry records exist. `config/modules.yaml` is empty; adding an `llm` or `m12` record with `enabled: true` needs a token hash and a module checkout at `${SKYLAR_HOME}/modules/<id>`.
+- Health poller, on-demand scheduler with idle stop and dependency order, generic router with retry, fallback, capability index and circuit breakers, per-module rate limits, metrics, audit events and the registry API exist in `backend/api/skylar_api/modules/`.
+- Live loopback tests start both real modules and pass: module health, token rotation and revocation.
+- Central chat still uses `backend/packages/llm`, not E03 (ADR-028: E03 owns LLM routing; central code is the legacy fallback until Wave 2 parity).
 
 ## Module repository naming conflict
 

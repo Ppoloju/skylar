@@ -37,6 +37,14 @@ class ModuleScheduler:
         self.last_used: dict[str, float] = {}
         self._task: asyncio.Task[None] | None = None
         self._stop = asyncio.Event()
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    def _module_lock(self, module_id: str) -> asyncio.Lock:
+        lock = self._locks.get(module_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[module_id] = lock
+        return lock
 
     def _record(self, module_id: str) -> ModuleRecord | None:
         return self.registry.get(module_id)
@@ -114,17 +122,20 @@ class ModuleScheduler:
         record = self._record(module_id)
         if record is None or record.start is None or not record.enabled:
             return False
-        for dep in record.depends_on:
-            await self.ensure_started(dep)
-        try:
-            process = _runtime.start_module(record, token_dir=self.token_dir)
-        except ModuleProcessError as error:
-            log.warning("module did not start: %s", error, extra={"module_id": module_id})
-            return False
-        self.processes[module_id] = process
-        self.last_used[module_id] = time.monotonic()
-        log.info("module started on demand", extra={"module_id": module_id})
-        return True
+        async with self._module_lock(module_id):
+            if self.is_running(module_id):
+                return True
+            for dep in record.depends_on:
+                await self.ensure_started(dep)
+            try:
+                process = _runtime.start_module(record, token_dir=self.token_dir)
+            except ModuleProcessError as error:
+                log.warning("module did not start: %s", error, extra={"module_id": module_id})
+                return False
+            self.processes[module_id] = process
+            self.last_used[module_id] = time.monotonic()
+            log.info("module started on demand", extra={"module_id": module_id})
+            return True
 
     def touch(self, module_id: str) -> None:
         if module_id in self.processes:

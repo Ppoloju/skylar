@@ -50,7 +50,7 @@ FastAPI service (chat, memory, research, voice, agents, tools, audit)
 
 ## Architecture status
 
-**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks for enabled registry records and thin M12/E03 adapters exist. Live `config/modules.yaml`, health poller, on-demand scheduler, generic router and registry API are not built.
+**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks, thin M12/E03 adapters, health poller, on-demand scheduler, generic router with retry, fallback, circuit breakers and metrics, and the registry API exist. The E03 and M12 live loopback tests pass. Registering a module needs a token hash in `config/modules.yaml`; central chat still uses `backend/packages/llm`.
 
 ## Links
 

@@ -110,9 +110,37 @@ def test_scheduler_ensure_started_on_demand(
     assert started == ["m2"]
 
 
+def test_scheduler_concurrent_ensure_started_starts_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = _registry(tmp_path / "modules.yaml", [_module("m6", on_demand=True)])
+    monkeypatch.setenv("SKYLAR_HOME", str(tmp_path))
+    started: list[str] = []
+
+    def fake_start(record: Any, *, token_dir: Any) -> _FakeProcess:
+        del token_dir
+        started.append(record.id)
+        return _FakeProcess()
+
+    monkeypatch.setattr("skylar_api.modules.runtime.start_module", fake_start)
+    registry = load_registry(path, skylar_home=tmp_path)
+    scheduler = ModuleScheduler(registry, tmp_path, idle_check_s=10.0)
+    results = asyncio.run(_ensure_twice(scheduler, "m6"))
+    assert results == [True, True]
+    assert started == ["m6"]
+    assert scheduler.is_running("m6") is True
+
+
+async def _ensure_twice(scheduler: ModuleScheduler, module_id: str) -> list[bool]:
+    lock = scheduler._module_lock(module_id)
+    await lock.acquire()
+    tasks = [asyncio.create_task(scheduler.ensure_started(module_id)) for _ in range(2)]
+    await asyncio.sleep(0)
+    lock.release()
+    return list(await asyncio.gather(*tasks))
+
+
 def test_scheduler_stop_idle(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    path = _registry(tmp_path / "modules.yaml", [_module("m3", idle_stop_s=0)])
-    # idle_stop_s 0 disables idle stop; use 1 and age the last_used
     path = _registry(tmp_path / "modules.yaml", [_module("m3", idle_stop_s=1)])
     monkeypatch.setenv("SKYLAR_HOME", str(tmp_path))
 
@@ -160,14 +188,17 @@ def test_scheduler_run_loop_stops_idle(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     monkeypatch.setattr("skylar_api.modules.runtime.start_module", fake_start)
     registry = load_registry(path, skylar_home=tmp_path)
-    scheduler = ModuleScheduler(registry, tmp_path, idle_check_s=0.05)
+    scheduler = ModuleScheduler(registry, tmp_path, idle_check_s=0.01)
     scheduler.start_all()
     scheduler.last_used["m5"] = time.monotonic() - 10
-    asyncio.run(_run_briefly(scheduler))
+    asyncio.run(_run_until_stopped(scheduler, "m5"))
     assert scheduler.is_running("m5") is False
 
 
-async def _run_briefly(scheduler: ModuleScheduler) -> None:
+async def _run_until_stopped(scheduler: ModuleScheduler, module_id: str) -> None:
     scheduler.start()
-    await asyncio.sleep(0.2)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 2.0
+    while scheduler.is_running(module_id) and loop.time() < deadline:
+        await asyncio.sleep(0.01)
     await scheduler.stop()
