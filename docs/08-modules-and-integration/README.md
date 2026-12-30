@@ -75,8 +75,8 @@ SentinelMind is **not** a separate module or repository. It is a mock-only resea
 | Frozen contract v1.0.0 | [`contracts/modules/v1/CONTRACT.md`](../../contracts/modules/v1/CONTRACT.md) |
 | Registry example and notes | [`config/README.md`](../../config/README.md) |
 | Modules folder rule | [`modules/README.md`](../../modules/README.md) |
-| E03 module docs | [`modules/skylar-module-llm/README.md`](../../modules/skylar-module-llm/README.md) |
-| M12 module docs | [`modules/skylar-module-software-engineering/README.md`](../../modules/skylar-module-software-engineering/README.md) |
+| E03 module docs | [`modules/skylar-module-llm.md`](modules/skylar-module-llm.md) |
+| M12 module docs | [`modules/skylar-module-software-engineering.md`](modules/skylar-module-software-engineering.md) |
 | SentinelMind specification | [`modules/sentinelmind/README.md`](../../modules/sentinelmind/README.md) |
 
 ## Integration status (verified 2026-12-26/27)
