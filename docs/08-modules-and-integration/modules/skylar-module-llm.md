@@ -20,7 +20,7 @@ Provide local and optional cloud model providers, routing, fallback, budgets and
 
 ## Scope and responsibilities
 - Providers (fake, Ollama, optional cloud off by default), router with timeout/retry/fallback/budget, model catalogue, embedding runtime, usage reporting, batch/reset, prompt guard.
-- Ollama quality and speed: `MODULE_LLM_MODEL` defaults to `llama3.2:3b`, short plain prompts go to `MODULE_LLM_FAST_MODEL` (default `llama3.2:1b`) with fallback to the main model, and `MODULE_LLM_KEEP_ALIVE` (default `30m`) keeps the model loaded.
+- Ollama quality and speed: `MODULE_LLM_MODEL` defaults to `llama3.2:3b`, short plain prompts go to `MODULE_LLM_FAST_MODEL` (default `llama3.2:1b`) with fallback to the main model, `MODULE_LLM_KEEP_ALIVE` (default `30m`) keeps the model loaded, and `llm.complete` allows up to 60 s (`MODULE_LLM_TIMEOUT_S` default `60`).
 - Independent module exposes health, capabilities, streaming, routing, embeddings and token scopes.
 
 ## Requirements
