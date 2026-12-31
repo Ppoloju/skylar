@@ -21,6 +21,9 @@ def main() -> int:
             continue
         if "skylar-module-llm" in segs or "skylar-module-software-engineering" in segs:
             continue
+        # Local module checkouts at modules/<id> mirror the nested module repos.
+        if len(segs) >= 2 and segs[0] == "modules" and segs[1] in {"llm", "m12"}:
+            continue
         for f in files:
             if not f.endswith(".md"):
                 continue

@@ -9,11 +9,16 @@ empty legacy token placeholders and data directories live in
 `auth.scopes` list is checked at the gateway before the central adapter calls
 the module. The loader in `backend/api/skylar_api/modules/registry.py` reads
 this path when present and returns an empty registry when the file is absent.
-The live file has an empty `modules` list. The two implemented modules are
-`llm` (E03, port 8801) and `m12` (M12, port 8823); copy a record from
-`modules.yaml.example`, set `enabled: true`, fill `auth.token_hash` with the
-64-character lowercase SHA-256 digest of the module token, and point
-`working_dir` at an existing checkout under `${SKYLAR_HOME}/modules/<id>`.
+The live file has enabled records for the two implemented modules: `llm` (E03,
+port 8801) and `m12` (M12, port 8823). Each record has `enabled: true`, a
+64-character lowercase SHA-256 `auth.token_hash`, the capability scopes the
+gateway allows, a `start` block with `working_dir` and `env_file` under
+`${SKYLAR_HOME}/modules/<id>`, and limits. The matching plain token is kept
+only in the ignored runtime token file (`SKYLAR_MODULE_TOKEN_DIR`, default
+`backend/data/module-tokens/<id>.json`) and the module's ignored `.env` file
+holds its own settings and token hash. On this machine the checkouts
+`modules/llm` and `modules/m12` are directory junctions to the two nested module
+repositories. Copy a record from `modules.yaml.example` when adding a module.
 A registry record, even a disabled one, is the gateway policy for that module:
 calls are denied until the record is enabled and lists the exact scope.
 The loader accepts only `auth.token_hash` as a 64-character lowercase SHA-256

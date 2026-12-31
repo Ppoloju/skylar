@@ -124,7 +124,12 @@ def test_an_encrypted_backup_restores_the_memories_and_the_documents(tmp_path: P
     asyncio.run(_seed(source_db))
 
     folder = tmp_path / "backup"
-    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    manifest = script.backup(
+        folder,
+        database_url=_url(source_db),
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
 
     assert manifest["database"]["kind"] == "sqlite"
     assert manifest["database"]["file"] == "database.db.enc"
@@ -133,7 +138,12 @@ def test_an_encrypted_backup_restores_the_memories_and_the_documents(tmp_path: P
     assert script.verify(folder, PASSPHRASE) == manifest
 
     restored = tmp_path / "restored.db"
-    target = script.restore(folder, database_url=_url(restored), passphrase=PASSPHRASE)
+    target = script.restore(
+        folder,
+        database_url=_url(restored),
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
 
     assert target == restored
     memories, documents = asyncio.run(_read(restored))
@@ -148,7 +158,12 @@ def test_the_backup_folder_holds_no_readable_database(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    manifest = script.backup(
+        folder,
+        database_url=_url(source_db),
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
 
     assert not (folder / "database.db").exists()
     assert sorted(path.name for path in folder.iterdir()) == ["database.db.enc", script.MANIFEST]
@@ -179,12 +194,16 @@ def test_a_plain_copy_is_written_only_when_asked_for(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    manifest = script.backup(folder, database_url=_url(source_db), encrypt=False)
-
+    manifest = script.backup(
+        folder,
+        database_url=_url(source_db),
+        encrypt=False,
+        modules_root=tmp_path / "modules",
+    )
     assert manifest["database"]["cipher"] is None
     assert manifest["database"]["file"] == "database.db"
     restored = tmp_path / "restored.db"
-    script.restore(folder, database_url=_url(restored))
+    script.restore(folder, database_url=_url(restored), modules_root=tmp_path / "modules")
     memories, _ = asyncio.run(_read(restored))
     assert memories == ["Aurora ships in May."]
 
@@ -215,7 +234,12 @@ def test_a_changed_copy_fails_the_hash_check(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    manifest = script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    manifest = script.backup(
+        folder,
+        database_url=_url(source_db),
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
     (folder / manifest["database"]["file"]).write_bytes(b"not the same bytes")
 
     with pytest.raises(ValueError, match="sha256"):
@@ -229,15 +253,32 @@ def test_a_restore_will_not_overwrite_without_force(tmp_path: Path) -> None:
 
     asyncio.run(_seed(source_db))
     folder = tmp_path / "backup"
-    script.backup(folder, database_url=_url(source_db), passphrase=PASSPHRASE)
+    script.backup(
+        folder,
+        database_url=_url(source_db),
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
     existing = tmp_path / "existing.db"
     existing.write_bytes(b"keep me")
 
     with pytest.raises(FileExistsError, match="already exists"):
-        script.restore(folder, database_url=_url(existing), force=False, passphrase=PASSPHRASE)
+        script.restore(
+            folder,
+            database_url=_url(existing),
+            force=False,
+            passphrase=PASSPHRASE,
+            modules_root=tmp_path / "modules",
+        )
 
     assert existing.read_bytes() == b"keep me"
-    script.restore(folder, database_url=_url(existing), force=True, passphrase=PASSPHRASE)
+    script.restore(
+        folder,
+        database_url=_url(existing),
+        force=True,
+        passphrase=PASSPHRASE,
+        modules_root=tmp_path / "modules",
+    )
     memories, _ = asyncio.run(_read(existing))
     assert memories == ["Aurora ships in May."]
 

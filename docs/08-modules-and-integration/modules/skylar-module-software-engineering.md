@@ -44,7 +44,7 @@ Declares tools, risk levels, allowed hosts (default none), ports and heavy/light
 Read-only by default; no repository code execution unless optional pytest adapter is explicitly enabled; no full JS/TS AST; Go/Rust/Java/C#/Ruby/PHP get basic symbol extraction only; `contract.check` is a file checklist, not a live handshake. DevPilot is a subsystem inside M12, not a separate repository (D4).
 
 ## Configuration
-Own `.env.example` with names and safe defaults only; no secrets in Git; data under `${SKYLAR_HOME}/modules/<name>`.
+Own `.env.example` with names and safe defaults only; no secrets in Git; data under `${SKYLAR_HOME}/modules/m12`. `config/modules.yaml` has an enabled `m12` record with a token hash, all six capability scopes, a `start` block and the checkout `${SKYLAR_HOME}/modules/m12` (a local directory junction to `modules/skylar-module-software-engineering`; its ignored `.env` holds the module settings and matching token hash).
 
 ## Integration approach
 Central thin adapter + registry pin + scoped token + feature flag (default off) through Contract v1 when approved; no direct database or vault access; no duplicate ownership. Wave 1A (MVP) candidate (planning estimate).
@@ -55,13 +55,12 @@ Central thin adapter + registry pin + scoped token + feature flag (default off) 
 - Local clone: `modules/skylar-module-software-engineering/`
 
 ## Implementation status
-**IMPLEMENTED** as an independent module v0.1.0 (contract v1.0.0) with a thin central adapter. No live `config/modules.yaml` record yet; not a Git submodule.
+**IMPLEMENTED** as an independent module v0.1.0 (contract v1.0.0) with a thin central adapter. Enabled `config/modules.yaml` record exists; not a Git submodule.
 
 ## Verification status
 Module checks passed (ruff, format, mypy, pytest — 100 tests) in the 2026-12-26 audit; central adapter/routes/view and browser stream tests exist (real-module stream test needs env flags).
 
 ## Remaining work
-- Add an enabled `m12` record in `config/modules.yaml` with a token hash and a checkout at `${SKYLAR_HOME}/modules/m12`.
 - No `.gitmodules`; optional adapters depend on installed tools; several scanner/language limits documented.
 - Remaining DevPilot roadmap breadth (not all 18 planned capability areas).
 - Register the submodule only with approval.

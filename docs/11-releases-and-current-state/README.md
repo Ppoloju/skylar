@@ -10,13 +10,14 @@ This stage owns release history and the current verified state. Current status m
 | E03 `skylar-module-llm` | **Implemented** standalone repository v0.1.0, contract v1.0.0, with thin optional central adapter |
 | M12 `skylar-module-software-engineering` (DevPilot MVP) | **Implemented** standalone repository v0.1.0, contract v1.0.0, with thin optional central adapter |
 | Contract v1.0.0, token rotation/revocation, registry loader, process startup, gateway scope checks for enabled registry records | **Implemented** |
-| `config/modules.yaml` live records, health poller, on-demand scheduler, generic router, registry API | **Implemented**; registry file is empty and both modules still use the feature-flag path |
+| `config/modules.yaml` live records, health poller, on-demand scheduler, generic router, registry API | **Implemented**; `llm` and `m12` records are enabled with token hashes, scopes and checkouts under `${SKYLAR_HOME}/modules/<id>` |
 | GraphRAG, SentinelMind code, other 26 module repositories | **Planned** (SentinelMind is specification only) |
 | Android companion and Gate 12 real-phone check | **Open** |
 | Submodule registration for E03 and M12 | **Proposed; needs approval** |
 
 2026-12-30 checks: `skylar-module-llm` passed ruff, format, mypy and 113 tests; `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; central live loopback tests for module health, token rotation and revocation against both real modules passed (4 tests).
 2026-12-31 checks: `skylar-module-llm` passed ruff, format, mypy and 115 tests (60 s `llm.complete` timeout, fast model routing); `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; all three repository CI workflows passed.
+2026-12-31 registry check: `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/llm` and `${SKYLAR_HOME}/modules/m12`. A live registry-path run started both modules through the scheduler, read 6 capabilities each, completed `llm.complete` (`llama3.2:1b`), `llm.route` (`llama3.2:3b`) and `m12 contract.check`, and denied capabilities outside the record scopes.
 
 Authoritative current status: root [`README.md` §15](../../README.md#15-current-development-status), [complete audit 2026-12-26](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md), and the [2026-12-27 centralization report](../reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md).
 

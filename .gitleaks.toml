@@ -1,0 +1,13 @@
+title = "SKYLAR gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# The central module registry stores only 64-character SHA-256 token hashes,
+# never plain tokens. Allow that exact field in config/modules.yaml so the
+# generic-api-key rule does not flag the hashes. Plain tokens are still caught.
+[[allowlists]]
+description = "SHA-256 module token_hash values in config/modules.yaml"
+regexTarget = "match"
+paths = ['''config/modules\.yaml$''']
+regexes = ['''token_hash:\s*"[0-9a-f]{64}"''']

@@ -42,10 +42,10 @@ Local-only default. Cloud calls require explicit central permission and budget. 
 TLS/loopback service, bearer tokens with scopes, prompt guard, clean streamed output, encrypted task store when `MODULE_LLM_STORE_KEY` is set, shared data-folder write lock.
 
 ## Configuration
-Own `.env.example` and `MODULE_LLM_STORE_KEY`; `USE_MODULE_LLM`, `SKYLAR_MODULE_LLM_URL`, `SKYLAR_MODULE_LLM_TOKEN` for the central adapter (present in `backend/.env.example` and typed `Settings`). `config/modules.yaml` is empty; add an enabled `llm` record with a token hash to use the registry path.
+Own `.env.example` and `MODULE_LLM_STORE_KEY`; `USE_MODULE_LLM`, `SKYLAR_MODULE_LLM_URL`, `SKYLAR_MODULE_LLM_TOKEN` for the central adapter (present in `backend/.env.example` and typed `Settings`). `config/modules.yaml` has an enabled `llm` record with a token hash, all six capability scopes, a `start` block and the checkout `${SKYLAR_HOME}/modules/llm` (a local directory junction to `modules/skylar-module-llm`; its ignored `.env` holds the module settings and matching token hash).
 
 ## Integration approach
-Thin central health/stream adapter in `backend/api/skylar_api/adapters/llm.py` behind `USE_MODULE_LLM` + network switch; E03 audit events wired; gateway scope check applies when an enabled registry record exists. Not a submodule. No live `config/modules.yaml` record yet. Central chat still uses central `packages/llm` (ADR-028).
+Thin central health/stream adapter in `backend/api/skylar_api/adapters/llm.py` behind `USE_MODULE_LLM` + network switch; E03 audit events wired; gateway scope check applies when an enabled registry record exists. Not a submodule. Enabled `config/modules.yaml` record exists; the scheduler starts the module from it and the gateway checks `auth.scopes`. Central chat still uses central `packages/llm` (ADR-028).
 
 ## Repository naming and URL
 - Repository: `skylar-module-llm`
@@ -60,7 +60,6 @@ Module checks passed (ruff, format, mypy, pytest, 115 passed on 2026-12-31). Liv
 
 ## Remaining work
 - Move central chat onto E03 routing (Wave 2 parity; ADR-028 keeps central `packages/llm` as fallback).
-- Add an enabled `llm` record in `config/modules.yaml` with a token hash and a checkout at `${SKYLAR_HOME}/modules/llm`.
 - Register the submodule only with approval; live cloud verification when configured.
 
 ## Traceability

@@ -59,7 +59,7 @@ The central service checks the user token, policy, rate limits and approvals. Mo
 | E03 LLM module | `modules/skylar-module-llm/` (own Git repo) | Standalone module with thin optional central adapter |
 | M12 DevPilot module | `modules/skylar-module-software-engineering/` (own Git repo) | Standalone module with thin optional central adapter |
 | Shared module contract | `contracts/modules/v1/` | Frozen v1.0.0: schemas, fixtures, test kit |
-| Module registry example | `config/modules.yaml.example` | Example only; no live `config/modules.yaml` exists |
+| Module registry | `config/modules.yaml` | Live records for `llm` and `m12`; `config/modules.yaml.example` is the template |
 | SentinelMind | `modules/sentinelmind/` | Specification only (`mode: mock_only`, no runnable code) |
 | Other modules E01–E11, M01–M17 | Planned repositories | Not created |
 
@@ -232,7 +232,7 @@ The 4 backend skips are 3 PostgreSQL tests and 1 Windows symlink test. The 2 Pla
 ## 16. Known limitations
 
 - **Single-user prototype.** No multi-tenant isolation or hardened public deployment; the database file is not encrypted at rest.
-- **Module system incomplete.** Two of 28 module repositories exist. No live `config/modules.yaml`, scheduler, health poller or generic router. Modules without a registry record have no central scope list. The two module repos are not pinned submodules; the proposal needs approval.
+- **Module system still growing.** Two of 28 module repositories exist. `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/llm` and `${SKYLAR_HOME}/modules/m12`; the scheduler, health poller and generic router exist. Central chat still uses `packages/llm`. The two module repos are not pinned submodules; the proposal needs approval.
 - **Live checks are limited.** PostgreSQL, cloud providers, real microphone/speaker hardware, a physical phone and multi-machine backup restore are outside the default offline suite. On 2026-12-27, local Ollama, voice engines, real module browser streams and local HTTPS/TLS were verified. PostgreSQL, cloud providers, a physical phone and real audio hardware were not available for live checks.
 - **Planned features are absent.** GraphRAG, runnable SentinelMind code, the other E/M modules, Gmail/Google linking and the Android companion are not built.
 - **Performance evidence is limited.** Benchmarks come from one laptop with small samples and are not general claims.

@@ -12,9 +12,10 @@ import yaml
 from fastapi.testclient import TestClient
 from support import AUTH, prepare_database
 
+from core.config import PROJECT_ROOT
 from skylar_api.main import create_app
 from skylar_api.modules.authorization import ModuleScopeDenied, authorize_module_scope
-from skylar_api.modules.registry import load_registry
+from skylar_api.modules.registry import REGISTRY_PATH, load_registry
 
 TOKEN_HASH = "a" * 64
 
@@ -129,6 +130,43 @@ def test_module_scope_policy_unit(tmp_path: Path) -> None:
         authorize_module_scope(registry, "m12", "repo.report")
     with pytest.raises(ModuleScopeDenied, match="registry record is disabled"):
         authorize_module_scope(registry, "disabled", "x.read")
+
+
+def test_live_registry_enables_llm_and_m12_with_scopes() -> None:
+    registry = load_registry(REGISTRY_PATH, skylar_home=PROJECT_ROOT.parent)
+    llm = registry.get("llm")
+    m12 = registry.get("m12")
+    assert llm is not None and m12 is not None
+    assert llm.enabled is True and m12.enabled is True
+    assert llm.base_url == "http://127.0.0.1:8801"
+    assert m12.base_url == "http://127.0.0.1:8823"
+    assert llm.auth.token_env == "SKYLAR_MODULE_LLM_TOKEN"
+    assert m12.auth.token_env == "SKYLAR_MODULE_M12_TOKEN"
+    assert len(llm.auth.token_hash) == 64
+    assert len(m12.auth.token_hash) == 64
+    assert set(llm.auth.scopes) == {
+        "llm.complete",
+        "llm.route",
+        "llm.catalog",
+        "llm.embed",
+        "llm.batch",
+        "llm.reset",
+    }
+    assert set(m12.auth.scopes) == {
+        "repo.scan",
+        "repo.report",
+        "repo.compare",
+        "session.analyse",
+        "repo.next",
+        "contract.check",
+    }
+    assert llm.start is not None and m12.start is not None
+    assert llm.start.working_dir.name == "llm"
+    assert m12.start.working_dir.name == "m12"
+    authorize_module_scope(registry, "llm", "llm.complete")
+    authorize_module_scope(registry, "m12", "repo.scan")
+    with pytest.raises(ModuleScopeDenied):
+        authorize_module_scope(registry, "llm", "repo.scan")
 
 
 def test_gateway_enforces_registry_scopes_for_llm_and_m12(

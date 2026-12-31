@@ -155,6 +155,7 @@ def backup(
     database_url: str | None = None,
     passphrase: str | None = None,
     encrypt: bool = True,
+    modules_root: Path | None = None,
 ) -> dict[str, Any]:
     """Copy the database into a new folder, encrypted, and write its manifest."""
     url = database_url or default_database_url()
@@ -197,9 +198,9 @@ def backup(
         shutil.rmtree(folder, ignore_errors=True)
         raise
     modules: dict[str, dict[str, str]] = {}
-    modules_root = ROOT.parent / "modules"
-    if modules_root.is_dir():
-        for module_dir in sorted(modules_root.iterdir()):
+    root = modules_root or (ROOT.parent / "modules")
+    if root.is_dir():
+        for module_dir in sorted(root.iterdir()):
             data_dir = module_dir / "data"
             if not data_dir.is_dir():
                 continue

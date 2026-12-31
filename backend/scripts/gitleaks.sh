@@ -96,4 +96,13 @@ if [ "$#" -eq 0 ]; then
   set -- git --pre-commit --redact --staged --verbose
 fi
 
+project_root="$(cd "$repo_root/.." && pwd)"
+config_file="$project_root/.gitleaks.toml"
+if [ -f "$config_file" ]; then
+  case " $* " in
+    *" --config "*) ;;
+    *) set -- --config "$config_file" "$@" ;;
+  esac
+fi
+
 exec "$bin" "$@"
