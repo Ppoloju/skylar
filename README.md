@@ -222,7 +222,7 @@ Status on 2026-12-27:
 Verification results from this improvement pass:
 
 - Backend `tasks.py check`: **838 passed, 4 skipped**; ruff and format clean on **219 files**; mypy clean on **76 source files**.
-- E03 module: **113 passed**; M12 module: **100 passed**.
+- E03 module: **115 passed**; M12 module: **100 passed**.
 - Frontend Vitest: **62 passed**; frontend build: passed; Playwright: **24 passed, 2 skipped**.
 - Live checks that ran: local Ollama chat and `nomic-embed-text` embeddings; Piper speech synthesis and Whisper transcription through the voice API; real M12 scan and E03 LLM browser streams at desktop and phone widths (**2 passed**); local self-signed TLS certificate with HTTPS (TLSv1.3).
 - Live checks not run: PostgreSQL and backup restore (no PostgreSQL server; Docker daemon unavailable), cloud provider (no `OPENAI_API_KEY`), physical phone, and real microphone or speaker hardware.

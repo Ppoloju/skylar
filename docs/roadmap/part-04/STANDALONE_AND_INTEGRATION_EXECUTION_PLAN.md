@@ -53,7 +53,7 @@ Every module repository (`skylar-module-<name>`) must prove independent operabil
    - `Idempotency-Key` (mandatory for `write`/`external`/`destructive` capabilities)
    - `context.data_classification`, `context.origin`, `context.permissions` (hint only; module re-validates against its token scopes).
 5. **Streaming, Async Long-Running Tasks & Cancellation:**
-   - `mode: "sync"` permitted only if declared `timeout_s <= 30`.
+   - `mode: "sync"` permitted only if declared `timeout_s <= 60`.
    - `mode: "stream"` (required for `E01`/`E03`/`E06`) uses SSE with Part 3's frozen event schema (`started`, `delta`, `done`, `error`, `stopped`) and preserves `stopped` partial-save semantics (`test_stop.py`).
    - `mode: "async"` returns `202 Accepted` + `task_id`; central `skylar` records `(central_run_id -> module_id, module_task_id)` and polls `GET /v1/status/{task_id}` (within TTL ≥ 1h) or cancels via `POST /v1/tasks/{task_id}/cancel` (including when central Kill Switch is engaged).
 6. **Retries & Idempotency:**

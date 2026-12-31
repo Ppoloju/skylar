@@ -53,10 +53,10 @@ Thin central health/stream adapter in `backend/api/skylar_api/adapters/llm.py` b
 - Local clone: `modules/skylar-module-llm/`
 
 ## Implementation status
-IMPLEMENTED independent module v0.1.0, contract v1.0.0, 113 module tests passed in the 2026-12-26 audit. Not fully integrated into the central app.
+IMPLEMENTED independent module v0.1.0, contract v1.0.0, 115 module tests passed on 2026-12-31 (113 in the 2026-12-26 audit). Not fully integrated into the central app.
 
 ## Verification status
-Module checks passed (ruff, format, mypy, pytest, 113 passed). Live cloud calls not verified. Central adapter tests pass. Not registered as a Git submodule.
+Module checks passed (ruff, format, mypy, pytest, 115 passed on 2026-12-31). Live cloud calls not verified. Central adapter tests pass. Not registered as a Git submodule.
 
 ## Remaining work
 - Move central chat onto E03 routing (Wave 2 parity; ADR-028 keeps central `packages/llm` as fallback).

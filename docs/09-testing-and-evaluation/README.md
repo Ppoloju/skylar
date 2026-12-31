@@ -26,7 +26,7 @@ This stage owns test evidence, benchmarks, evaluation tooling and verification r
 ## Latest recorded results (2026-12-26/27)
 
 - Backend `tasks.py check`: **838 passed, 4 skipped**; ruff/format clean on 219 files; mypy clean on 76 source files. Skips: 3 PostgreSQL tests (no test DB URL) and 1 Windows symlink test.
-- E03 module: **113 passed**; M12 module: **100 passed**.
+- E03 module: **115 passed**; M12 module: **100 passed**.
 - Frontend Vitest: **62 passed**; build passed; Playwright: **24 passed, 2 skipped** (real-module stream tests gated by env flags).
 - Live checks that ran: local Ollama chat and embeddings, Piper TTS and Whisper STT via the voice API, real M12 scan and E03 LLM browser streams, local self-signed HTTPS/TLSv1.3.
 - Live checks not run: PostgreSQL in that pass, cloud provider, physical phone, real microphone/speaker hardware.

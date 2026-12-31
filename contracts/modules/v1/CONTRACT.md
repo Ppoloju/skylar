@@ -29,7 +29,8 @@ each endpoint; the JSON Schemas and fixtures here are what a test validates.
    and `/v1/tasks/.../cancel` in both standalone and integrated mode. Only loopback `/health` may be
    open. Compare tokens in constant time and never log them.
 3. `X-Request-ID` is echoed when sent, or created. Every error body carries the same `request_id`.
-4. `sync` is allowed only when the capability declares `timeout_s <= 30`. `async` answers `202` with
+4. `sync` is allowed only when the capability declares `timeout_s <= 60` (raised from 30 on
+   31 December 2026 to let `llm.complete` use the 3B local model). `async` answers `202` with
    a `task_id` and `status_url`. `stream` uses `text/event-stream` with the frozen event shapes.
 5. `Idempotency-Key` is required for `write`, `external` and `destructive` capabilities. The same
    key and the same body return the original task or result for the idempotency window (24 h
@@ -55,7 +56,7 @@ each endpoint; the JSON Schemas and fixtures here are what a test validates.
 
 ## 3. Compatibility
 
-- `POST /v1/execute` defaults to `async` for any capability whose worst-case runtime is over 30 s.
+- `POST /v1/execute` defaults to `async` for any capability whose worst-case runtime is over 60 s.
 - Additive optional fields inside `1.x` need a minor version bump of this folder (`1.1.0`).
 - Removing or renaming a required field, tightening a constraint, or raising a risk or permission is
   a breaking change: it needs contract `2.0` under `/v2`.

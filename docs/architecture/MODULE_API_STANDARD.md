@@ -141,7 +141,7 @@ Request:
 
 Validation rules:
 - `mode` is `sync`, `async` or `stream`.
-- `sync` is allowed only when the capability's worst-case runtime is 30 seconds or less.
+- `sync` is allowed only when the capability's worst-case runtime is 60 seconds or less.
 - `async` returns `202` with a `task_id`.
 - `stream` uses `text/event-stream` or chunked bytes with the declared media type.
 - `context.permissions` is a request hint only. The module must validate it against its own token scope and policy.
@@ -233,7 +233,7 @@ Error messages must not contain secrets, file contents or absolute local paths. 
 ## 11. Timeouts and retries
 
 - Every capability declares `timeout_s` in `/capabilities`.
-- Central platform default synchronous timeout: 30 seconds. Default asynchronous timeout: capability value.
+- Central platform default synchronous timeout: up to 60 seconds (capability value). Default asynchronous timeout: capability value.
 - Retries are allowed only for idempotent reads, or for side-effecting calls with an `Idempotency-Key`.
 - Retry only on connection failure, 429 and 5xx. Do not retry 4xx validation or permission errors.
 - Use bounded exponential backoff with jitter; default maximum 2 retries.
@@ -242,7 +242,7 @@ Error messages must not contain secrets, file contents or absolute local paths. 
 
 ## 12. Async task handling
 
-- `async` is the default for work over 30 seconds, model loading, training, scans and batch jobs.
+- `async` is the default for work over 60 seconds, model loading, training, scans and batch jobs.
 - Each module declares `max_concurrent_tasks` and `max_queue`.
 - A full queue returns 429 or 503 with `Retry-After`, not an unbounded wait.
 - The central platform can cancel queued or running tasks.

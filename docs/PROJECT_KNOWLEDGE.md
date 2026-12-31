@@ -174,7 +174,7 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 **Verified on 2026-12-26 to 2026-12-27 (IST)** — see the [audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md):
 
 - Backend `tasks.py check`: 838 passed, 4 skipped (3 PostgreSQL, 1 symlink); ruff/format/mypy clean.
-- E03 module: 113 passed; M12 module: 100 passed.
+- E03 module: 115 passed; M12 module: 100 passed.
 - Frontend Vitest: 62 passed; build passed; Playwright: 24 passed, 2 skipped.
 - Live checks that ran: local Ollama chat and embeddings, Piper/Whisper via voice API, real M12/E03 browser streams, local HTTPS/TLSv1.3.
 - Not verified live: PostgreSQL in the last pass, cloud provider, physical phone, real mic/speaker hardware, GitHub-hosted CI runs.

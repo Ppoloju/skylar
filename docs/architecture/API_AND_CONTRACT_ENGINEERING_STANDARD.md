@@ -39,7 +39,7 @@ All requirements below implement `MODULE_API_STANDARD.md`; they add engineering 
 ### 2.3 `/v1/execute`
 
 - Request fields per `MODULE_API_STANDARD.md` §7: `request_id`, `capability`, `input`, `mode`, `timeout_s`, `idempotency_key`, `caller`, `context`.
-- `sync` only when worst-case runtime ≤ 30 s; `async` returns 202 + `task_id`; `stream` uses declared media type.
+- `sync` only when worst-case runtime ≤ 60 s; `async` returns 202 + `task_id`; `stream` uses declared media type.
 - Unknown fields rejected with 400/422 — silent field dropping is a contract violation.
 - Side-effecting capabilities require `Idempotency-Key`; replay with same key returns original result, differing body returns `409 idempotency_conflict`.
 - Frozen Part 3 additions: `context.data_classification` (public/synthetic/private), `context.origin` (typed/voice/web/document/tool/agent), provenance fields on outputs (`untrusted`, `source_id`), and the 5-level evidence fields (`verified`, `partially_verified`, `documentation_only`, `agent_reported`, `unverified`) where a module reports findings (notably M12 DevPilot).
@@ -74,7 +74,7 @@ Single envelope for all modules (matches current SKYLAR API):
 
 ## 5. Timeouts, retries, idempotency
 
-- Every capability declares `timeout_s`; central sync default 30 s.
+- Every capability declares `timeout_s` (sync up to 60 s); central sync default 30 s unless the capability declares more.
 - Retries only for idempotent reads or calls with `Idempotency-Key`; only on connection failure, 429, 5xx; bounded exponential backoff with jitter; default max 2 retries.
 - 4xx validation/permission errors are never retried.
 - `Retry-After` required on 429/503 where known.

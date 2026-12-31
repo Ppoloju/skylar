@@ -16,6 +16,7 @@ This stage owns release history and the current verified state. Current status m
 | Submodule registration for E03 and M12 | **Proposed; needs approval** |
 
 2026-12-30 checks: `skylar-module-llm` passed ruff, format, mypy and 113 tests; `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; central live loopback tests for module health, token rotation and revocation against both real modules passed (4 tests).
+2026-12-31 checks: `skylar-module-llm` passed ruff, format, mypy and 115 tests (60 s `llm.complete` timeout, fast model routing); `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; all three repository CI workflows passed.
 
 Authoritative current status: root [`README.md` §15](../../README.md#15-current-development-status), [complete audit 2026-12-26](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md), and the [2026-12-27 centralization report](../reports/2026-12-27_SKYLAR_KNOWLEDGE_CENTRALIZATION_REPORT.md).
 
