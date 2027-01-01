@@ -34,9 +34,27 @@ __all__ = [
     "address_allowed",
     "check_bind",
     "load_env_file",
+    "skylar_home",
 ]
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _home_from_source(source: Mapping[str, str]) -> Path:
+    """The SKYLAR home folder from a settings source, or the repository root."""
+    raw = source.get("SKYLAR_HOME", "").strip()
+    return Path(raw) if raw else PROJECT_ROOT.parent
+
+
+def skylar_home() -> Path:
+    """The SKYLAR home folder: `SKYLAR_HOME` from the shell or `backend/.env`."""
+    raw = os.environ.get("SKYLAR_HOME", "").strip()
+    if raw:
+        return Path(raw)
+    env: dict[str, str] = {}
+    load_env_file(PROJECT_ROOT / ".env", env=env)
+    return _home_from_source(env)
+
 
 DEFAULT_PROVIDER: Literal["ollama", "fake"] = "fake"
 # Chosen from the benchmarks in idea.md Appendix L: the only model measured as
@@ -175,14 +193,16 @@ def _default_module_token_dir() -> Path:
     return PROJECT_ROOT / "data" / "module-tokens"
 
 
-def _default_m12_data_dir() -> Path:
+def _default_m12_data_dir(home: Path | None = None) -> Path:
     """M12 module data folder, which holds its hash-only tokens.json."""
-    return PROJECT_ROOT.parent / "modules" / "skylar-module-software-engineering" / "data"
+    base = home if home is not None else skylar_home()
+    return base / "modules" / "skylar-module-software-engineering" / "data"
 
 
-def _default_llm_data_dir() -> Path:
+def _default_llm_data_dir(home: Path | None = None) -> Path:
     """E03 LLM module data folder, which holds its hash-only tokens.json."""
-    return PROJECT_ROOT.parent / "modules" / "skylar-module-llm" / "data"
+    base = home if home is not None else skylar_home()
+    return base / "modules" / "skylar-module-llm" / "data"
 
 
 def default_database_url(path: Path) -> str:
@@ -401,7 +421,7 @@ class Settings(BaseModel):
     network_allowed: bool = False
     m12_base_url: str = DEFAULT_M12_BASE_URL
     m12_token: SecretStr = SecretStr("")
-    m12_timeout_s: float = Field(default=30.0, gt=0)
+    m12_timeout_s: float = Field(default=120.0, gt=0)
     m12_max_retries: int = Field(default=2, ge=0, le=10)
     llm_base_url: str = DEFAULT_LLM_BASE_URL
     llm_token: SecretStr = SecretStr("")
@@ -586,6 +606,7 @@ class Settings(BaseModel):
         """
         source: dict[str, str] = dict(os.environ if env is None else env)
         load_env_file(PROJECT_ROOT / ".env", env=source)
+        home = _home_from_source(source)
         values: dict[str, object] = {
             "provider": _value(source, "SKYLAR_PROVIDER", DEFAULT_PROVIDER),
             "model": _value(source, "OLLAMA_MODEL", DEFAULT_MODEL),
@@ -676,7 +697,7 @@ class Settings(BaseModel):
                 _value(
                     source,
                     "MODULE_SOFTWARE_ENGINEERING_TIMEOUT_S",
-                    _value(source, "M12_TIMEOUT_S", "30"),
+                    _value(source, "M12_TIMEOUT_S", "120"),
                 ),
             ),
             "m12_max_retries": _value(source, "SKYLAR_MODULE_M12_MAX_RETRIES", "2"),
@@ -691,13 +712,13 @@ class Settings(BaseModel):
                 _value(
                     source,
                     "MODULE_SOFTWARE_ENGINEERING_DATA_DIR",
-                    str(_default_m12_data_dir()),
+                    str(_default_m12_data_dir(home)),
                 ),
             ),
             "llm_data_dir": _value(
                 source,
                 "SKYLAR_MODULE_LLM_DATA_DIR",
-                _value(source, "MODULE_LLM_DATA_DIR", str(_default_llm_data_dir())),
+                _value(source, "MODULE_LLM_DATA_DIR", str(_default_llm_data_dir(home))),
             ),
         }
         # Fall back to the module port when no explicit URL was given.

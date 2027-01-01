@@ -38,6 +38,7 @@ async def main() -> int:
 
     if not settings.network_allowed:
         line("ollama", True, "skipped (network disabled)")
+        line("llm module", True, "skipped (network disabled)")
         line("m12 module", True, "skipped (network disabled)")
     else:
         # Ollama
@@ -49,6 +50,27 @@ async def main() -> int:
             line("ollama", response.status_code == 200, f"HTTP {response.status_code}")
         except Exception as exc:
             line("ollama", False, str(exc))
+
+        # E03 LLM module (optional)
+        try:
+            from skylar_api.adapters.llm import LLMAdapter
+
+            llm_adapter = LLMAdapter(settings=settings)
+            if llm_adapter.enabled:
+                try:
+                    health = await llm_adapter.health()
+                    capabilities = await llm_adapter.capabilities()
+                    contract = capabilities.get("contract", {})
+                    major = contract.get("major") if isinstance(contract, dict) else None
+                    version = health.get("version") if isinstance(health, dict) else None
+                    line("llm module", True, f"version {version}, contract {major}")
+                    line("llm capabilities", major == 1, f"contract major {major}")
+                except Exception as exc:
+                    line("llm module", False, str(exc))
+            else:
+                line("llm module", True, "disabled (optional)")
+        except Exception as exc:
+            line("llm module", False, str(exc))
 
         # M12 module (optional)
         try:

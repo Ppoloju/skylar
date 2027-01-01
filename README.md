@@ -1,5 +1,7 @@
 # SKYLAR
 
+## 1. Overview
+
 SKYLAR is a private, local-first personal AI assistant that runs on your own computer. It combines chat, voice, memory, document search, web research and optional tools in one web app.
 
 ## 2. What is SKYLAR?
@@ -63,7 +65,7 @@ The central service checks the user token, policy, rate limits and approvals. Mo
 | SentinelMind | `modules/sentinelmind/` | Specification only (`mode: mock_only`, no runnable code) |
 | Other modules E01–E11, M01–M17 | Planned repositories | Not created |
 
-The two module folders are untracked nested Git repositories in this checkout. They are not registered Git submodules. A proposal with exact paths, remotes and pinned commits is in [MODULE_REPOSITORY_PLAN.md](docs/architecture/MODULE_REPOSITORY_PLAN.md) §11 and needs owner approval. See the [audit report](docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the full inventory.
+The two module folders are Git submodules registered in `.gitmodules` and pinned to commits of `Ppoloju/skylar-module-llm` and `Ppoloju/skylar-module-software-engineering`. A fresh clone with `git clone --recurse-submodules` includes them; without the submodules the central app still runs, and only module calls are unavailable. Exact paths, remotes and pinned commits are in [MODULE_REPOSITORY_PLAN.md](docs/architecture/MODULE_REPOSITORY_PLAN.md) §11. See the [audit report](docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the full inventory.
 
 ## 7. Technology used
 
@@ -127,10 +129,12 @@ For more details about this laptop's measured limits, see [setup/environment.md]
 | `USE_MODULE_M12`, `SKYLAR_MODULE_M12_URL`, `SKYLAR_MODULE_M12_TOKEN` | `0`, loopback URL, empty | Optional M12 DevPilot adapter |
 | `USE_MODULE_LLM`, `SKYLAR_MODULE_LLM_URL`, `SKYLAR_MODULE_LLM_TOKEN` | `0`, loopback URL, empty | Optional E03 LLM adapter |
 | `SKYLAR_MODULE_TOKEN_DIR` | ignored runtime folder | Protected folder for active module tokens |
+| `SKYLAR_HOME` | repository root | Root for module checkouts (`modules/<repo>`) and central data; one value for all processes |
+| `SKYLAR_MODULE_LLM_TOKEN_HASH`, `SKYLAR_MODULE_M12_TOKEN_HASH` | empty | SHA-256 hashes read by `config/modules.yaml`; set locally after a rotation |
 
-Module bootstrap tokens are empty in the example. Prefer rotating tokens with `uv run python scripts/module_tokens.py rotate --module m12 --label <label>` (or `--module llm`) instead of placing tokens in `.env`. Both module launches also need `SKYLAR_NETWORK_ALLOWED=1`.
+Module bootstrap tokens are empty in the example. Prefer rotating tokens with `uv run python scripts/module_tokens.py rotate --module m12 --label <label>` (or `--module llm`) instead of placing tokens in `.env`. Both module launches also need `SKYLAR_NETWORK_ALLOWED=1`. `rotate` prints the new token hash; put it in `backend/.env` as `SKYLAR_MODULE_M12_TOKEN_HASH` or `SKYLAR_MODULE_LLM_TOKEN_HASH`.
 
-`config/modules.yaml` is optional and absent today. When an enabled module record exists there, the gateway checks the required capability scope in `auth.scopes` before calling the module. Without a registry record, the adapter uses its feature flag and has no central scope list yet. See [config/README.md](config/README.md).
+`config/modules.yaml` is the live registry and `config/modules.yaml.example` is the template. It has enabled `llm` and `m12` records whose `auth.scopes` list the gateway checks before a module call. Each `auth.token_hash` is an environment placeholder (`${SKYLAR_MODULE_LLM_TOKEN_HASH}`, `${SKYLAR_MODULE_M12_TOKEN_HASH}`) that the loader resolves from the shell or `backend/.env`, so no token hash is stored in Git; an unset variable leaves the hash empty and the module process will not start until it is set. Without a registry record, the adapter uses its feature flag and has no central scope list. See [config/README.md](config/README.md).
 
 ## 11. Running SKYLAR
 
@@ -207,22 +211,22 @@ Latest verification results are in section 15. The detailed evidence and command
 
 ## 15. Current development status
 
-Status on 2026-12-27:
+Status on 2027-01-01:
 
 | Area | Status |
 |---|---|
 | Central chat, memory, document Q&A, research, voice, agents, tools, audit, backups and safety controls | **Implemented** and covered by tests; live external services need local setup and opt-in |
 | E03 and M12 modules | **Implemented** as standalone repositories with thin optional central adapters |
 | Module contract v1.0.0, token rotation/revocation, registry loader, process startup and gateway scope checks for registry records | **Implemented** |
-| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router and registry API | **Not built** |
+| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router and registry API | **Implemented** in `backend/api/skylar_api/modules/` and wired in `main.py` |
 | GraphRAG, SentinelMind code, other 26 module repositories | **Planned** (SentinelMind is specification only) |
 | Android companion and Gate 12 real-phone check | **Open** |
-| Submodule registration for the two module repositories | **Proposed; needs approval** |
+| Submodule registration for the two module repositories | **Registered** in `.gitmodules`; both clones pinned as Gitlinks |
 
 Verification results from this improvement pass:
 
-- Backend `tasks.py check`: **838 passed, 4 skipped**; ruff and format clean on **219 files**; mypy clean on **76 source files**.
-- E03 module: **115 passed**; M12 module: **100 passed**.
+- Backend `tasks.py check`: **877 passed, 4 skipped**; ruff and format clean on **233 files**; mypy clean on **84 source files**.
+- E03 module: **116 passed**; M12 module: **101 passed**.
 - Frontend Vitest: **62 passed**; frontend build: passed; Playwright: **24 passed, 2 skipped**.
 - Live checks that ran: local Ollama chat and `nomic-embed-text` embeddings; Piper speech synthesis and Whisper transcription through the voice API; real M12 scan and E03 LLM browser streams at desktop and phone widths (**2 passed**); local self-signed TLS certificate with HTTPS (TLSv1.3).
 - Live checks not run: PostgreSQL and backup restore (no PostgreSQL server; Docker daemon unavailable), cloud provider (no `OPENAI_API_KEY`), physical phone, and real microphone or speaker hardware.
@@ -232,7 +236,7 @@ The 4 backend skips are 3 PostgreSQL tests and 1 Windows symlink test. The 2 Pla
 ## 16. Known limitations
 
 - **Single-user prototype.** No multi-tenant isolation or hardened public deployment; the database file is not encrypted at rest.
-- **Module system still growing.** Two of 28 module repositories exist. `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/llm` and `${SKYLAR_HOME}/modules/m12`; the scheduler, health poller and generic router exist. Central chat still uses `packages/llm`. The two module repos are not pinned submodules; the proposal needs approval.
+- **Module system still growing.** Two of 28 module repositories exist. `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/skylar-module-llm` and `${SKYLAR_HOME}/modules/skylar-module-software-engineering`; the scheduler, health poller and generic router exist. Central chat still uses `packages/llm`. The two module repositories are Git submodules pinned to commits, and token hashes come from local environment variables, not from tracked files.
 - **Live checks are limited.** PostgreSQL, cloud providers, real microphone/speaker hardware, a physical phone and multi-machine backup restore are outside the default offline suite. On 2026-12-27, local Ollama, voice engines, real module browser streams and local HTTPS/TLS were verified. PostgreSQL, cloud providers, a physical phone and real audio hardware were not available for live checks.
 - **Planned features are absent.** GraphRAG, runnable SentinelMind code, the other E/M modules, Gmail/Google linking and the Android companion are not built.
 - **Performance evidence is limited.** Benchmarks come from one laptop with small samples and are not general claims.

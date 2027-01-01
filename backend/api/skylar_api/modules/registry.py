@@ -12,6 +12,7 @@ import ipaddress
 import math
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from core.config import PROJECT_ROOT
+from core.config import PROJECT_ROOT, load_env_file
 from core.module_tokens import MODULE_ID_RE
 
 __all__ = [
@@ -39,6 +40,8 @@ __all__ = [
 REGISTRY_PATH = PROJECT_ROOT.parent / "config" / "modules.yaml"
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_REPO_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 _TOKEN_ENV = re.compile(r"^SKYLAR_MODULE_[A-Z0-9_]+_TOKEN$")
 _SAFE_FIELD = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,30}$")
 
@@ -207,12 +210,17 @@ def _expand_path(value: str, path: str, home: Path) -> Path:
     return candidate if candidate.is_absolute() else home / candidate
 
 
-def _module_path(value: str, path: str, home: Path, module_id: str) -> Path:
+def _module_path(value: str, path: str, home: Path, module_id: str, repo: str) -> Path:
     candidate = _expand_path(value, path, home)
-    root = (home / "modules" / module_id).resolve()
+    roots = {
+        (home / "modules" / module_id).resolve(),
+        (home / "modules" / repo).resolve(),
+    }
     resolved = candidate.resolve()
-    if resolved != root and root not in resolved.parents:
-        raise ModuleRegistryError(f"{path}: must stay under SKYLAR_HOME/modules/{module_id}")
+    if not any(resolved == root or root in resolved.parents for root in roots):
+        raise ModuleRegistryError(
+            f"{path}: must stay under SKYLAR_HOME/modules/{module_id} or SKYLAR_HOME/modules/{repo}"
+        )
     return candidate
 
 
@@ -230,7 +238,9 @@ def _default_token_env(module_id: str) -> str:
     return f"SKYLAR_MODULE_{cleaned}_TOKEN"
 
 
-def _parse_start(data: dict[str, Any], path: str, home: Path, module_id: str) -> ModuleStart:
+def _parse_start(
+    data: dict[str, Any], path: str, home: Path, module_id: str, repo: str
+) -> ModuleStart:
     _only_fields(
         data,
         {"command", "working_dir", "on_demand", "idle_stop_s", "heavy", "env_file"},
@@ -245,11 +255,13 @@ def _parse_start(data: dict[str, Any], path: str, home: Path, module_id: str) ->
             raise ModuleRegistryError(f"{path}.command: each entry must be a non-empty string")
         command.append(item)
     working_dir = _module_path(
-        _text(data, "working_dir", path), f"{path}.working_dir", home, module_id
+        _text(data, "working_dir", path), f"{path}.working_dir", home, module_id, repo
     )
     env_raw = _optional_text(data, "env_file", path)
     env_file = (
-        _module_path(env_raw, f"{path}.env_file", home, module_id) if env_raw is not None else None
+        _module_path(env_raw, f"{path}.env_file", home, module_id, repo)
+        if env_raw is not None
+        else None
     )
     return ModuleStart(
         command=tuple(command),
@@ -261,7 +273,9 @@ def _parse_start(data: dict[str, Any], path: str, home: Path, module_id: str) ->
     )
 
 
-def _parse_auth(data: dict[str, Any], path: str, module_id: str, enabled: bool) -> ModuleAuth:
+def _parse_auth(
+    data: dict[str, Any], path: str, module_id: str, enabled: bool, env: Mapping[str, str]
+) -> ModuleAuth:
     _only_fields(data, {"token_env", "token_hash", "scopes"}, path)
     if "token_hash" not in data:
         raise ModuleRegistryError(f"{path}.token_hash: a SHA-256 hash is required")
@@ -270,9 +284,14 @@ def _parse_auth(data: dict[str, Any], path: str, module_id: str, enabled: bool) 
         raise ModuleRegistryError(
             f"{path}.token_hash: must be a 64-character lowercase SHA-256 hex digest"
         )
-    token_hash = raw_hash.strip()
+    referenced = "${" in raw_hash
+    token_hash = (
+        _ENV_REF.sub(lambda match: env.get(match.group(1), "").strip(), raw_hash).strip()
+        if referenced
+        else raw_hash.strip()
+    )
     if not token_hash:
-        if enabled:
+        if enabled and not referenced:
             raise ModuleRegistryError(f"{path}.token_hash: is required when the module is enabled")
     elif not _HEX64.match(token_hash):
         raise ModuleRegistryError(
@@ -313,7 +332,7 @@ def _parse_limits(data: dict[str, Any], path: str) -> ModuleLimits:
     )
 
 
-def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
+def _parse_record(raw: object, index: int, home: Path, env: Mapping[str, str]) -> ModuleRecord:
     path = f"modules[{index}]"
     data = _mapping(raw, path)
     _only_fields(
@@ -359,11 +378,14 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
         raise ModuleRegistryError(f"{path}.base_url: plain http is only allowed on loopback")
     if port is not None and port < 1:
         raise ModuleRegistryError(f"{path}.base_url: port must be between 1 and 65535")
+    repo = _text(data, "repo", path)
+    if not _REPO_NAME.match(repo):
+        raise ModuleRegistryError(f"{path}.repo: must be lowercase letters, digits, '_' or '-'")
     auth_data = _mapping(data.get("auth"), f"{path}.auth")
-    auth = _parse_auth(auth_data, f"{path}.auth", module_id, enabled)
+    auth = _parse_auth(auth_data, f"{path}.auth", module_id, enabled, env)
     raw_start = data.get("start")
     start = (
-        _parse_start(_mapping(raw_start, f"{path}.start"), f"{path}.start", home, module_id)
+        _parse_start(_mapping(raw_start, f"{path}.start"), f"{path}.start", home, module_id, repo)
         if raw_start is not None
         else None
     )
@@ -375,7 +397,7 @@ def _parse_record(raw: object, index: int, home: Path) -> ModuleRecord:
     depends_on = _string_list(data, "depends_on", path)
     return ModuleRecord(
         id=module_id,
-        repo=_text(data, "repo", path),
+        repo=repo,
         version=_text(data, "version", path),
         contract=_text(data, "contract", path),
         enabled=enabled,
@@ -414,15 +436,17 @@ def load_registry(path: Path | None = None, *, skylar_home: Path | None = None) 
     raw_modules = data.get("modules")
     if not isinstance(raw_modules, list):
         raise ModuleRegistryError("registry.modules: must be a list")
-    home = (
-        skylar_home
-        if skylar_home is not None
-        else Path(os.environ.get("SKYLAR_HOME", "").strip() or PROJECT_ROOT.parent)
-    )
+    env: dict[str, str] = dict(os.environ)
+    load_env_file(PROJECT_ROOT / ".env", env=env)
+    if skylar_home is not None:
+        home = skylar_home
+    else:
+        raw_home = env.get("SKYLAR_HOME", "").strip()
+        home = Path(raw_home) if raw_home else PROJECT_ROOT.parent
     modules: list[ModuleRecord] = []
     seen: set[str] = set()
     for index, raw in enumerate(raw_modules):
-        record = _parse_record(raw, index, home)
+        record = _parse_record(raw, index, home, env)
         if record.id in seen:
             raise ModuleRegistryError(f"modules[{index}].id: duplicate module id")
         seen.add(record.id)

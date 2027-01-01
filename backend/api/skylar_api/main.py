@@ -31,7 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from core.config import PROJECT_ROOT, Settings, address_allowed, check_bind
+from core.config import PROJECT_ROOT, Settings, address_allowed, check_bind, skylar_home
 from core.errors import ConfigError, PermissionDenied
 from core.logging import (
     configure_logging,
@@ -541,9 +541,7 @@ def create_app(
     module_health_poller = HealthPoller(
         module_registry, interval_s=30.0, timeout_s=5.0, lifecycle_audit=_lifecycle_audit
     )
-    idempotency_store = IdempotencyStore(
-        Path(os.environ.get("SKYLAR_HOME", str(Path.cwd().parent))) / "data" / "idempotency.json"
-    )
+    idempotency_store = IdempotencyStore(skylar_home() / "data" / "idempotency.json")
     module_rate_limiters = {
         m.id: RateLimiter(settings.rate_limit_per_minute) for m in module_registry.enabled()
     }

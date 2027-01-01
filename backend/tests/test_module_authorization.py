@@ -132,7 +132,11 @@ def test_module_scope_policy_unit(tmp_path: Path) -> None:
         authorize_module_scope(registry, "disabled", "x.read")
 
 
-def test_live_registry_enables_llm_and_m12_with_scopes() -> None:
+def test_live_registry_enables_llm_and_m12_with_scopes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SKYLAR_MODULE_LLM_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("SKYLAR_MODULE_M12_TOKEN_HASH", "b" * 64)
     registry = load_registry(REGISTRY_PATH, skylar_home=PROJECT_ROOT.parent)
     llm = registry.get("llm")
     m12 = registry.get("m12")
@@ -142,8 +146,8 @@ def test_live_registry_enables_llm_and_m12_with_scopes() -> None:
     assert m12.base_url == "http://127.0.0.1:8823"
     assert llm.auth.token_env == "SKYLAR_MODULE_LLM_TOKEN"
     assert m12.auth.token_env == "SKYLAR_MODULE_M12_TOKEN"
-    assert len(llm.auth.token_hash) == 64
-    assert len(m12.auth.token_hash) == 64
+    assert llm.auth.token_hash == "a" * 64
+    assert m12.auth.token_hash == "b" * 64
     assert set(llm.auth.scopes) == {
         "llm.complete",
         "llm.route",
@@ -161,8 +165,8 @@ def test_live_registry_enables_llm_and_m12_with_scopes() -> None:
         "contract.check",
     }
     assert llm.start is not None and m12.start is not None
-    assert llm.start.working_dir.name == "llm"
-    assert m12.start.working_dir.name == "m12"
+    assert llm.start.working_dir.name == "skylar-module-llm"
+    assert m12.start.working_dir.name == "skylar-module-software-engineering"
     authorize_module_scope(registry, "llm", "llm.complete")
     authorize_module_scope(registry, "m12", "repo.scan")
     with pytest.raises(ModuleScopeDenied):

@@ -189,6 +189,64 @@ def test_registry_rejects_unsafe_urls_paths_version_and_limits(tmp_path: Path) -
     assert record.start is not None
     assert record.start.working_dir == tmp_path / "modules" / "example" / "subdir"
 
+    repo_dir = _config()
+    repo_dir["modules"][0]["start"]["working_dir"] = "${SKYLAR_HOME}/modules/skylar-module-example"
+    repo_dir["modules"][0]["start"]["env_file"] = (
+        "${SKYLAR_HOME}/modules/skylar-module-example/.env"
+    )
+    path = _write_config(tmp_path / "repo-dir.yaml", repo_dir)
+    record = load_registry(path, skylar_home=tmp_path).get("example")
+    assert record is not None
+    assert record.start is not None
+    assert record.start.working_dir == tmp_path / "modules" / "skylar-module-example"
+    assert record.start.env_file == tmp_path / "modules" / "skylar-module-example" / ".env"
+
+    other_repo = _config()
+    other_repo["modules"][0]["start"]["working_dir"] = "${SKYLAR_HOME}/modules/other"
+    reject(other_repo, "must stay under", "other-repo-dir")
+
+    bad_repo = _config()
+    bad_repo["modules"][0]["repo"] = "../outside"
+    reject(bad_repo, "must be lowercase", "bad-repo")
+
+
+def test_registry_expands_token_hash_from_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config("${SKYLAR_MODULE_EXAMPLE_TOKEN_HASH}")
+    path = _write_config(tmp_path / "env-hash.yaml", config)
+
+    monkeypatch.delenv("SKYLAR_MODULE_EXAMPLE_TOKEN_HASH", raising=False)
+    unset = load_registry(path, skylar_home=tmp_path).get("example")
+    assert unset is not None
+    assert unset.auth.token_hash == ""
+
+    monkeypatch.setenv("SKYLAR_MODULE_EXAMPLE_TOKEN_HASH", TOKEN_HASH)
+    loaded = load_registry(path, skylar_home=tmp_path).get("example")
+    assert loaded is not None
+    assert loaded.auth.token_hash == TOKEN_HASH
+
+    monkeypatch.setenv("SKYLAR_MODULE_EXAMPLE_TOKEN_HASH", TOKEN)
+    with pytest.raises(ModuleRegistryError, match="lowercase SHA-256"):
+        load_registry(path, skylar_home=tmp_path)
+
+
+def test_registry_default_home_uses_skylar_home_from_env_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    (tmp_path / ".env").write_text(f"SKYLAR_HOME={home}\n", encoding="utf-8")
+    config = _config()
+    config["modules"][0]["start"]["working_dir"] = "${SKYLAR_HOME}/modules/skylar-module-example"
+    path = _write_config(tmp_path / "modules.yaml", config)
+    monkeypatch.setattr("skylar_api.modules.registry.PROJECT_ROOT", tmp_path)
+    monkeypatch.delenv("SKYLAR_HOME", raising=False)
+
+    record = load_registry(path).get("example")
+    assert record is not None
+    assert record.start is not None
+    assert record.start.working_dir == home / "modules" / "skylar-module-example"
+
 
 def test_registry_rejects_bad_shape_duplicates_and_bad_yaml_without_echo(
     tmp_path: Path,

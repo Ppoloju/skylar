@@ -121,7 +121,8 @@ def test_doctor_skips_network_checks_without_network(
     doctor = _load("doctor")
     assert asyncio.run(doctor.main()) == 0
     out = capsys.readouterr().out
-    assert out.count("skipped (network disabled)") == 2
+    assert out.count("skipped (network disabled)") == 3
+    assert "[PASS] llm module - skipped (network disabled)" in out
 
 
 def test_doctor_reports_module_capability_contract(
@@ -167,6 +168,36 @@ def test_doctor_reports_module_capability_contract(
     out = capsys.readouterr().out
     assert "m12 capabilities" in out
     assert "contract major 1" in out
+
+
+def test_doctor_reports_llm_module_capability_contract(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from skylar_api.adapters import llm
+
+    class FakeAdapter:
+        def __init__(self, **kwargs: object) -> None:
+            self.enabled = True
+
+        async def health(self) -> dict[str, object]:
+            return {"version": "0.1.0"}
+
+        async def capabilities(self) -> dict[str, object]:
+            return {"contract": {"major": 1}}
+
+    monkeypatch.setattr(llm, "LLMAdapter", FakeAdapter)
+    monkeypatch.setenv("SKYLAR_DATABASE", str(tmp_path / "doctor.db"))
+    monkeypatch.setenv("SKYLAR_ACCESS_TOKEN", "test-token-0123456789abcdef0123")
+    monkeypatch.setenv("SKYLAR_PROVIDER", "fake")
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "1")
+    monkeypatch.setenv("USE_MODULE_LLM", "1")
+    monkeypatch.setenv("USE_MODULE_M12", "0")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    doctor = _load("doctor")
+    assert asyncio.run(doctor.main()) == 0
+    out = capsys.readouterr().out
+    assert "[PASS] llm module - version 0.1.0, contract 1" in out
+    assert "[PASS] llm capabilities - contract major 1" in out
 
 
 def test_airgap_bundle_verify_detects_a_changed_file(tmp_path: Path) -> None:

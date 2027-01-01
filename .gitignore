@@ -37,8 +37,9 @@ frontend/playwright-report/
 # Locally provisioned tool binaries (scripts/gitleaks.sh)
 .tools/
 
-# Local data, uploads, backups, the folder file tools may touch
+# Local data, logs, uploads, backups, the folder file tools may touch
 data/
+logs/
 uploads/
 backups/
 workspace/
@@ -46,6 +47,9 @@ workspace/
 voices/
 *.db
 *.sqlite3
+
+# Local agent/tool state
+.freebuff/
 
 # Editors and OS
 .idea/

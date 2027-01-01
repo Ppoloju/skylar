@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError as PydanticValidationError
 
-from core.config import Settings, load_env_file
+from core.config import Settings, load_env_file, skylar_home
 from core.errors import ConfigError
 
 
@@ -298,6 +298,22 @@ def test_module_settings_use_one_environment_contract(project: Path) -> None:
     assert {m12_token, llm_token} <= set(tuned.secret_values())
     assert m12_token not in repr(tuned)
     assert llm_token not in repr(tuned)
+
+
+def test_skylar_home_from_env_file_controls_defaults(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = project / "home"
+    (project / ".env").write_text(f"SKYLAR_HOME={home}\n", encoding="utf-8")
+    monkeypatch.delenv("SKYLAR_HOME", raising=False)
+
+    assert skylar_home() == home
+    settings = Settings.from_env(env={})
+    assert settings.m12_data_dir == home / "modules" / "skylar-module-software-engineering" / "data"
+    assert settings.llm_data_dir == home / "modules" / "skylar-module-llm" / "data"
+
+    explicit = Settings.from_env(env={"SKYLAR_HOME": str(project / "other")})
+    assert explicit.llm_data_dir == project / "other" / "modules" / "skylar-module-llm" / "data"
 
 
 def test_a_bad_llm_module_url_names_the_variable(project: Path) -> None:
