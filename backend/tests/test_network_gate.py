@@ -173,7 +173,22 @@ def test_doctor_reports_module_capability_contract(
 def test_doctor_reports_llm_module_capability_contract(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    import httpx
+
     from skylar_api.adapters import llm
+
+    class FakeResponse:
+        status_code = 200
+
+    class FakeClient:
+        async def __aenter__(self) -> FakeClient:
+            return self
+
+        async def __aexit__(self, *args: object) -> bool:
+            return False
+
+        async def get(self, *args: object, **kwargs: object) -> FakeResponse:
+            return FakeResponse()
 
     class FakeAdapter:
         def __init__(self, **kwargs: object) -> None:
@@ -185,6 +200,7 @@ def test_doctor_reports_llm_module_capability_contract(
         async def capabilities(self) -> dict[str, object]:
             return {"contract": {"major": 1}}
 
+    monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: FakeClient())
     monkeypatch.setattr(llm, "LLMAdapter", FakeAdapter)
     monkeypatch.setenv("SKYLAR_DATABASE", str(tmp_path / "doctor.db"))
     monkeypatch.setenv("SKYLAR_ACCESS_TOKEN", "test-token-0123456789abcdef0123")
