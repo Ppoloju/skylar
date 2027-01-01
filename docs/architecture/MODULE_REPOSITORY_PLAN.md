@@ -181,6 +181,6 @@ Pinned commits recorded in the central index at registration:
 | Module | Path | Remote URL | Pinned commit |
 |---|---|---|---|
 | E03 | `modules/skylar-module-llm` | `https://github.com/Ppoloju/skylar-module-llm.git` | `2f3b9893e3a50f54103d05362fd3dba799907f53` |
-| M12 | `modules/skylar-module-software-engineering` | `https://github.com/Ppoloju/skylar-module-software-engineering.git` | `9147e3a10b06bdb53c1dc4296c6d63779f170566` |
+| M12 | `modules/skylar-module-software-engineering` | `https://github.com/Ppoloju/skylar-module-software-engineering.git` | `cdfe22593099c39842c77c672f6d381dbaabdd06` |
 
 Keep later updates as reviewed pinned-commit changes. Branch or URL changes require explicit approval.
