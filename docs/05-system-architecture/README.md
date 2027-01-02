@@ -50,7 +50,7 @@ FastAPI service (chat, memory, research, voice, agents, tools, audit)
 
 ## Architecture status
 
-**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks, thin M12/E03 adapters, health poller, on-demand scheduler, generic router with retry, fallback, circuit breakers and metrics, and the registry API exist. The E03 and M12 live loopback tests pass. Registering a module needs a token hash in `config/modules.yaml`; the generic `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` routes call any enabled module, and central chat uses E03 when its flag and the network switch are on (else `backend/packages/llm`).
+**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks, thin M12/E03 adapters, health poller, on-demand scheduler, generic router with retry, fallback, circuit breakers and metrics, and the registry API exist. E11 `skylar-module-research` exists as a standalone module with Stage C passed and is registered as a submodule, but it has no central adapter and no enabled record yet; central `/api/research` still uses the monolith package. The E03 and M12 live loopback tests pass. Registering a module needs a token hash in `config/modules.yaml`; the generic `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` routes call any enabled module, and central chat uses E03 when its flag and the network switch are on (else `backend/packages/llm`).
 
 ## Links
 

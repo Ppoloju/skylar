@@ -96,8 +96,10 @@ central audit events; the E03 adapter moved to
 [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) and
 submodule record in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11.
 
-**Status update (2027-01-02):** both module repositories are now registered Git
-submodules in `.gitmodules`, pinned in the central index. The live
+**Status update (2027-01-02):** all three module repositories (E03, M12 and E11)
+are now registered Git submodules in `.gitmodules`, pinned in the central index.
+E11 `skylar-module-research` is a standalone module with Stage C passed and no
+central adapter yet. The live
 `config/modules.yaml`, health poller, on-demand scheduler, registry API and
 generic `POST /api/modules/{module_id}/execute` and
 `GET /api/modules/{module_id}/status/{task_id}` routes exist. Central chat uses
@@ -107,6 +109,8 @@ E03 through its HTTP adapter when `USE_MODULE_LLM=1` and
 ## 5. Next step after this record
 
 Wave 1A started in part: the M12 DevPilot MVP and the E03 LLM module exist in
-independent repositories, with thin central adapters. The remaining Wave 1A
-items (E08 and E11 extraction, full central adapter slice) wait for the user's
-go-ahead. Gate 12's real-phone check stays open.
+independent repositories, with thin central adapters. E11 `skylar-module-research`
+also exists as a standalone repository with Stage C passed, but it has no
+central adapter or enabled registry record yet. The remaining Wave 1A items
+(E08 extraction, E11 central adapter, full central adapter slice) wait for the
+user's go-ahead. Gate 12's real-phone check stays open.

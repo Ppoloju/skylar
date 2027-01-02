@@ -1,6 +1,6 @@
 # Module repository plan
 
-Status: **partly created** (updated 2027-01-01). D2 and D10 were resolved on 18 December 2026. Two repositories exist: `Ppoloju/skylar-module-llm` (E03) and `Ppoloju/skylar-module-software-engineering` (M12). Their local clones are `modules/skylar-module-llm/` and `modules/skylar-module-software-engineering/`. They match the naming convention and are registered as Git submodules in the central `.gitmodules`, pinned in the central index. The other 26 module repositories remain proposed. Do not create them automatically.
+Status: **partly created** (updated 2027-01-02). D2 and D10 were resolved on 18 December 2026. Three repositories exist: `Ppoloju/skylar-module-llm` (E03), `Ppoloju/skylar-module-software-engineering` (M12) and `Ppoloju/skylar-module-research` (E11). Their local clones are `modules/skylar-module-llm/`, `modules/skylar-module-software-engineering/` and `modules/skylar-module-research/`. They match the naming convention and are registered as Git submodules in the central `.gitmodules`, pinned in the central index. E11 is a standalone module with Stage C passed; it has no central adapter and is not enabled in `config/modules.yaml` yet. The other 25 module repositories remain proposed. Do not create them automatically.
 
 ## 1. Repository count
 
@@ -21,7 +21,7 @@ SentinelMind is a subproject inside the M14 repository (`sentinelmind/`). It doe
 - Central repository: `skylar`.
 - Module repositories: `skylar-module-<short-name>`.
 - Lowercase ASCII letters, digits and hyphens only.
-- Topics: `skylar`, `skylar-module`, plus the domain topic.
+- Topics: `skylar` first, then the module name topic, then the module tag (for example `e03`, `m12`, `e11`), plus `skylar-module` and other existing topics. GitHub shows topics in alphabetical order.
 - Default visibility: private until the owner chooses to publish.
 
 ## 3. Full proposed repository list
@@ -163,7 +163,7 @@ Part 2 does not run `gh repo create`, does not push code, and does not split the
 
 ## 11. Submodule registration
 
-**Status: registered in `.gitmodules`.** The project owner asked to solve the checkout issue, so both existing module repositories are now Git submodules. No module folder moved, and module repository contents are not copied into the central repository. `git clone --recurse-submodules` includes both modules; the central app still runs without them.
+**Status: registered in `.gitmodules`.** The project owner asked to solve the checkout issue, so all three existing module repositories are now Git submodules. No module folder moved, and module repository contents are not copied into the central repository. `git clone --recurse-submodules` includes all three modules; the central app still runs without them.
 
 The registered `.gitmodules` content is:
 
@@ -174,6 +174,9 @@ The registered `.gitmodules` content is:
 [submodule "modules/skylar-module-software-engineering"]
 	path = modules/skylar-module-software-engineering
 	url = https://github.com/Ppoloju/skylar-module-software-engineering.git
+[submodule "modules/skylar-module-research"]
+	path = modules/skylar-module-research
+	url = https://github.com/Ppoloju/skylar-module-research.git
 ```
 
 Pinned commits recorded in the central index at registration:
@@ -182,5 +185,6 @@ Pinned commits recorded in the central index at registration:
 |---|---|---|---|
 | E03 | `modules/skylar-module-llm` | `https://github.com/Ppoloju/skylar-module-llm.git` | `2f3b9893e3a50f54103d05362fd3dba799907f53` |
 | M12 | `modules/skylar-module-software-engineering` | `https://github.com/Ppoloju/skylar-module-software-engineering.git` | `cdfe22593099c39842c77c672f6d381dbaabdd06` |
+| E11 | `modules/skylar-module-research` | `https://github.com/Ppoloju/skylar-module-research.git` | `ce71744d63259d0061ffcbc074610c5979747955` (Stage C tested `c0c5aae`; docs commit after) |
 
 Keep later updates as reviewed pinned-commit changes. Branch or URL changes require explicit approval.

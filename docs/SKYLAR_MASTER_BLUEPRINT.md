@@ -4,12 +4,12 @@
 |---|---|
 | **Title** | SKYLAR Master Blueprint — consolidated project reference |
 | **Purpose** | Single navigable entry point consolidating the original specification, the Parts 1–5 audit/architecture/research/roadmap/standards outputs, and the current verified repository state. |
-| **Version** | 1.6 |
-| **Date** | 2026-12-27 |
-| **Status** | **Consolidated reference, refreshed by the complete repository audit and the 27 December 2026 improvements.** Planning is complete. M12 (DevPilot) and E03 (LLM) exist as independent module repositories with partial central integration. This is *not* an implementation ledger and *not* a replacement for `idea/`. |
+| **Version** | 1.7 |
+| **Date** | 2027-01-02 |
+| **Status** | **Consolidated reference, refreshed with the E11 research module creation and Stage C check.** Planning is complete. M12 (DevPilot), E03 (LLM) and E11 (research) exist as independent module repositories. M12 and E03 have partial central integration; E11 is standalone with Stage C passed and has no central adapter yet. This is *not* an implementation ledger and *not* a replacement for `idea/`. |
 | **Baseline** | `Ppoloju/skylar`, branch `main` @ `1b9c319`, inspected 2026-12-26; original Part 6 baseline was `72edc70` (2026-12-16) |
 | **Sources reviewed** | All of `idea/` (README + parts 1–10 + benchmarks), `setup/`, `modules/`, `docs/`, and live Git state |
-| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; contract v1.0.0 was frozen on 19 December 2026. Two of the 28 target module repositories exist (E03 and M12); the other 26 are proposed. The central monolith still runs the core product. |
+| **Authority and limitations** | `idea/` remains the scope source of truth; `idea/part-06-implementation-plan.md` remains the only implementation ledger. D1–D10 and Q1–Q17 were resolved on 17–18 December 2026; contract v1.0.0 was frozen on 19 December 2026. Three of the 28 target module repositories exist (E03, M12 and E11); the other 25 are proposed. The central monolith still runs the core product. |
 | **Related documents** | [Complete audit 2026-12-26](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) · [Source-of-truth matrix](roadmap/part-06/SOURCE_OF_TRUTH_AND_DOCUMENT_AUTHORITY.md) · [Part 6 package index](roadmap/part-06/README.md) · [Reports index](reports/README.md) |
 | **Change history** | v1.0 (2026-12-16) — created by Part 6 consolidation · v1.1 (2026-12-17) — updated by Part 10 final planning (§38, reference-repository governance) · v1.2 (2026-12-17) — final project audit: refreshed stale git/test/benchmark status claims · v1.3 (2026-12-17) — Q1/Q13/Q14/Q16/Q17 and A5 resolution pass · v1.4 (2026-12-18) — D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed · v1.5 (2026-12-26) — complete repository audit: corrected module, contract, research and test status; linked the dated audit report · v1.6 (2026-12-27) — audit-driven improvements: gateway scope checks, consistent M12/E03 configuration, E03 audit wiring, neutral adapter location, tool-independence governance and submodule proposal |
 
@@ -26,7 +26,7 @@ The Master Development process (Parts 1–10) is evolving SKYLAR from a working 
 **Where things stand (verified 2026-12-26):**
 
 - The central monolith exists and works: FastAPI backend + React frontend, chat, model routing, voice, scoped memory, document Q&A, web research, agents, approval-gated tools, security controls, backups, device tokens, TLS settings and module token management. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress. Read the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test results.
-- The modular ecosystem is **partly built**: 28 module repositories are targeted; **2 exist** — E03 (`skylar-module-llm`) and M12 (`skylar-module-software-engineering`, DevPilot). They are independent GitHub repositories registered as Git submodules under `modules/`, pinned to commits in the central index. Contract v1.0.0 is frozen. The other 26 module repositories are proposed.
+- The modular ecosystem is **partly built**: 28 module repositories are targeted; **3 exist** — E03 (`skylar-module-llm`), M12 (`skylar-module-software-engineering`, DevPilot) and E11 (`skylar-module-research`). They are independent GitHub repositories registered as Git submodules under `modules/`, pinned to commits in the central index. Contract v1.0.0 is frozen. E11 is standalone with Stage C passed and has no central adapter yet. The other 25 module repositories are proposed.
 - All Master Development parts 1–10 are complete as planning/documentation stages. The 2026-12-26 audit baseline was branch `main` @ `1b9c319`; both module folders are now tracked as Git submodules.
 
 ## 2. Project vision and objectives
@@ -42,7 +42,7 @@ The modular ecosystem extends this vision: each capability becomes an independen
 
 ## 3. Existing SKYLAR baseline
 
-Verified live state (complete audit, 2026-12-26): branch `main`, HEAD `1b9c319` ("Move project rules to CONTRIBUTING.md and remove AI-tool rule files"). The tracked working tree was clean at audit start. Two nested Git repositories exist under `modules/`: `skylar-module-llm` and `skylar-module-software-engineering`. At the audit date there was no `.gitmodules` file; both are now registered Git submodules pinned in the central index. Recent commits added module streams, scan history/cancel, the registry startup wiring and the documentation-rule cleanup.
+Verified live state (complete audit, 2026-12-26): branch `main`, HEAD `1b9c319` ("Move project rules to CONTRIBUTING.md and remove AI-tool rule files"). The tracked working tree was clean at audit start. Three nested Git repositories exist under `modules/`: `skylar-module-llm`, `skylar-module-software-engineering` and `skylar-module-research`. All three are registered Git submodules pinned in the central index. Recent commits added module streams, scan history/cancel, the registry startup wiring and the documentation-rule cleanup.
 
 Existing monolith (code and tests inspected in this audit):
 
@@ -51,7 +51,7 @@ Existing monolith (code and tests inspected in this audit):
 | Backend | FastAPI app (`backend/api/skylar_api`), uv workspace packages: `core`, `llm`, `tools`, `memory`, `voice`, `research`, `skylar_agents`, `presence`; SQLite default / PostgreSQL via `DATABASE_URL`; Alembic migrations |
 | Frontend | React + TypeScript + Vite, served from API origin; SSE streaming; Vitest + Playwright |
 | Capabilities | Streaming chat with saved history; Ollama + cloud-provider routing with budget/retry/fallback; model selection; Whisper STT + Piper TTS; code-drawn `SkylarAvatar` (6 poses); scoped memory + hybrid retrieval; PDF/DOCX ingestion with citations; five agents + task board + coordinator + budgets; approval-gated tools with workspace confinement and command allow-list; export/delete; AES-256-GCM encrypted backup; kill switch; per-device SHA-256 tokens; TLS config; responsive phone layout |
-| Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open; GraphRAG and the remaining 26 module repositories are not built; the central module scheduler/router and some integration wiring are incomplete |
+| Known gaps | Phase 6B Figma artwork (6B.1–6B.7) is not drawn (Q15 accepts the code-drawn avatar for the prototype); Phase 12.7 Android companion and Gate 12's real-phone check stay open; GraphRAG and the remaining 25 module repositories are not built; E11 is standalone with no central adapter yet; some integration wiring is incomplete |
 
 Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md); earlier baseline: [`docs/archive/reports/part-01/PART_01_FINAL_REPORT.md`](archive/reports/part-01/PART_01_FINAL_REPORT.md) and [`docs/roadmap/part-04/CURRENT_PROJECT_BASELINE.md`](roadmap/part-04/CURRENT_PROJECT_BASELINE.md).
 
@@ -60,12 +60,12 @@ Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](repo
 - Official ledger: [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; Phase 12.1–12.6 and 12.8 are recorded done; 12.7 (Android companion) and Gate 12's real-phone check are open; 6B Figma tasks stay optional later polish. The audit read the ledger and did not edit it.
 - Prototype tag: `v0.1-prototype`.
 - Current verified check results: see §10 of the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md). The audit ran the backend task check, both module checks, frontend component tests and the frontend build on 2026-12-26.
-- Module status: E03 and M12 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management, health poller, on-demand scheduler, generic execute/status routes and thin adapters are built. Central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`. GraphRAG, SentinelMind code and 26 other module repositories are not built.
+- Module status: E03, M12 and E11 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management, health poller, on-demand scheduler, generic execute/status routes and thin E03/M12 adapters are built. E11 is standalone with Stage C passed and is not yet wired to a central adapter or enabled in `config/modules.yaml`. Central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`. GraphRAG, SentinelMind code and 25 other module repositories are not built.
 
 ## 5. Scope and requirements
 
 - Scope authority: `idea/` only. The ten-part spec covers vision (P1), machine/tokens (P2), voice/models/brain/tutor (P3), apps/agents/security/avatar (P4), repo/modules/setup (P5), implementation plan/ledger (P6), costs/data/tooling/risks (P7), time/profile/token-track (P8), appendices A–F (P9), appendices G–M (P10).
-- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, approved in principle on 18 December 2026 (D1–D10 resolved). Two repositories are created (E03 and M12); M12's DevPilot and E03's module capabilities are implemented; the rest is proposed.
+- The modular ecosystem (E01–E11, M01–M17, 29 repos) is **derived work** created by Master Development Parts 2–4 — a proposal layered on the spec, recorded via ADR-019..026 in `idea/part-10-appendices-g-m.md`, approved in principle on 18 December 2026 (D1–D10 resolved). Three repositories are created (E03, M12 and E11); M12's DevPilot, E03's module capabilities and E11's standalone research MVP are implemented; the rest is proposed.
 - Out of scope for the prototype per spec: Docker/Kubernetes, paid APIs, cloud AI, deployment, Android build (deferred), wake word (optional/unbuilt).
 
 ## 6. System architecture
@@ -107,7 +107,7 @@ Central evolves in three lean increments (C1 ~6–10 fd, C2 ~6–9 fd, C3 ~5–8
 
 ## 8. Existing module boundaries E01–E11
 
-Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CATALOG.md) (boundary design) + [`module-research/EXISTING_MODULE_RESEARCH.md`](research/module-research/EXISTING_MODULE_RESEARCH.md) (21-field profiles) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md) (32-field execution profiles). **E03 is implemented in an independent repository; E11 is wired in the central app but not extracted; E01–E02 and E04–E10 remain central monolith code.** E11 was approved under D1 on 18 December 2026.
+Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CATALOG.md) (boundary design) + [`module-research/EXISTING_MODULE_RESEARCH.md`](research/module-research/EXISTING_MODULE_RESEARCH.md) (21-field profiles) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md) (32-field execution profiles). **E03 and E11 are implemented in independent repositories; E11 is also wired in the central app through monolith code, and its standalone module has no central adapter yet; E01–E02 and E04–E10 remain central monolith code.** E11 was approved under D1 on 18 December 2026.
 
 | ID | Repo (proposed) | Purpose | Current code location | Extraction status | Wave | Key deps | Acceptance (summary) |
 |---|---|---|---|---|---|---|---|
@@ -121,9 +121,9 @@ Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CA
 | E08 | `skylar-module-evaluation` | Eval scripts: agents, memory, retrieval, voice, prompts, tokens | `backend/scripts/` eval + tests | Not extracted; eval scripts committed and lint-clean (A1 premise resolved) | 1A | Opt all module adapters | Fake eval, metric/report/threshold tests, lint clean |
 | E09 | `skylar-module-security` | Security policy, audit schema, redaction, untrusted wrapper, backup helpers | `headers.py`, `limits.py`, audit, `core.untrusted` | **Stays central longer** — helpers/ports only in Wave 3 | 3 | None core | Helpers pass; central enforcement unchanged |
 | E10 | `skylar-module-data` | DB engine, migrations, persistence adapters, backup/export | `db.py`, `models.py`, Alembic | **Stays central longer** — storage ports only in Wave 3 (needs A8 Postgres) | 3 | None core | Per-domain adapters, migration parity, namespace isolation |
-| E11 | `skylar-module-research` | Web search, page fetch, research pipeline, claim verification, cache | `packages/research` + `/api/research` + Research UI | **Wired in central app; repo not extracted** (D1 approved) | 1A | E09 egress policy; opt E03/E07 | Fake pipeline, blocked hosts, verification, untrusted marking |
+| E11 | `skylar-module-research` | Web search, page fetch, research pipeline, claim verification, cache | `packages/research` + `/api/research` + Research UI; `modules/skylar-module-research/` (module) | **Implemented in independent repo** v0.1.0, contract v1.0.0, Stage C passed 2027-01-02; central route/UI still use monolith; no central adapter yet | 1A | E09 egress policy; opt E03/E07 | Fake pipeline, blocked hosts, verification, untrusted marking |
 
-Non-goals common to all: no central vault/DB/secret access; no module-to-module DB reads; standalone operation without central repo. E11 is approved under D1; its independent repository is still to be created.
+Non-goals common to all: no central vault/DB/secret access; no module-to-module DB reads; standalone operation without central repo. E11 is approved under D1; its independent repository exists and its central adapter is still to be added.
 
 ## 9. Specialised modules M01–M17
 
@@ -273,12 +273,12 @@ Canonical: [`EXISTING_SKYLAR_STABILISATION_ROADMAP.md`](roadmap/part-04/EXISTING
 Canonical: [`MASTER_IMPLEMENTATION_ROADMAP.md`](roadmap/part-04/MASTER_IMPLEMENTATION_ROADMAP.md) + [`DEVELOPMENT_WAVES_AND_MILESTONES.md`](roadmap/part-04/DEVELOPMENT_WAVES_AND_MILESTONES.md) + [`MODULE_BY_MODULE_ROADMAP.md`](roadmap/part-04/MODULE_BY_MODULE_ROADMAP.md).
 
 - **Wave 0** (~10–15 fd): **established 19 December 2026** — contract v1.0.0, schemas, fixtures, kit, templates and registry/token design are in place (`WAVE_0_FOUNDATION.md`).
-- **Wave 1A** (~30–46 fd): **started in part** — M12 DevPilot MVP and E03 exist in independent repositories with thin central adapters; E08/E11 extraction and the remaining central adapter work wait for go-ahead.
+- **Wave 1A** (~30–46 fd): **started in part** — M12 DevPilot MVP and E03 exist in independent repositories with thin central adapters; E11 exists as a standalone repository with Stage C passed but no central adapter; E08 extraction, E11 central integration and the remaining central adapter work wait for go-ahead.
 - **Wave 1B** (~35–55 fd): E06, M11, M02, M15, M12 1.1.
 - **Wave 2** (~62–91 fd + C2): E04 → E05 → E01 → E07 → E02 (after A8 Postgres parity).
 - **Wave 3** (~94–145 fd + C3): M01, M09, M03, E09 helpers, E10 ports, M13, M14 base.
 - **Wave 4** (~100–152 fd + SentinelMind 40–70 fd): M04, M06, M07, M08, M10, M17, M05, M16 + SentinelMind S1–S6 (post-A7).
-- Just-in-time repo creation: **2 of 28 repositories exist** (E03, M12); the rest follow cohorts 1A → 1B → 2 → 3 → 4 when approved.
+- Just-in-time repo creation: **3 of 28 repositories exist** (E03, M12, E11); the rest follow cohorts 1A → 1B → 2 → 3 → 4 when approved.
 - Effort figures are `documentation_only` estimates (2–3 focused h/day, 5–6 d/wk); realistic full completion ~19–25 months without SentinelMind, ~22–30 with — see [`EFFORT_ESTIMATES_AND_TIMELINE.md`](roadmap/part-04/EFFORT_ESTIMATES_AND_TIMELINE.md). Part 3's coarser 16–26-month module-only estimate was evaluated and extended, not overwritten.
 
 ## 30. Development waves and milestones
@@ -323,8 +323,8 @@ Parts 7–10 completed on 17 December 2026; the table records the inputs that fe
 
 ## 36. Limitations and unresolved issues
 
-- **Only E03 and M12 are built as independent modules.** Contract v1.0.0, the central registry loader, process startup wiring, token rotation/revocation, gateway scope checks for enabled registry records, and thin M12/E03 adapters exist. The other 26 module repositories, a generic scheduler/router, cross-module export/delete, and SentinelMind code do not exist. GraphRAG is planned under M03.
-- Two module repositories are cloned locally under `modules/` without Git submodule registration (no `.gitmodules`). They match the naming convention but are not pinned by the central repository. An exact submodule proposal awaits owner approval in [`MODULE_REPOSITORY_PLAN.md`](architecture/MODULE_REPOSITORY_PLAN.md) §11.
+- **E03, M12 and E11 are built as independent modules.** E03 and M12 have thin central adapters, token hashes, scopes and enabled records in `config/modules.yaml`. E11 is standalone with Stage C passed and has no central adapter or enabled record yet; the central `/api/research` route still uses the monolith package. Contract v1.0.0, the central registry loader, process startup wiring, token rotation/revocation, gateway scope checks for enabled registry records, generic execute/status routes and the scheduler/health poller exist. The other 25 module repositories, cross-module export/delete, and SentinelMind code do not exist. GraphRAG is planned under M03.
+- All three module repositories are registered Git submodules in `.gitmodules`, pinned in the central index; see [`MODULE_REPOSITORY_PLAN.md`](architecture/MODULE_REPOSITORY_PLAN.md) §11.
 - Both M12 and E03 use typed `Settings` and `backend/.env.example` variables, and E03 health/stream routes write central audit events. `config/modules.yaml` has enabled `llm` and `m12` records with token hashes, scopes and checkouts under `${SKYLAR_HOME}/modules/<id>`, so the gateway checks scopes for both modules. Adapter routes still need their feature flag and the network switch. The canonical repository naming and tool-independence policy is in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Phase 12.7 Android companion, Gate 12's real-phone check, and Cloud/live provider checks beyond the recorded loopback runs remain unverified.
 - Benchmark evidence remains single-machine small-n; all benchmark files are in `idea/benchmarks/`.
@@ -342,6 +342,7 @@ Parts 7–10 completed on 17 December 2026; the table records the inputs that fe
 | 1.3 | 2026-12-17 | Documentation-error resolution pass: Q1/Q13/Q14/Q16/Q17 resolved in the register; HSTS emitted only under TLS; A5 implemented (`no-coauthor.yml`, `.githooks`, CI drift check); `idea/` ledgers and Appendix J refreshed to current state; test baseline now 726 |
 | 1.4 | 2026-12-18 | D1–D10 and Q2–Q12, Q15 resolved; Phase 12.5–12.8 done; status refreshed |
 | 1.5 | 2026-12-26 | Complete repository audit: Wave 0 and contract v1.0.0 frozen; E03 and M12 repositories and DevPilot MVP recorded as implemented; research API/UI wired; active docs refreshed; `part-11` removed as superseded; linked dated audit report |
+| 1.7 | 2027-01-02 | E11 `skylar-module-research` created as standalone module (v0.1.0, 5 capabilities, 21 tests); Stage C clean-clone check passed; submodule registered; E11 not yet wired to a central adapter or enabled in `config/modules.yaml`; active docs and counts updated |
 
 ---
 

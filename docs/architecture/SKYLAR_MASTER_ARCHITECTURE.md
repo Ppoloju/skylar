@@ -78,7 +78,7 @@ The existing module code is migrated behind contracts over time. Existing securi
 The ten candidates in the brief were checked against the source.
 
 - E01 to E10 are all kept.
-- **E11 Web Research and Verification** is an approved boundary (D1, 18 December 2026). The separate `research` package holds search, fetch, pipeline, verification and cache. On 18 December 2026 the central `/api/research` route and the page's Research mode were wired to it; the independent `skylar-module-research` repository is not created yet.
+- **E11 Web Research and Verification** is an approved boundary (D1, 18 December 2026). The separate `research` package holds search, fetch, pipeline, verification and cache. On 18 December 2026 the central `/api/research` route and the page's Research mode were wired to it. The independent `skylar-module-research` repository now exists (v0.1.0, contract v1.0.0, Stage C passed 2027-01-02) and is registered as a Git submodule. It is standalone: no central adapter is wired and it is not enabled in `config/modules.yaml` yet.
 - The avatar/presence code stays in the central UI layer. It is small and has no independent backend service need.
 
 Proposed count: **11 existing modules + 17 new modules = 28 module repositories**, plus the central `skylar` repository. This is a change from the brief's initial 27-module target and needs approval (see ADR-022).
@@ -116,17 +116,17 @@ Part 2 stops at Stage A. It does not create repositories or modify runtime code.
 7. SentinelMind stays mock-only, public/synthetic-data-only and inside M14.
 8. The official implementation ledger is not edited by Part 2.
 
-## 9. Current implementation status (verified 2026-12-27)
+## 9. Current implementation status (updated 2027-01-02)
 
 The architecture is partly implemented.
 
 - The backend is still a modular monolith with uv workspace packages. The core product runs without any module repository.
 - Contract v1.0.0 is frozen in [`contracts/modules/v1/`](../../contracts/modules/v1/CONTRACT.md), with 9 schemas, 24 fixtures, a shared test kit and a reference app.
-- Two independent module repositories exist locally: `modules/skylar-module-software-engineering/` (M12, DevPilot) and `modules/skylar-module-llm/` (E03). Both declare contract v1.0.0 and have their own tests, docs and lock files. Both are registered Git submodules in `.gitmodules`, pinned to commits in the central index.
+- Three independent module repositories exist locally: `modules/skylar-module-software-engineering/` (M12, DevPilot), `modules/skylar-module-llm/` (E03) and `modules/skylar-module-research/` (E11). All three declare contract v1.0.0 and have their own tests, docs and lock files. All three are registered Git submodules in `.gitmodules`, pinned to commits in the central index. M12 and E03 have thin central adapters; E11 is standalone with Stage C passed and has no central adapter yet.
 - Central partial integration exists: `skylar_api/modules/registry.py` loads and validates `config/modules.yaml`; `modules/process.py` starts module processes with token injection; `modules/runtime.py` starts enabled records at app startup and stops them on shutdown; `modules/tokens.py` stores only token hashes and syncs module token stores; `modules/authorization.py` enforces required scopes at the gateway for enabled registry records; M12 and E03 have central adapters and routes. Both adapters read typed `Settings` and `.env.example` names, and E03 health/stream routes write central audit events. `config/modules.yaml` has enabled `llm` and `m12` records with token hashes, scopes, start blocks and checkouts under `${SKYLAR_HOME}/modules/<id>`.
 - Also built: on-demand start and idle stop, periodic health polling, generic capability routing with retry, fallback, circuit breakers and metrics, the registry API, and generic `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` routes. Central chat uses E03 through its HTTP adapter when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`, and falls back to central `packages/llm` otherwise. Not built yet: cross-module export/delete. A module without a registry record stays in legacy feature-flag mode and has no central scope list yet.
 - `modules/sentinelmind` is still specification only and holds no runnable code.
-- The remaining 26 module repositories are proposed. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test counts and full feature inventory.
+- The remaining 25 module repositories are proposed. E11 is created as a standalone module with Stage C passed, but it is not enabled in `config/modules.yaml` and the central `/api/research` route still uses the in-monolith research package. See the [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test counts and full feature inventory.
 
 ## 10. LLM ownership decision (2026-12-27)
 

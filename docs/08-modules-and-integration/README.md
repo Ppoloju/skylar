@@ -6,14 +6,14 @@ This stage owns the module ecosystem: the central platform, the 28 module bounda
 
 | Series | Count | Meaning | Status |
 |---|---:|---|---|
-| E-series (E01–E11) | 11 | Existing capabilities extracted from the central monolith into independent repositories | E03 implemented; E11 wired centrally; E01–E02 and E04–E10 remain central monolith code; E11 repository proposed |
+| E-series (E01–E11) | 11 | Existing capabilities extracted from the central monolith into independent repositories | E03 implemented with thin adapter; E11 standalone repository implemented, central route still monolith, no adapter yet; E01–E02 and E04–E10 remain central monolith code |
 | M-series (M01–M17) | 17 | New specialised intelligence and engineering modules | M12 implemented (DevPilot MVP); 16 proposed |
 | Central (`skylar`) | 1 | Integration, orchestration, registry, policy and audit platform | Working prototype |
-| **Total** | **29** | 28 module repositories + 1 central repository | 2 module repos exist |
+| **Total** | **29** | 28 module repositories + 1 central repository | 3 module repos exist |
 
 **Important distinction:**
-- **Standalone module implementation:** code and tests live in the module's own repository (currently E03 and M12 only).
-- **Optional adapter:** a thin central adapter that calls a module behind a default-off flag (E03 and M12 have one).
+- **Standalone module implementation:** code and tests live in the module's own repository (currently E03, M12 and E11).
+- **Optional adapter:** a thin central adapter that calls a module behind a default-off flag (E03 and M12 have one; E11 has none yet).
 - **Fully integrated capability:** the feature works through the central app by default and is verified end-to-end. None of the 28 modules is fully integrated.
 
 SentinelMind is **not** a separate module or repository. It is a mock-only research subproject inside M14 (`modules/sentinelmind/`, `mode: mock_only`, `allowed_hosts: []`), specification only.
@@ -38,7 +38,7 @@ SentinelMind is **not** a separate module or repository. It is a mock-only resea
 | E08 | AI Evaluation and Observability | [`skylar-module-evaluation.md`](modules/skylar-module-evaluation.md) | Proposed repo; central scripts implemented |
 | E09 | Security, Privacy and Audit Intelligence | [`skylar-module-security.md`](modules/skylar-module-security.md) | Proposed repo; central enforced; stays central longer |
 | E10 | Data Management and Persistence | [`skylar-module-data.md`](modules/skylar-module-data.md) | Proposed repo; central implemented; stays central longer |
-| E11 | Web Research and Verification | [`skylar-module-research.md`](modules/skylar-module-research.md) | Proposed repo; central wired |
+| E11 | Web Research and Verification | [`skylar-module-research.md`](modules/skylar-module-research.md) | **Implemented** standalone repo (Stage C passed); central `/api/research` still uses monolith; no adapter yet |
 
 ### M-series (M01–M17)
 
@@ -77,16 +77,17 @@ SentinelMind is **not** a separate module or repository. It is a mock-only resea
 | Modules folder rule | [`modules/README.md`](../../modules/README.md) |
 | E03 module docs | [`modules/skylar-module-llm.md`](modules/skylar-module-llm.md) |
 | M12 module docs | [`modules/skylar-module-software-engineering.md`](modules/skylar-module-software-engineering.md) |
+| E11 module docs | [`modules/skylar-module-research.md`](modules/skylar-module-research.md) |
 | SentinelMind specification | [`modules/sentinelmind/README.md`](../../modules/sentinelmind/README.md) |
 
-## Integration status (verified 2026-12-26/27)
+## Integration status (verified 2027-01-02)
 
 - Contract v1.0.0 frozen 19 December 2026.
-- E03 and M12 are independent repositories with thin optional central adapters behind default-off flags.
-- Both are **registered Git submodules** in `.gitmodules`, pinned to commits in the central index; see `MODULE_REPOSITORY_PLAN.md` §11.
+- E03 and M12 are independent repositories with thin optional central adapters behind default-off flags. E11 (`skylar-module-research`) is an independent standalone repository v0.1.0 with contract v1.0.0, 5 capabilities and Stage C clean-clone passed on 2027-01-02; it has no central adapter and no enabled record in `config/modules.yaml`, so the central `/api/research` route still uses `packages/research`.
+- All three are **registered Git submodules** in `.gitmodules`, pinned to commits in the central index; see `MODULE_REPOSITORY_PLAN.md` §11.
 - Central registry loader, process helper, token rotation/revocation and gateway scope checks for enabled registry records exist. `config/modules.yaml` has enabled `llm` and `m12` records with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/llm` and `${SKYLAR_HOME}/modules/m12` (local directory junctions to the two nested module repositories). A registry-path test on 2026-12-31 started both modules from the live file and called `llm.route`, `llm.complete` and `m12 contract.check`; scope checks denied missing scopes.
 - Health poller, on-demand scheduler with idle stop and dependency order, generic router with retry, fallback, capability index and circuit breakers, per-module rate limits, metrics, audit events and the registry API exist in `backend/api/skylar_api/modules/`.
-- Live loopback tests start both real modules and pass: module health, token rotation and revocation.
+- Live loopback tests start both E03 and M12 real modules and pass: module health, token rotation and revocation. E11 has Stage C loopback evidence with the offline fake provider; no central live test exists yet.
 - Central chat uses E03 through its HTTP adapter when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`; without that flag it uses central `backend/packages/llm` as the legacy fallback (ADR-028).
 - The generic module routes `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` call any enabled registry module with the module's recorded scopes, and audit denied scopes.
 

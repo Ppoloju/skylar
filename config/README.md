@@ -11,8 +11,10 @@ the module. The loader in `backend/api/skylar_api/modules/registry.py` reads
 this path when present and returns an empty registry when the file is absent.
 `SKYLAR_HOME` sets the root for module checkouts and central data; it defaults
 to the repository root.
-The live file has enabled records for the two implemented modules: `llm` (E03,
-port 8801) and `m12` (M12, port 8823). Each record has `enabled: true`, a
+The live file has enabled records for two integrated modules: `llm` (E03,
+port 8801) and `m12` (M12, port 8823). E11 (`skylar-module-research`) is a
+created standalone module, but it has no central adapter and no enabled record
+in the live file yet. Each record has `enabled: true`, a
 64-character lowercase SHA-256 `auth.token_hash` read from an environment
 variable (`${SKYLAR_MODULE_LLM_TOKEN_HASH}`, `${SKYLAR_MODULE_M12_TOKEN_HASH}`)
 that the loader resolves from the shell or `backend/.env`, so no token hash is
@@ -23,10 +25,11 @@ capability scopes the gateway allows, a `start` block with `working_dir` and
 `${SKYLAR_HOME}/modules/skylar-module-software-engineering`, and limits. The
 matching plain token is kept only in the ignored runtime token file
 (`SKYLAR_MODULE_TOKEN_DIR`, default `backend/data/module-tokens/<id>.json`) and
-the module's ignored `.env` file holds its own settings and token hash. The two
-module repositories are Git submodules under `modules/skylar-module-llm` and
-`modules/skylar-module-software-engineering`; their pinned commits live in the
-central repository. Copy a record from `modules.yaml.example` when adding a
+the module's ignored `.env` file holds its own settings and token hash. The three
+module repositories are Git submodules under `modules/skylar-module-llm`,
+`modules/skylar-module-software-engineering` and
+`modules/skylar-module-research`; their pinned commits live in the central
+repository. Copy a record from `modules.yaml.example` when adding a
 module.
 A registry record, even a disabled one, is the gateway policy for that module:
 calls are denied until the record is enabled and lists the exact scope.

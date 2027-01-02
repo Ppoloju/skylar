@@ -1,6 +1,8 @@
 # Live module registry.
-# Enabled records for the two implemented modules: E03 (`llm`, port 8801) and
-# M12 (`m12`, port 8823). Each record is the central gateway policy for that
+# Enabled records for two integrated modules: E03 (`llm`, port 8801) and
+# M12 (`m12`, port 8823). E11 (`research`) is a created standalone module but
+# has no central adapter and no enabled record in this file yet.
+# Each record is the central gateway policy for that
 # module: calls need enabled: true and the exact capability scope in auth.scopes.
 # auth.token_hash is a SHA-256 digest read from the named environment variable
 # (shell or backend/.env), so no token hash is stored in this tracked file.

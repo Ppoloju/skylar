@@ -1,9 +1,9 @@
 # Repository and module structure standard
 
-**Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2026-12-27 with the current partial build state and repository governance policy.
+**Status:** Normative standard. Layout for every independent module repository and clarifications for the central `skylar` repository. Updated 2027-01-02 with the current partial build state and repository governance policy.
 **Source documents:** [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) (repository count, names, ownership), [`STANDALONE_EXECUTION_STANDARD.md`](STANDALONE_EXECUTION_STANDARD.md) (standalone requirements), [`docs/research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md`](../research/REPOSITORY_STRUCTURE_AND_NAMING_STANDARD.md) (naming research baseline), [`idea/part-05-repository-and-setup.md`](../01-idea-and-vision/idea/part-05-repository-and-setup.md) and [`idea/part-06-implementation-plan.md`](../01-idea-and-vision/idea/part-06-implementation-plan.md) (current monorepo layout).
-**Decision dependency:** D2 (28+1 repository count) and D10 (canonical names and docs layout) were resolved on 18 December 2026. Two module repositories exist; this document does not authorise more repository creation.
-**Date:** 2026-12-16, updated 2026-12-27
+**Decision dependency:** D2 (28+1 repository count) and D10 (canonical names and docs layout) were resolved on 18 December 2026. Three module repositories exist; this document does not authorise more repository creation.
+**Date:** 2026-12-16, updated 2027-01-02
 
 ---
 
@@ -16,7 +16,7 @@ Define one repeatable repository structure so every module is independently inst
 | Repository | Role | Status |
 |---|---|---|
 | `skylar` | Central platform: FastAPI gateway, React UI, registry, orchestration, policy/audit enforcement, adapters, `idea/` spec copy | Exists (this repository) |
-| `skylar-module-<name>` × 28 | Independent modules E01–E11, M01–M17 | 2 exist (`skylar-module-llm`, `skylar-module-software-engineering`); 26 proposed |
+| `skylar-module-<name>` × 28 | Independent modules E01–E11, M01–M17 | 3 exist (`skylar-module-llm`, `skylar-module-software-engineering`, `skylar-module-research`); 25 proposed |
 
 Full name mapping: [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §3. SentinelMind is a subproject inside `M14` (`skylar-module-security-compliance/sentinelmind/`), not a separate repository (D3 resolved 18 December 2026).
 

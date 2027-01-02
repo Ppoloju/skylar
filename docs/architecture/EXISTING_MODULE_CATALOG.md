@@ -1,6 +1,6 @@
 # Existing module catalog (E01–E11)
 
-Status: **extraction boundaries, partly implemented** (updated 2026-12-26). Most capabilities still live in the central monorepo. E03 now has an independent repository (`modules/skylar-module-llm/`, contract v1.0.0, 6 capabilities, tests and docs). E11's central research route and Research mode were wired on 18 December 2026, but `skylar-module-research` is not created. E01–E02 and E04–E11 remain central code.
+Status: **extraction boundaries, partly implemented** (updated 2027-01-02). Most capabilities still live in the central monorepo. E03 has an independent repository (`modules/skylar-module-llm/`, contract v1.0.0, 6 capabilities, tests and docs). E11 now has an independent standalone repository (`modules/skylar-module-research/`, v0.1.0, contract v1.0.0, 5 capabilities, 21 tests, Stage C passed 2027-01-02); it is not yet wired to a central adapter or enabled in `config/modules.yaml`, so the central `/api/research` route and Research mode still use the in-monolith `packages/research`. E01–E02 and E04–E10 remain central code.
 
 For every module: the central React UI stays in `skylar`; the module owns its domain API and logic. A module may ship a small demo page for standalone use.
 
@@ -18,7 +18,7 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 | E08 | AI Evaluation and Observability | `skylar-module-evaluation` | Low–Medium | Partly; scripts are separable |
 | E09 | Security, Privacy and Audit Intelligence | `skylar-module-security` | High | No; cross-cutting middleware and policy |
 | E10 | Data Management and Persistence | `skylar-module-data` | High | No; central DB layer |
-| E11 | Web Research and Verification | `skylar-module-research` | Medium | Partly: package, `/api/research` route and Research UI work in the central repo; independent module repository not created |
+| E11 | Web Research and Verification | `skylar-module-research` | Medium | Yes: independent repository `modules/skylar-module-research/`, v0.1.0, 5 capabilities, Stage C passed; central `/api/research` route and Research UI still use the monolith package; no central adapter yet |
 
 ---
 
@@ -480,7 +480,7 @@ For every module: the central React UI stays in `skylar`; the module owns its do
 ## E11 — Web Research and Verification (proposed split from E05)
 
 **Why this is a separate module**
-The Part 1 audit found a complete `research` package with search providers, bounded page fetch, research pipeline, claim verification and a cache. It is separate from PDF/DOCX ingestion and is not owned by E01–E10. Folding it into E05 would mix web acquisition and document RAG. D1 approved E11 on 18 December 2026, and the central `/api/research` route and Research mode in Chat were wired the same day. The independent repository `skylar-module-research` is still proposed.
+The Part 1 audit found a complete `research` package with search providers, bounded page fetch, research pipeline, claim verification and a cache. It is separate from PDF/DOCX ingestion and is not owned by E01–E10. Folding it into E05 would mix web acquisition and document RAG. D1 approved E11 on 18 December 2026, and the central `/api/research` route and Research mode in Chat were wired the same day. The independent repository `skylar-module-research` now exists (v0.1.0, contract v1.0.0, 5 capabilities, 21 tests, Stage C passed 2027-01-02) and is registered as a Git submodule. It is standalone: no central adapter is wired and it is not enabled in `config/modules.yaml`.
 
 **Existing functionality**
 - SearXNG default search and DuckDuckGo fallback.
@@ -511,7 +511,7 @@ The Part 1 audit found a complete `research` package with search providers, boun
 - Research cache entries, fetched page metadata and source snapshots (short-lived). Cache keyed to query and URL.
 
 **API contract**
-- `POST /v1/capabilities/research.run`, search, fetch, verify and cache-clear capabilities. Long research runs are async.
+- Module capabilities: `research.search`, `research.fetch`, `research.verify`, `research.run` and `research.clear` through contract v1 `/v1/execute`. Long research runs are async; `research.clear` is idempotent.
 
 **Security boundaries**
 - Egress default-deny allow-list; block loopback, private and link-local addresses unless explicitly allowed; size/time/redirect limits; fetched text is always untrusted.
@@ -520,10 +520,10 @@ The Part 1 audit found a complete `research` package with search providers, boun
 - Blocked-host matrix, redirect limit, size limit, untrusted wrapping, fallback provider, citation verification, cache expiry, standalone run.
 
 **Can it separate without behaviour change?**
-- Partly. The package boundary is clear and tested, but the central app currently imports only `PageFetcher`. Needs a standalone API wrapper and later central route/UI if research is to be a user feature.
+- Yes for the standalone module boundary. The repository now holds the standalone service, contract tests, fake provider, fetch guards, verification and cache. The central app still imports `PageFetcher` and uses its own `/api/research` route and Research UI until a thin adapter is added.
 
 **Remaining work**
-- Create standalone service wrapper; add contract tests; add central route/UI only in a later approved phase; fix stale README claim that web research works end-to-end.
+- Add a thin central adapter and a default-off `research` record in `config/modules.yaml`; route `/api/research` to the module behind the flag with monolith fallback. Agree the E09 egress policy interface (P7-B07), add scoped tokens and audit, optional E03 synthesis, live provider checks and Phase 10 ecosystem wiring.
 
 ---
 

@@ -1,6 +1,8 @@
 # Central module registry configuration (template).
 # Copy to config/modules.yaml only when a module is approved for integration.
-# The live tracked file holds the two implemented modules (`llm` and `m12`).
+# The live tracked file holds two enabled modules (`llm` and `m12`).
+# E11 (`skylar-module-research`) exists as a standalone module but has no
+# enabled record yet.
 # Central app startup loads config/modules.yaml when present, and the on-demand
 # scheduler starts an enabled module with a `start` block on first use and stops
 # it after `idle_stop_s` idle seconds. The loader

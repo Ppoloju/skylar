@@ -52,7 +52,7 @@ The vision stayed constant while the project grew in stages:
 1. **Original specification (ten parts)** — vision, machine, voice/models/tutor, apps/agents/security/avatar, repository/modules/setup, implementation plan, costs/data/tooling/risks, time/token track, appendices.
 2. **Working prototype (Phases 0–11)** — FastAPI backend + React frontend with chat, memory, document Q&A, research, voice, agents, tools, security, backups.
 3. **Modular ecosystem planning (Master Development Parts 1–10)** — a central platform plus 11 existing capability boundaries (E01–E11) and 17 specialised modules (M01–M17), each in its own repository, integrated through a versioned HTTP contract.
-4. **Partial modular implementation (2026-12)** — contract v1.0.0 frozen; two module repositories exist (E03 `skylar-module-llm`, M12 `skylar-module-software-engineering` with DevPilot); thin central adapters, token management and registry loaders built.
+4. **Partial modular implementation (2026-12 to 2027-01)** — contract v1.0.0 frozen; three module repositories exist (E03 `skylar-module-llm`, M12 `skylar-module-software-engineering` with DevPilot, E11 `skylar-module-research`); thin central adapters, token management and registry loaders built for E03 and M12; E11 standalone with Stage C passed.
 5. **Documentation centralization (2026-12-27)** — this knowledge map and the lifecycle structure connect all stages.
 
 Detailed evolution: [Part 5 repository and modules](01-idea-and-vision/idea/part-05-repository-and-setup.md), [Master Blueprint](SKYLAR_MASTER_BLUEPRINT.md), and the [full audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md).
@@ -121,7 +121,7 @@ Decisions are recorded as ADRs (in `idea/part-10-appendices-g-m.md` and `idea/pa
 Implementation tracks two lines:
 
 1. **Central monolith (working prototype, Phases 0–11, Phase 12 in progress):** chat, model routing, voice, memory, document Q&A, web research, agents, tools, audit, backups, security controls, PWA.
-2. **Modular ecosystem (partial):** contract v1.0.0, registry loader, token rotation/revocation, process startup helper, gateway scope checks, thin M12/E03 adapters; two independent module repositories exist.
+2. **Modular ecosystem (partial):** contract v1.0.0, registry loader, token rotation/revocation, process startup helper, gateway scope checks, thin M12/E03 adapters; three independent module repositories exist (E03, M12, E11); E11 is standalone with no central adapter yet.
 
 - Detail: [`07-implementation/README.md`](07-implementation/README.md)
 - Only ledger: [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md)
@@ -131,7 +131,7 @@ Implementation tracks two lines:
 
 ## 9. Module ecosystem
 
-**28 module repositories** (11 E-series + 17 M-series) plus the central repository = 29 total. **Two exist:** E03 and M12. **26 are proposed.** Every module has a dedicated file named after its planned repository in [`08-modules-and-integration/modules/`](08-modules-and-integration/modules/).
+**28 module repositories** (11 E-series + 17 M-series) plus the central repository = 29 total. **Three exist:** E03, M12 and E11. **25 are proposed.** Every module has a dedicated file named after its planned repository in [`08-modules-and-integration/modules/`](08-modules-and-integration/modules/).
 
 - Ecosystem overview and module index: [`08-modules-and-integration/README.md`](08-modules-and-integration/README.md)
 - E-series catalog: [`architecture/EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CATALOG.md)
@@ -163,7 +163,7 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 ## 12. Release history
 
 - `v0.1-prototype` — prototype tag of the central monorepo.
-- Module repositories E03 and M12 at `v0.1.0`, contract v1.0.0 (frozen 19 December 2026).
+- Module repositories E03, M12 and E11 at `v0.1.0`, contract v1.0.0 (frozen 19 December 2026).
 - Recent central commits: repository governance, module gateway scope checks, E03 audit wiring, README rewrite.
 - Releases and current state: [`11-releases-and-current-state/README.md`](11-releases-and-current-state/README.md)
 
@@ -174,12 +174,12 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 **Verified on 2026-12-26 to 2026-12-27 (IST)** — see the [audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md):
 
 - Backend `tasks.py check`: 838 passed, 4 skipped (3 PostgreSQL, 1 symlink); ruff/format/mypy clean.
-- E03 module: 115 passed; M12 module: 100 passed.
+- E03 module: 115 passed; M12 module: 100 passed. E11 Stage C clean clone (2027-01-02): 21 passed.
 - Frontend Vitest: 62 passed; build passed; Playwright: 24 passed, 2 skipped.
 - Live checks that ran: local Ollama chat and embeddings, Piper/Whisper via voice API, real M12/E03 browser streams, local HTTPS/TLSv1.3.
 - Not verified live: PostgreSQL in the last pass, cloud provider, physical phone, real mic/speaker hardware, GitHub-hosted CI runs.
 
-**Short status:** central prototype works; modular platform is early and only partly integrated; 2 of 28 module repositories exist; GraphRAG, SentinelMind code, Android companion and 26 repositories are not built.
+**Short status:** central prototype works; modular platform is early and only partly integrated; 3 of 28 module repositories exist (E03, M12, E11); E11 is standalone and not yet connected to a central adapter; GraphRAG, SentinelMind code, Android companion and 25 repositories are not built.
 
 ---
 
@@ -188,7 +188,7 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 - A-series stabilisation tasks (check baseline, HSTS docs, research docs, documentation drift, PostgreSQL parity, security/E2E re-verification).
 - Integration layer (built): live `config/modules.yaml`, health poller, on-demand scheduler, generic router and execute/status routes, registry API, circuit breaker.
 - Central scoped-token enforcement for registry records and E03 env names are done; E03 adapter is in `skylar_api/adapters/llm.py`. Central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`; parity checks remain before making it the default.
-- Submodule registration for E03 and M12 is done (`.gitmodules`; pinned commits in `MODULE_REPOSITORY_PLAN.md` §11).
+- Submodule registration for E03, M12 and E11 is done (`.gitmodules`; pinned commits in `MODULE_REPOSITORY_PLAN.md` §11). E11 needs a central adapter and registry record before it is enabled.
 - Android companion (Phase 12.7) and Gate 12 real-phone check.
 - See [`decisions/README.md`](decisions/README.md) and [`12-roadmap-and-evolution/README.md`](12-roadmap-and-evolution/README.md).
 
@@ -210,7 +210,7 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 - **Waves 0–4** for the modular ecosystem (Wave 0 foundation built; Wave 1A partial: M12 MVP, E03; Wave 1B–4 mostly proposed).
 - **Central increments C1–C3**: integration layer completion, scheduler/resource mutex, multi-module routing.
 - **Phase 12 completion**: Android companion and real-phone Gate 12.
-- **Long-term modules**: E08, E11 extraction; then remaining M-series modules; SentinelMind inside M14; GraphRAG inside M03.
+- **Long-term modules**: E08 extraction; E11 central integration (standalone repo exists); then remaining M-series modules; SentinelMind inside M14; GraphRAG inside M03.
 
 - Detail: [`12-roadmap-and-evolution/README.md`](12-roadmap-and-evolution/README.md)
 - Final planning package: [`roadmap/part-10/README.md`](roadmap/part-10/README.md)

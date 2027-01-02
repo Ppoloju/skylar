@@ -38,13 +38,13 @@ This stage owns remaining work, deferred capabilities and future direction. Road
 
 ### Module repository governance
 
-- Submodule registration for E03 and M12 is done (`.gitmodules`, pinned commits in `MODULE_REPOSITORY_PLAN.md` §11).
+- Submodule registration for E03, M12 and E11 is done (`.gitmodules`, pinned commits in `MODULE_REPOSITORY_PLAN.md` §11). E11 is standalone with Stage C passed; its central adapter and registry record remain open.
 - LLM ownership: central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`, with central `packages/llm` as the legacy fallback (ADR-028). Remaining work: parity checks before the flag becomes the default.
 - No placeholder repositories; create each repository only after explicit approval.
 
 ### Module waves
 
-- Wave 1A: E08 extraction, E11 repository, central adapter proof.
+- Wave 1A: E08 extraction, E11 central adapter and registry integration (E11 standalone repository done, Stage C passed 2027-01-02), central adapter proof.
 - Wave 1B: E06, M11, M02, M15, M12 increments.
 - Wave 2: E04, E05, E01, E07, E02 (after store/port work).
 - Wave 3: M01, M09, M03, E09/E10 helpers/ports, M13, M14 base.
