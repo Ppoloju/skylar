@@ -73,7 +73,7 @@ from skylar_agents.loop import AgentLoop, AgentRun, RunStatus
 from skylar_agents.registry import AgentRegistry
 from skylar_api import __version__
 from skylar_api.adapters.devpilot import M12Adapter, ModuleUnavailable
-from skylar_api.adapters.llm import LLMAdapter
+from skylar_api.adapters.llm import LLMAdapter, ModuleLLMProvider
 from skylar_api.approvals import ApprovalDesk, DBAuditLog
 from skylar_api.context import build_context
 from skylar_api.db import Database
@@ -340,6 +340,21 @@ def _select_model(engine: LLMProvider | Router, provider: str | None, model: str
     return False
 
 
+def _build_engine(settings: Settings) -> LLMProvider | Router:
+    """Use the E03 LLM module for chat when its flag and the network switch are on."""
+    if settings.use_module_llm and settings.network_allowed:
+        adapter = LLMAdapter(settings=settings)
+        if adapter.enabled:
+            module_provider = ModuleLLMProvider(adapter, model=settings.model or "")
+            return Router(
+                [Route(module_provider)],
+                local_only=True,
+                monthly_budget_usd=settings.monthly_cloud_budget,
+                first_token_timeout_s=settings.first_token_timeout_s,
+            )
+    return build_router(settings)
+
+
 def _answering(engine: LLMProvider | Router) -> tuple[str, str]:
     """The provider and model that would answer a request right now.
 
@@ -571,7 +586,7 @@ def create_app(
     module_tokens = ModuleTokenService(db, settings.module_token_dir, settings.module_data_dirs)
     # The router applies the timeout, retries, fallback and budget rules; tests can
     # still pass one provider directly.
-    engine = provider or build_router(settings)
+    engine = provider or _build_engine(settings)
     general_limit = RateLimiter(settings.rate_limit_per_minute)
     chat_limit = RateLimiter(settings.chat_rate_limit_per_minute)
     # Phase 12.4: every paired device gets its own bucket, keyed by its id.

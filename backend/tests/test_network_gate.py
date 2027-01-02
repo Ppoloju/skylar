@@ -162,6 +162,7 @@ def test_doctor_reports_module_capability_contract(
     monkeypatch.setenv("SKYLAR_PROVIDER", "fake")
     monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "1")
     monkeypatch.setenv("USE_MODULE_M12", "1")
+    monkeypatch.setenv("USE_MODULE_LLM", "0")
     monkeypatch.delenv("DATABASE_URL", raising=False)
     doctor = _load("doctor")
     assert asyncio.run(doctor.main()) == 0

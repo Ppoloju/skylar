@@ -310,6 +310,62 @@
         "title": "MemoryUpdate",
         "type": "object"
       },
+      "ModuleExecuteRequest": {
+        "additionalProperties": false,
+        "description": "One capability call to any registered module.",
+        "properties": {
+          "capability": {
+            "maxLength": 80,
+            "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*$",
+            "title": "Capability",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "input": {
+            "additionalProperties": true,
+            "title": "Input",
+            "type": "object"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "sync",
+              "async"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "capability"
+        ],
+        "title": "ModuleExecuteRequest",
+        "type": "object"
+      },
       "ModuleTokenAction": {
         "additionalProperties": false,
         "description": "One module token rotation or revocation request; no token is accepted here.",
@@ -3614,6 +3670,93 @@
         ]
       }
     },
+    "/api/modules/{module_id}/execute": {
+      "post": {
+        "description": "Call one capability on any enabled registry module through the generic router.",
+        "operationId": "execute_module_api_modules__module_id__execute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module_id",
+            "required": true,
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Execute Module Api Modules  Module Id  Execute Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute Module",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
     "/api/modules/{module_id}/health": {
       "get": {
         "operationId": "module_health_api_modules__module_id__health_get",
@@ -3669,6 +3812,76 @@
           }
         },
         "summary": "Module Health",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/modules/{module_id}/status/{task_id}": {
+      "get": {
+        "description": "Read one async task status from any registered module.",
+        "operationId": "module_task_status_api_modules__module_id__status__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module_id",
+            "required": true,
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Module Task Status Api Modules  Module Id  Status  Task Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Module Task Status",
         "tags": [
           "modules"
         ]

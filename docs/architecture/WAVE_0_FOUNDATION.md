@@ -94,7 +94,15 @@ use typed `Settings` and `backend/.env.example`; the gateway enforces
 central audit events; the E03 adapter moved to
 `backend/api/skylar_api/adapters/llm.py`. See the
 [complete audit](../reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) and
-submodule proposal in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11.
+submodule record in [`MODULE_REPOSITORY_PLAN.md`](MODULE_REPOSITORY_PLAN.md) §11.
+
+**Status update (2027-01-02):** both module repositories are now registered Git
+submodules in `.gitmodules`, pinned in the central index. The live
+`config/modules.yaml`, health poller, on-demand scheduler, registry API and
+generic `POST /api/modules/{module_id}/execute` and
+`GET /api/modules/{module_id}/status/{task_id}` routes exist. Central chat uses
+E03 through its HTTP adapter when `USE_MODULE_LLM=1` and
+`SKYLAR_NETWORK_ALLOWED=1`, and falls back to central `packages/llm` otherwise.
 
 ## 5. Next step after this record
 

@@ -34,7 +34,7 @@ Two modules work as standalone services:
 - **E03 (`skylar-module-llm`):** an optional local model gateway with health, capabilities, streaming, routing, embeddings and token scopes.
 - **M12 (`skylar-module-software-engineering`, DevPilot):** read-only repository scans, reports, comparisons and project checks.
 
-The modules are **not fully integrated** into the main app. Thin central adapters, health routes and token management exist behind flags. The other 26 planned module repositories are not built. GraphRAG is not implemented. SentinelMind is a specification only, not a working security platform.
+The modules are **partly integrated** into the main app. Thin central adapters, health routes, token management, generic module execute/status routes and the optional E03 chat path exist behind flags. The other 26 planned module repositories are not built. GraphRAG is not implemented. SentinelMind is a specification only, not a working security platform.
 
 ## 5. How does it work?
 
@@ -218,14 +218,14 @@ Status on 2027-01-01:
 | Central chat, memory, document Q&A, research, voice, agents, tools, audit, backups and safety controls | **Implemented** and covered by tests; live external services need local setup and opt-in |
 | E03 and M12 modules | **Implemented** as standalone repositories with thin optional central adapters |
 | Module contract v1.0.0, token rotation/revocation, registry loader, process startup and gateway scope checks for registry records | **Implemented** |
-| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router and registry API | **Implemented** in `backend/api/skylar_api/modules/` and wired in `main.py` |
+| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router and registry API | **Implemented** in `backend/api/skylar_api/modules/` and wired in `main.py`; generic `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` routes call any enabled module |
 | GraphRAG, SentinelMind code, other 26 module repositories | **Planned** (SentinelMind is specification only) |
 | Android companion and Gate 12 real-phone check | **Open** |
 | Submodule registration for the two module repositories | **Registered** in `.gitmodules`; both clones pinned as Gitlinks |
 
 Verification results from this improvement pass:
 
-- Backend `tasks.py check`: **877 passed, 4 skipped**; ruff and format clean on **233 files**; mypy clean on **84 source files**.
+- Backend `tasks.py check`: **892 passed, 4 skipped**; ruff and format clean on **235 files**; mypy clean on **84 source files**.
 - E03 module: **116 passed**; M12 module: **101 passed**.
 - Frontend Vitest: **62 passed**; frontend build: passed; Playwright: **24 passed, 2 skipped**.
 - Live checks that ran: local Ollama chat and `nomic-embed-text` embeddings; Piper speech synthesis and Whisper transcription through the voice API; real M12 scan and E03 LLM browser streams at desktop and phone widths (**2 passed**); local self-signed TLS certificate with HTTPS (TLSv1.3).
@@ -236,7 +236,7 @@ The 4 backend skips are 3 PostgreSQL tests and 1 Windows symlink test. The 2 Pla
 ## 16. Known limitations
 
 - **Single-user prototype.** No multi-tenant isolation or hardened public deployment; the database file is not encrypted at rest.
-- **Module system still growing.** Two of 28 module repositories exist. `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/skylar-module-llm` and `${SKYLAR_HOME}/modules/skylar-module-software-engineering`; the scheduler, health poller and generic router exist. Central chat still uses `packages/llm`. The two module repositories are Git submodules pinned to commits, and token hashes come from local environment variables, not from tracked files.
+- **Module system still growing.** Two of 28 module repositories exist. `config/modules.yaml` enables `llm` and `m12` with token hashes, scopes and checkouts at `${SKYLAR_HOME}/modules/skylar-module-llm` and `${SKYLAR_HOME}/modules/skylar-module-software-engineering`; the scheduler, health poller and generic router exist. Central chat uses E03 through its HTTP adapter when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`; without that flag it uses the legacy central `packages/llm`. The two module repositories are Git submodules pinned to commits, and token hashes come from local environment variables, not from tracked files.
 - **Live checks are limited.** PostgreSQL, cloud providers, real microphone/speaker hardware, a physical phone and multi-machine backup restore are outside the default offline suite. On 2026-12-27, local Ollama, voice engines, real module browser streams and local HTTPS/TLS were verified. PostgreSQL, cloud providers, a physical phone and real audio hardware were not available for live checks.
 - **Planned features are absent.** GraphRAG, runnable SentinelMind code, the other E/M modules, Gmail/Google linking and the Android companion are not built.
 - **Performance evidence is limited.** Benchmarks come from one laptop with small samples and are not general claims.

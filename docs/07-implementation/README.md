@@ -20,10 +20,10 @@ Summary as verified on 2026-12-26 to 2026-12-27 (IST); full evidence in the [com
 | Evaluation scripts and benchmarks | Implemented | `backend/scripts/`, raw data `idea/benchmarks/` |
 | Contract v1.0.0 and contract kit | Implemented | `contracts/modules/v1/` |
 | Central module registry loader, process helper, token rotation/revocation, gateway scope checks for enabled registry records | Partially implemented | `backend/api/skylar_api/modules/`, `core/module_tokens.py`, `tests/test_module_*` |
-| E03 `skylar-module-llm` | Implemented independent module v0.1.0; thin central adapter | `modules/skylar-module-llm/`; 115 tests |
-| M12 `skylar-module-software-engineering` (DevPilot MVP) | Implemented independent module v0.1.0; thin central adapter | `modules/skylar-module-software-engineering/`; 100 tests |
-| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router, registry API | Not built | Design in architecture/roadmap |
-| Submodule registration for E03 and M12 | Proposed; needs approval | No `.gitmodules` |
+| E03 `skylar-module-llm` | Implemented independent module v0.1.0; thin central adapter and chat provider | `modules/skylar-module-llm/`; 116 tests |
+| M12 `skylar-module-software-engineering` (DevPilot MVP) | Implemented independent module v0.1.0; thin central adapter | `modules/skylar-module-software-engineering/`; 101 tests |
+| Live `config/modules.yaml`, health poller, on-demand scheduler, generic router, registry API, generic execute/status routes | Implemented | `backend/api/skylar_api/modules/`; `config/modules.yaml` |
+| Submodule registration for E03 and M12 | Registered in `.gitmodules`; pinned in the central index | `MODULE_REPOSITORY_PLAN.md` §11 |
 | SentinelMind | Specification only (scaffolded) | `modules/sentinelmind/` |
 | GraphRAG (M03) | Planned, not implemented | Catalog only |
 | Other 26 module repositories | Planned | Catalog/module files |

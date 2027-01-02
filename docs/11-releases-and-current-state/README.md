@@ -13,7 +13,8 @@ This stage owns release history and the current verified state. Current status m
 | `config/modules.yaml` live records, health poller, on-demand scheduler, generic router, registry API | **Implemented**; `llm` and `m12` records are enabled with token hashes, scopes and checkouts under `${SKYLAR_HOME}/modules/<id>` |
 | GraphRAG, SentinelMind code, other 26 module repositories | **Planned** (SentinelMind is specification only) |
 | Android companion and Gate 12 real-phone check | **Open** |
-| Submodule registration for E03 and M12 | **Proposed; needs approval** |
+| Submodule registration for E03 and M12 | **Registered** in `.gitmodules`; both pinned in the central index |
+| Generic module execute/status routes and E03 chat path | **Implemented**: `POST /api/modules/{module_id}/execute`, `GET /api/modules/{module_id}/status/{task_id}`; chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1` (2027-01-02) |
 
 2026-12-30 checks: `skylar-module-llm` passed ruff, format, mypy and 113 tests; `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; central live loopback tests for module health, token rotation and revocation against both real modules passed (4 tests).
 2026-12-31 checks: `skylar-module-llm` passed ruff, format, mypy and 115 tests (60 s `llm.complete` timeout, fast model routing); `skylar-module-software-engineering` passed ruff, format, mypy and 100 tests; all three repository CI workflows passed.

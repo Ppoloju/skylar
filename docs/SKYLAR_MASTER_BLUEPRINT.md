@@ -26,8 +26,8 @@ The Master Development process (Parts 1–10) is evolving SKYLAR from a working 
 **Where things stand (verified 2026-12-26):**
 
 - The central monolith exists and works: FastAPI backend + React frontend, chat, model routing, voice, scoped memory, document Q&A, web research, agents, approval-gated tools, security controls, backups, device tokens, TLS settings and module token management. Phases 0–11 are recorded complete with documented gaps; Phase 12 is in progress. Read the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md) for the verified test results.
-- The modular ecosystem is **partly built**: 28 module repositories are targeted; **2 exist** — E03 (`skylar-module-llm`) and M12 (`skylar-module-software-engineering`, DevPilot). They are independent GitHub repositories cloned locally under `modules/`, not registered Git submodules. Contract v1.0.0 is frozen. The other 26 module repositories are proposed.
-- All Master Development parts 1–10 are complete as planning/documentation stages. The audit baseline is branch `main` @ `1b9c319`, with the two nested module folders untracked.
+- The modular ecosystem is **partly built**: 28 module repositories are targeted; **2 exist** — E03 (`skylar-module-llm`) and M12 (`skylar-module-software-engineering`, DevPilot). They are independent GitHub repositories registered as Git submodules under `modules/`, pinned to commits in the central index. Contract v1.0.0 is frozen. The other 26 module repositories are proposed.
+- All Master Development parts 1–10 are complete as planning/documentation stages. The 2026-12-26 audit baseline was branch `main` @ `1b9c319`; both module folders are now tracked as Git submodules.
 
 ## 2. Project vision and objectives
 
@@ -42,7 +42,7 @@ The modular ecosystem extends this vision: each capability becomes an independen
 
 ## 3. Existing SKYLAR baseline
 
-Verified live state (complete audit, 2026-12-26): branch `main`, HEAD `1b9c319` ("Move project rules to CONTRIBUTING.md and remove AI-tool rule files"). The tracked working tree was clean at audit start. Two untracked nested Git repositories exist under `modules/`: `skylar-module-llm` and `skylar-module-software-engineering`. There is no `.gitmodules` file. Recent commits added module streams, scan history/cancel, the registry startup wiring and the documentation-rule cleanup.
+Verified live state (complete audit, 2026-12-26): branch `main`, HEAD `1b9c319` ("Move project rules to CONTRIBUTING.md and remove AI-tool rule files"). The tracked working tree was clean at audit start. Two nested Git repositories exist under `modules/`: `skylar-module-llm` and `skylar-module-software-engineering`. At the audit date there was no `.gitmodules` file; both are now registered Git submodules pinned in the central index. Recent commits added module streams, scan history/cancel, the registry startup wiring and the documentation-rule cleanup.
 
 Existing monolith (code and tests inspected in this audit):
 
@@ -60,7 +60,7 @@ Full audit: [`docs/reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md`](repo
 - Official ledger: [`idea/part-06-implementation-plan.md`](01-idea-and-vision/idea/part-06-implementation-plan.md) §16 — Phases 0–12. Phases 0–11 recorded complete with documented gaps; Phase 12.1–12.6 and 12.8 are recorded done; 12.7 (Android companion) and Gate 12's real-phone check are open; 6B Figma tasks stay optional later polish. The audit read the ledger and did not edit it.
 - Prototype tag: `v0.1-prototype`.
 - Current verified check results: see §10 of the [complete audit](reports/2026-12-26_SKYLAR_COMPLETE_REPOSITORY_AUDIT.md). The audit ran the backend task check, both module checks, frontend component tests and the frontend build on 2026-12-26.
-- Module status: E03 and M12 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management and thin adapters are partly built. GraphRAG, SentinelMind code and 26 other module repositories are not built.
+- Module status: E03 and M12 exist as independent repositories; M12 hosts the read-only DevPilot subsystem. Central contract v1.0.0, registry loader, token management, health poller, on-demand scheduler, generic execute/status routes and thin adapters are built. Central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`. GraphRAG, SentinelMind code and 26 other module repositories are not built.
 
 ## 5. Scope and requirements
 
@@ -100,7 +100,7 @@ Canonical detail: [`docs/roadmap/part-04/CENTRAL_SKYLAR_PLATFORM_ROADMAP.md`](ro
 |---|---|---|
 | UI, user auth, device tokens, kill switch, policy/permission gate, audit sink, vault | **Yes** (monolith) | Retained centrally |
 | Module registry, discovery, capability index, version-compat check | **Implemented**: hash-only `config/modules.yaml` loader/validation, on-demand scheduler with idle stop and dependency order, health polling, capability index, contract compat check, registry API and hot reload (`backend/api/skylar_api/modules/`) | Enabling a module needs a token hash |
-| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **Partly**: M12 and E03 thin adapters, SSE proxy, cancel forwarding, hashed token store, rotation/revocation/audit, typed `USE_MODULE_M12`/`USE_MODULE_LLM` configuration, gateway scope checks for enabled registry records, E03 audit events; generic task map and central scope check for unregistered legacy modules not built | Remaining C1 work |
+| Module client/adapter, scoped tokens, timeouts/cancel, retries, circuit breaker, SSE proxy, async task map, feature flags | **Mostly built**: M12 and E03 thin adapters, generic module execute/status routes, E03 chat provider behind `USE_MODULE_LLM`, SSE proxy, cancel forwarding, hashed token store, rotation/revocation/audit, typed `USE_MODULE_M12`/`USE_MODULE_LLM` configuration, gateway scope checks for enabled registry records, E03 audit events; central scope check for unregistered legacy modules not built | Remaining C1 work |
 | Lifecycle manager (on-demand start/idle stop), resource scheduler (single-heavy-workload mutex), module status UI, export/delete across modules, multi-module routing, contract dual-major support | **Partly**: on-demand start/idle stop, dependency order, heavy-workload guard, retry, fallback, circuit breakers, metrics, hot reload and generic routing built; cross-module export/delete and dual-major support not built | C3 |
 
 Central evolves in three lean increments (C1 ~6–10 fd, C2 ~6–9 fd, C3 ~5–8 fd) — `documentation_only` estimate. Boundary rule: **E02 orchestrates agent turns/tasks/budgets; the central registry orchestrates module processes/routing/health. Modules never call the registry control plane.**
@@ -113,7 +113,7 @@ Canonical detail: [`EXISTING_MODULE_CATALOG.md`](architecture/EXISTING_MODULE_CA
 |---|---|---|---|---|---|---|---|
 | E01 | `skylar-module-chat` | Conversations, messages, streaming, context/summaries | `skylar_api` chat routes, `context.py` | Not extracted | 2 | E03; opt E04/E05/E02 | Standalone fake chat, stream/stop, history parity |
 | E02 | `skylar-module-agent-orchestration` | Agent loop, registry, skills, coordinator, task board, runs, budgets | `skylar_agents` package, `main.py` routes | Not extracted | 2 | E03, E07; opt E04/E09 | Fake run, budgets, locks, approvals, idempotent resume |
-| E03 | `skylar-module-llm` | Providers, router, fallback, retry, budget, model selection; module also exposes catalog, embed, batch, reset and stream | `packages/llm` (core) + `modules/skylar-module-llm/` (module) | **Implemented in independent repo** v0.1.0, contract v1.0.0; central health/stream adapter | 1A | None core | Fake complete/stream/embed, timeout/retry/fallback, no key leak |
+| E03 | `skylar-module-llm` | Providers, router, fallback, retry, budget, model selection; module also exposes catalog, embed, batch, reset and stream | `packages/llm` (core) + `modules/skylar-module-llm/` (module) | **Implemented in independent repo** v0.1.0, contract v1.0.0; central health/stream adapter and optional chat provider | 1A | None core | Fake complete/stream/embed, timeout/retry/fallback, no key leak |
 | E04 | `skylar-module-memory` | Scoped memory, hybrid retrieval, review, expiry, export | `packages/memory` | Not extracted | 2 | E03 embed; opt E10/M03 | Scopes, review, recall, edit/delete/export |
 | E05 | `skylar-module-rag` | PDF/DOCX ingest, chunks, embeddings, retrieval, citations | `packages/memory/documents.py` | Not extracted | 2 | E03 embed; opt E04/E10/M04 | Ingest, bad-file checks, retrieval/citations, delete cascade |
 | E06 | `skylar-module-voice` | Whisper STT, Piper TTS, resident worker, audio interfaces | `packages/voice` | Not extracted | 1B | None core | Fake STT/TTS, worker shutdown, corrupt audio, licence notice |

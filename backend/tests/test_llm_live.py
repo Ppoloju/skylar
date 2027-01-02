@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -86,6 +87,17 @@ async def test_llm_health_route_against_live_module(
         assert body["compatible"] is True
         assert body["health"]["service"] == "skylar-module-llm"
         assert "llm.complete" in body["capabilities"]
+
+        # Central chat now streams through the real E03 module.
+        with client.stream("POST", "/api/chat", json={"message": "hello"}) as stream:
+            assert stream.status_code == 200
+            chat_body = "".join(stream.iter_text())
+        chat_events = [
+            json.loads(line[6:]) for line in chat_body.splitlines() if line.startswith("data: ")
+        ]
+        reply = "".join(str(event["delta"]) for event in chat_events if event.get("delta"))
+        assert reply
+        assert any(event.get("done") for event in chat_events)
     finally:
         process.terminate()
         try:

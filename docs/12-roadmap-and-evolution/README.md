@@ -38,8 +38,8 @@ This stage owns remaining work, deferred capabilities and future direction. Road
 
 ### Module repository governance
 
-- Decide submodule registration for E03 and M12 (proposal in `MODULE_REPOSITORY_PLAN.md` §11 awaits approval).
-- Clarify duplicate LLM ownership: central `packages/llm` vs E03; decide whether central chat moves to E03.
+- Submodule registration for E03 and M12 is done (`.gitmodules`, pinned commits in `MODULE_REPOSITORY_PLAN.md` §11).
+- LLM ownership: central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`, with central `packages/llm` as the legacy fallback (ADR-028). Remaining work: parity checks before the flag becomes the default.
 - No placeholder repositories; create each repository only after explicit approval.
 
 ### Module waves

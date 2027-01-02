@@ -42,7 +42,7 @@ FastAPI service (chat, memory, research, voice, agents, tools, audit)
 ## AI / LLM architecture
 
 - **Central current path:** `backend/packages/llm/` provides providers (fake, Ollama, optional cloud), router with timeout/retry/fallback/budget and model selection. Prompt files are versioned in `backend/prompts/` and loaded by `backend/packages/core/core/prompts.py`.
-- **E03 module (`skylar-module-llm`):** independent provider/router/embedding service behind contract v1. It is not yet used by central chat; the two LLM code paths coexist (recorded finding).
+- **E03 module (`skylar-module-llm`):** independent provider/router/embedding service behind contract v1. Central chat uses E03 through its HTTP adapter when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`; without that flag it uses central `packages/llm`.
 - **Embeddings:** central `memory/embed.py` has `OllamaEmbedder` and `HashingEmbedder`; the E03 module also exposes embeddings. Moving embedding adapters behind E03 is remaining work.
 - **Agents:** `backend/packages/agents/skylar_agents/` implements the agent loop, coordinator, task board, budgets and taint checks; the agent loop calls tools through the E07 permission gate.
 - **Agent definitions and skills:** `backend/agents/*/AGENTS.md` (runtime product files) and `backend/skills/*/SKILL.md`.
@@ -50,7 +50,7 @@ FastAPI service (chat, memory, research, voice, agents, tools, audit)
 
 ## Architecture status
 
-**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks, thin M12/E03 adapters, health poller, on-demand scheduler, generic router with retry, fallback, circuit breakers and metrics, and the registry API exist. The E03 and M12 live loopback tests pass. Registering a module needs a token hash in `config/modules.yaml`; central chat still uses `backend/packages/llm`.
+**Target architecture with partial implementation.** Contract v1.0.0 frozen; registry loader, process helper, token management, gateway scope checks, thin M12/E03 adapters, health poller, on-demand scheduler, generic router with retry, fallback, circuit breakers and metrics, and the registry API exist. The E03 and M12 live loopback tests pass. Registering a module needs a token hash in `config/modules.yaml`; the generic `POST /api/modules/{module_id}/execute` and `GET /api/modules/{module_id}/status/{task_id}` routes call any enabled module, and central chat uses E03 when its flag and the network switch are on (else `backend/packages/llm`).
 
 ## Links
 

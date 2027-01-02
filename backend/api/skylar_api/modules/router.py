@@ -120,6 +120,42 @@ class ModuleRouter:
         result: dict[str, Any] = raw if isinstance(raw, dict) else {}
         return result
 
+    async def task_status(self, module_id: str, task_id: str) -> dict[str, Any]:
+        """Read one async task's status from the module that runs it."""
+        record = self._record(module_id)
+        if record is None:
+            raise ModuleCallError(f"unknown module: {module_id}")
+        if not record.enabled:
+            raise ModuleUnavailableError(f"module disabled: {module_id}")
+        token = self._token_for(module_id)
+        owns = self.client is None
+        client = (
+            self.client if self.client is not None else httpx.AsyncClient(timeout=self.timeout_s)
+        )
+        try:
+            response = await client.get(
+                record.base_url.rstrip("/") + f"/v1/status/{task_id}",
+                headers={"Authorization": f"Bearer {token}"} if token else {},
+                timeout=self.timeout_s,
+            )
+        except Exception as exc:
+            if owns and hasattr(client, "aclose"):
+                await client.aclose()
+            raise ModuleUnavailableError(f"module unreachable: {exc}") from exc
+        if owns and hasattr(client, "aclose"):
+            await client.aclose()
+        code = int(getattr(response, "status_code", 0))
+        if code >= 500:
+            raise ModuleUnavailableError(f"status failed: {code}")
+        if code >= 400:
+            raise ModuleCallError(f"status failed: {code}")
+        try:
+            raw = response.json()
+        except Exception as exc:
+            raise ModuleCallError("invalid status response") from exc
+        result: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        return result
+
     def _token_for(self, module_id: str) -> str:
         if self.token is not None:
             return self.token

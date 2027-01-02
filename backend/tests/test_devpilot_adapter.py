@@ -55,7 +55,10 @@ class FakeClient:
 
 
 @pytest.mark.asyncio
-async def test_adapter_is_disabled_by_default() -> None:
+async def test_adapter_is_disabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A local backend/.env must not turn the adapter on for this default check.
+    monkeypatch.setenv("USE_MODULE_M12", "0")
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "0")
     adapter = M12Adapter()
     assert adapter.enabled is False
     assert is_enabled() is False
@@ -106,7 +109,9 @@ async def test_health_sends_token_and_returns_body() -> None:
 
 
 @pytest.mark.asyncio
-async def test_disabled_adapter_does_not_call_client() -> None:
+async def test_disabled_adapter_does_not_call_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("USE_MODULE_M12", "0")
+    monkeypatch.setenv("SKYLAR_NETWORK_ALLOWED", "0")
     client = FakeClient(body={"status": "ok"})
     adapter = M12Adapter(client=client)
     with pytest.raises(ModuleDisabled):

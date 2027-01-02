@@ -186,9 +186,9 @@ Local-first defaults, bearer/device tokens, master-only token management, approv
 ## 14. Outstanding requirements and decisions
 
 - A-series stabilisation tasks (check baseline, HSTS docs, research docs, documentation drift, PostgreSQL parity, security/E2E re-verification).
-- Integration layer: live `config/modules.yaml`, health poller, on-demand scheduler, generic router, registry API, circuit breaker.
-- Central scoped-token enforcement for registry records; E03 env names in `backend/.env.example`; move E03 adapter out of the research package; decide central chat vs E03 ownership.
-- Submodule registration proposal for E03 and M12 awaiting owner approval (no `.gitmodules` exists).
+- Integration layer (built): live `config/modules.yaml`, health poller, on-demand scheduler, generic router and execute/status routes, registry API, circuit breaker.
+- Central scoped-token enforcement for registry records and E03 env names are done; E03 adapter is in `skylar_api/adapters/llm.py`. Central chat uses E03 when `USE_MODULE_LLM=1` and `SKYLAR_NETWORK_ALLOWED=1`; parity checks remain before making it the default.
+- Submodule registration for E03 and M12 is done (`.gitmodules`; pinned commits in `MODULE_REPOSITORY_PLAN.md` §11).
 - Android companion (Phase 12.7) and Gate 12 real-phone check.
 - See [`decisions/README.md`](decisions/README.md) and [`12-roadmap-and-evolution/README.md`](12-roadmap-and-evolution/README.md).
 
