@@ -4,3 +4,6 @@
 [submodule "modules/skylar-module-software-engineering"]
 	path = modules/skylar-module-software-engineering
 	url = https://github.com/Ppoloju/skylar-module-software-engineering.git
+[submodule "modules/skylar-module-research"]
+	path = modules/skylar-module-research
+	url = https://github.com/Ppoloju/skylar-module-research.git
